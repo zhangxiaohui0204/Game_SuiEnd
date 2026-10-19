@@ -16,14 +16,14 @@
 | Vite dev server | 前端热更新 | 否 |
 | `sim-cli`（Node） | 无头批量模拟、平衡测试 | 否 |
 
-**明确不做**：独立游戏服务器、数据库进程、消息队列、Electron 主/渲染双进程。C++ 宿主不保存游戏状态，游戏状态在浏览器内存与 IndexedDB 中。
+**明确不做**：独立游戏服务器、数据库进程、消息队列、Electron 主/渲染双进程。C++ 宿主不解析游戏状态，只做存档文件存取；游戏状态在浏览器内存中，持久化通过 `/api/saves/*` 落到宿主 `saves/` 目录（3 槽位，不使用 IndexedDB）。
 
 ```
 ┌─────────────────────────────┐        HTTP (127.0.0.1)        ┌──────────────────────────────┐
 │ sui-end-host (C++17)        │  ───────────────────────────►  │ 浏览器                        │
 │  main thread                │   GET /, /assets, /api/*       │  React UI                    │
 │  CivetWeb worker ×4         │  ◄───────────────────────────  │  TypeScript core (GameState) │
-│  static / health / saves    │        JSON / 静态资源          │  IndexedDB (存档)             │
+│  static / health / saves    │        JSON / 静态资源          │  存档经 /api/saves/* 落盘     │
 └─────────────────────────────┘                                └──────────────────────────────┘
 ```
 

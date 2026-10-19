@@ -10,12 +10,12 @@
 | `cli` | 解析 `--port`、`--root`、`--no-browser`、`--dev`、`--log-level` | `Options parse(int, char**)` | 不启动服务 |
 | `server` | 创建/销毁 CivetWeb 上下文，注册路由，优雅停止 | `bool start(const Options&)`、`void stop()` | 不实现游戏规则 |
 | `static_files` | MIME、缓存头、路径安全检查、index 回退 | `bool serve(mg_connection*, const std::string& uri)` | 不读存档 |
-| `api` | `/api/health`、`/api/version`、可选 `/api/saves/:slot` | `int handle(mg_connection*, const Request&)` | 不解析游戏状态 |
+| `api` | `/api/health`、`/api/version`、`/api/saves`（列表）、`/api/saves/:slot` | `int handle(mg_connection*, const Request&)` | 不解析游戏状态（存档列表只回传 meta 摘要文件） |
 | `platform` | 打开默认浏览器、单实例检测、可执行文件目录、Windows 消息框 | `bool openBrowser(const std::string& url)`、`fs::path exeDir()` | 不涉及游戏数据 |
 | `log` | 控制台 + 文件日志、级别、简单滚动 | `Logger::info/warn/error` | 不做远程上报 |
 | `version` | 构建时注入版本号、构建时间、资源 hash | `constexpr char kVersion[]` | — |
 
-**宿主线程约束**：请求处理函数必须无阻塞、无长耗时 IO；存档写盘使用临时文件 + rename，单槽位加锁。
+**宿主线程约束**：请求处理函数必须无阻塞、无长耗时 IO；存档写盘先写全量 `<slot>.json` 再写摘要 `<slot>.meta.json`，均使用临时文件 + rename，单槽位加锁。
 
 ## 2. 规则层模块（TypeScript core）
 
@@ -381,27 +381,37 @@ type GameEvent =
 ## 6. 存档格式
 
 ```ts
+interface SaveMeta {
+  factionId: string;
+  factionName: string;
+  date: GameDate;
+  playtimeSec: number;
+  scenarioId: string;
+  turnCount: number;
+  thumbnail: string;          // 槽位卡截图，WebP base64，≤50KB；空为 ""
+}
+
 interface SaveFile {
   format: 'sui-end-save';
   version: 1;
   createdAt: string;          // ISO
   updatedAt: string;
-  meta: {
-    factionId: string;
-    factionName: string;
-    date: GameDate;
-    playtimeSec: number;
-    scenarioId: string;
-  };
-  state: GameState;
+  meta: SaveMeta;
+  state: GameState;           // 含 rng：seed + counter + 各 fork 流计数器、pendingEvents、最近 100 条日志
   checksum: string;           // FNV-1a，防手改，不做安全用途
 }
 ```
 
-- 默认存 IndexedDB：`saves` 对象仓，键为 `auto` / `slot1` / `slot2` / `slot3`。
-- 文件存档为可选：`PUT /api/saves/:slot`，请求体即 `SaveFile`，原子写。
+**存储方式：宿主文件存档，唯一存储**（v0.5 起废弃 IndexedDB 方案，见 `docs/superpowers/specs/2026-10-19-save-system-design.md`）。
+
+- 槽位固定 3 个：`saves/slot1`、`saves/slot2`、`saves/slot3`，每槽一对文件：
+  - `<slot>.json`：完整 `SaveFile`（含 meta）；
+  - `<slot>.meta.json`：`{ format, version, updatedAt, meta }` 摘要副本，仅供列表页，宿主零解析。
+- 写入顺序：先 `<slot>.json`（tmp + rename 原子写），成功后再写 `<slot>.meta.json`（作为完成标记）。崩溃最坏结果是“有档但列表缺摘要”，读档以 `<slot>.json` 为准；列表显示“存档存在但摘要损坏”，允许删除重写。
+- 槽位进入制：主菜单展示 3 张槽位卡，玩家选择一个槽位进入游戏（有档续玩 / 空槽开新局），该槽位成为**活跃槽**。
+- 自动存档：每次 `turn.end` 成功后写入活跃槽（同时刷新 `meta.thumbnail` 与 `playtimeSec`）；手动保存同写活跃槽，无需覆盖确认。严格保持“最多 3 份存档”。
 - 读档流程：解析 → 校验格式 → 校验和 → 版本迁移 → `assertValid` → 替换 store。
-- 自动存档在每次 `turn.end` 成功后写入，保留最近 1 份。
+- 宿主只做文件存取与槽位白名单校验（`slot1|slot2|slot3`），不解析游戏状态。
 
 ## 7. 测试缝
 

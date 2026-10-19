@@ -9,3 +9,5 @@ saves/
 .DS_Store
 .idea/
 .vscode/
+.trae/
+graphify-out/

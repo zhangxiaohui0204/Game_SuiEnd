@@ -208,12 +208,12 @@ CivetWeb 的 handler 支持前缀匹配：`/api/saves/` 会匹配 `/api/saves/sl
 | --- | --- | --- |
 | `/api/health` | GET | `{"app":"sui-end","status":"ok","version":"0.1.0"}` |
 | `/api/version` | GET | 版本、构建时间、Web 资源 hash |
-| `/api/saves` | GET | 槽位列表（可选） |
-| `/api/saves/:slot` | GET | 存档 JSON；不存在返回 404 |
-| `/api/saves/:slot` | PUT | 写入存档；成功 204 |
-| `/api/saves/:slot` | DELETE | 删除；成功 204 |
+| `/api/saves` | GET | 必需：3 槽位列表，逐槽读 `<slot>.meta.json` 摘要回传；缺失返回 `exists:false` |
+| `/api/saves/:slot` | GET | 存档 JSON（完整 SaveFile）；不存在返回 404 |
+| `/api/saves/:slot` | PUT | 写入存档（双文件，见 5.4）；成功 204 |
+| `/api/saves/:slot` | DELETE | 删除 `<slot>.json` 与 `<slot>.meta.json`；成功 204 |
 
-**槽位校验**：`^[A-Za-z0-9_-]{1,32}$`；不满足返回 400。
+**槽位校验**：白名单 `slot1|slot2|slot3`；其余一律 400（天然免疫路径穿越）。
 **请求体上限**：8MB；超过返回 413。
 **Content-Type**：`application/json; charset=utf-8`。
 
@@ -233,14 +233,16 @@ CivetWeb 的 handler 支持前缀匹配：`/api/saves/` 会匹配 `/api/saves/sl
 
 ```
 读取请求体（分块，累计超过 8MB 立即 413）
- → 校验槽位名
- → 写入 saves/<slot>.json.tmp
- → fsync（可选）
- → 删除旧文件
- → rename(tmp, final)
+ → 校验槽位名（白名单 slot1|slot2|slot3）
+ → 写入 saves/<slot>.json.tmp（完整 SaveFile）
+ → fsync（可选） → rename(tmp, <slot>.json)
+ → 写入 saves/<slot>.meta.json.tmp（meta 摘要副本）
+ → rename(tmp, <slot>.meta.json)
  → 204
 ```
 
+- 先写全量 `<slot>.json`，再写摘要 `<slot>.meta.json`：meta 是完成标记。崩溃最坏情况为“有档但列表缺摘要”，读档以全量文件为准。
+- GET `/api/saves` 只回传 meta 摘要文件内容；宿主全程不解析游戏状态。
 - 单进程内对同一槽位加 `std::mutex`。
 - Windows 上 `rename` 不能覆盖已存在文件，先 `remove` 再 `rename`；或使用 `MoveFileExW(MOVEFILE_REPLACE_EXISTING)`。
 - 路径拼接使用 `std::filesystem::path`，禁止字符串拼 `/`。
@@ -460,7 +462,7 @@ jobs:
 | 路径穿越 | `/../`、`%2e%2e/` 返回 404 |
 | 端口占用 | 8080 被占时自动用 8081 |
 | 单实例 | 第二次启动只开浏览器，不重复监听 |
-| 存档 | PUT/GET/DELETE 往返一致 |
+| 存档 | PUT/GET/DELETE 往返一致；`/api/saves` 列表与双文件一致；非法槽名 400 |
 | 大请求 | 超过 8MB 返回 413 |
 | 退出 | Ctrl+C / SIGTERM 后端口释放 |
 

@@ -1,0 +1,131 @@
+/**
+ * core 全量类型（01-architecture §6.1 + GAME_DESIGN §6.3 + 05-backend-interactions 扩展字段）。
+ * 实体类型复用数据层 schema 输出；本文件为纯类型，无运行时依赖，可在 Node 无头运行。
+ */
+import type { Balance, City, Faction, Officer } from '../data/schemas';
+
+export type { Balance, City, Faction, Officer };
+
+// ---------- 基础 ----------
+
+export type Stat = number; // 0–100 或 1–100，随字段语义
+
+export interface GameDate {
+  year: number;
+  month: number; // 1–12
+}
+
+export interface Rng {
+  seed: number;
+  counter: number;
+  /** 独立随机流（05-backend-interactions §8.3：weather/battle/events 各自 fork），MVP 为空。 */
+  forks: Record<string, number>;
+}
+
+// ---------- 军事 ----------
+
+export type ArmyStance = 'march' | 'siege' | 'defend' | 'retreat';
+
+export interface Army {
+  id: string;
+  factionId: string;
+  leaderId: string;
+  deputyIds: string[];
+  troops: { infantry: number; cavalry: number; archer: number; navy: number };
+  food: number;
+  morale: Stat;
+  training: Stat;
+  fromCityId: string;
+  toCityId: string | null;
+  daysLeft: number;
+  stance: ArmyStance;
+}
+
+// ---------- 政策 / 条约 ----------
+
+export interface PolicyState {
+  id: string;
+  factionId: string;
+  slot: number; // 0–2
+  progress: number; // 0–100
+  monthsLeft: number;
+  active: boolean;
+}
+
+export type TreatyType = 'alliance' | 'truce' | 'marriage' | 'vassal';
+
+export interface Treaty {
+  id: string;
+  a: string;
+  b: string;
+  type: TreatyType;
+  monthsLeft: number;
+}
+
+// ---------- 事件 / 日志 ----------
+
+export interface PendingEvent {
+  id: string;
+  eventId: string;
+  due: GameDate;
+  payload?: Record<string, unknown>;
+}
+
+export interface LogEntry {
+  turn: number;
+  text: string;
+}
+
+// ---------- 扩展系统预留（05 文档 §8.2 / §9.2，MVP 只建字段与空实现） ----------
+
+export interface WeatherState {
+  regionId: string;
+  weatherId: string;
+  startedAt: GameDate;
+  endsAt: GameDate;
+  severity: 1 | 2 | 3;
+}
+
+export interface ItemStack {
+  itemId: string;
+  qty: number;
+}
+
+export interface Equipment {
+  officerId: string;
+  weapon?: string;
+  horse?: string;
+  treasure?: string;
+  book?: string;
+}
+
+// ---------- 剧本 ----------
+
+export interface Scenario {
+  id: string;
+  name: string;
+  startDate: GameDate;
+  playerFactionId: string;
+}
+
+// ---------- GameState（单一权威状态，只存事实） ----------
+
+export interface GameState {
+  version: 1;
+  date: GameDate;
+  playerFactionId: string;
+  factions: Record<string, Faction>;
+  cities: Record<string, City>;
+  officers: Record<string, Officer>;
+  armies: Record<string, Army>;
+  policies: PolicyState[];
+  treaties: Treaty[];
+  relations: Record<string, number>; // "A|B" -> -100..100
+  pendingEvents: PendingEvent[];
+  flags: Record<string, number>;
+  log: LogEntry[];
+  rng: Rng;
+  weatherByRegion: Record<string, WeatherState>; // MVP 空
+  inventories: Record<string, ItemStack[]>; // factionId -> 仓库，MVP 空
+  equipment: Record<string, Equipment>; // officerId -> 装备，MVP 空
+}

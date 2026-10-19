@@ -1,0 +1,108 @@
+/**
+ * 状态初始化与不变式校验（P1-01）。
+ * 确定性：initGame 不引入任何随机数或时钟，同参数必然得到相同结果。
+ */
+import type { GameState, Scenario } from './types';
+import type { GameData } from '../data/schemas';
+
+/** 深冻结，保证初始状态不可变（Immer 后续从快照派生新状态）。 */
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value as Record<string, unknown>)) {
+      deepFreeze(child);
+    }
+  }
+  return value;
+}
+
+/**
+ * 生成初始 GameState：实体按 id 建立索引，军事/政策/条约/事件/关系等从空起步。
+ * 数据必须先经 loader 的 schema 与交叉校验（validateGameData）。
+ */
+export function initGame(data: GameData, scenario: Scenario, seed: number): GameState {
+  const factions = Object.fromEntries(data.factions.map((faction) => [faction.id, faction]));
+  const cities = Object.fromEntries(data.cities.map((city) => [city.id, city]));
+  const officers = Object.fromEntries(data.officers.map((officer) => [officer.id, officer]));
+
+  const state: GameState = {
+    version: 1,
+    date: { ...scenario.startDate },
+    playerFactionId: scenario.playerFactionId,
+    factions,
+    cities,
+    officers,
+    armies: {},
+    policies: [],
+    treaties: [],
+    relations: {},
+    pendingEvents: [],
+    flags: {},
+    log: [],
+    rng: { seed, counter: 0, forks: {} },
+    weatherByRegion: {},
+    inventories: {},
+    equipment: {}
+  };
+
+  assertValid(state);
+  return deepFreeze(state);
+}
+
+/**
+ * 状态不变式校验：引用完整性 + 基础一致性。
+ * 用于 initGame 之后与读档（loadSave）之后，违规即抛错（fail-closed）。
+ */
+export function assertValid(state: GameState): void {
+  const errors: string[] = [];
+
+  if (state.version !== 1) {
+    errors.push(`version 必须为 1，当前 ${state.version}`);
+  }
+  if (state.date.month < 1 || state.date.month > 12) {
+    errors.push(`非法月份 ${state.date.month}`);
+  }
+
+  if (Object.keys(state.cities).length === 0) {
+    errors.push('城池集合为空');
+  }
+
+  const cityIds = new Set(Object.keys(state.cities));
+  const factionIds = new Set(Object.keys(state.factions));
+  const officerIds = new Set(Object.keys(state.officers));
+
+  for (const [cityId, city] of Object.entries(state.cities)) {
+    if (!factionIds.has(city.factionId)) {
+      errors.push(`孤立城池 "${cityId}"：factionId "${city.factionId}" 不存在`);
+    }
+    if (city.governorId !== null && !officerIds.has(city.governorId)) {
+      errors.push(`城池 "${cityId}" 的 governorId "${city.governorId}" 不存在（字段 governorId）`);
+    }
+  }
+
+  for (const [officerId, officer] of Object.entries(state.officers)) {
+    if (officer.factionId !== null && !factionIds.has(officer.factionId)) {
+      errors.push(`武将 "${officerId}" 的 factionId "${officer.factionId}" 不存在`);
+    }
+    if (officer.cityId !== null && !cityIds.has(officer.cityId)) {
+      errors.push(`武将 "${officerId}" 的 cityId "${officer.cityId}" 不存在`);
+    }
+  }
+
+  for (const [factionId, faction] of Object.entries(state.factions)) {
+    const ruler = state.officers[faction.rulerId];
+    if (!ruler || ruler.factionId !== factionId) {
+      errors.push(
+        `势力 "${factionId}" 的 rulerId "${faction.rulerId}" 不是本势力武将（字段 rulerId）`
+      );
+    }
+  }
+
+  if (state.rng.counter < 0) {
+    errors.push(`rng counter 不能为负：${state.rng.counter}`);
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`GameState 不变式校验失败：\n${errors.join('\n')}`);
+  }
+}

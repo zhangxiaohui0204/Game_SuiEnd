@@ -98,7 +98,9 @@ describe('validateGameData 交叉校验', () => {
   it('城池引用不存在的势力：报 cities.json 与字段', () => {
     const files = validFiles();
     (files.cities[0] as Record<string, unknown>).factionId = 'ghost';
-    expect(() => validateGameData(files)).toThrow(/cities\.json.*factionId|factionId.*cities\.json/s);
+    expect(() => validateGameData(files)).toThrow(
+      /cities\.json.*factionId|factionId.*cities\.json/s
+    );
   });
 
   it('武将引用不存在的城池：报 officers.json 与字段', () => {

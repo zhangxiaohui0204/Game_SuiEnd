@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { currentRoute, onRouteChange, type Route } from './router';
 
 interface HealthPayload {
   app: string;
@@ -7,9 +8,7 @@ interface HealthPayload {
 }
 
 type Probe =
-  | { state: 'loading' }
-  | { state: 'ok'; data: HealthPayload }
-  | { state: 'error'; message: string };
+  { state: 'loading' } | { state: 'ok'; data: HealthPayload } | { state: 'error'; message: string };
 
 const modules = [
   { name: '本地宿主', detail: 'C++17 · CivetWeb 1.15 · 回环端口' },
@@ -20,6 +19,7 @@ const modules = [
 
 export default function App() {
   const [probe, setProbe] = useState<Probe>({ state: 'loading' });
+  const [route, setRoute] = useState<Route>(currentRoute);
 
   const checkHost = useCallback(async () => {
     setProbe({ state: 'loading' });
@@ -41,6 +41,8 @@ export default function App() {
   useEffect(() => {
     void checkHost();
   }, [checkHost]);
+
+  useEffect(() => onRouteChange(setRoute), []);
 
   const version = probe.state === 'ok' ? probe.data.version : '0.1.0';
 
@@ -72,12 +74,7 @@ export default function App() {
               <button type="button" className="primary" onClick={() => void checkHost()}>
                 重新检查宿主
               </button>
-              <button
-                type="button"
-                className="ghost"
-                disabled
-                title="P1 接入后开放"
-              >
+              <button type="button" className="ghost" disabled title="P1 接入后开放">
                 开始新游戏
               </button>
             </div>
@@ -137,6 +134,7 @@ export default function App() {
 
       <footer>
         <span>隋末·天下 v{version}</span>
+        <span>路由：{route.name === 'city' ? `#/city/${route.cityId}` : `#${route.name}`}</span>
         <span>本地单机 · 不联网 · 不收集数据</span>
       </footer>
     </div>

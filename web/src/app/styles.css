@@ -1,3 +1,5 @@
+@import 'tailwindcss';
+
 :root {
   color-scheme: dark;
   --ink: #ebe3d3;
@@ -11,7 +13,7 @@
   --red: #b85c4a;
   --green: #7f9b6a;
   --shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
-  font-family: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
   background: #12100d;
   color: var(--ink);
 }
@@ -38,7 +40,7 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  content: "";
+  content: '';
   opacity: 0.22;
   background-image:
     linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
@@ -83,7 +85,7 @@ p {
 
 h1 {
   margin-bottom: 0;
-  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
   font-size: clamp(30px, 4vw, 48px);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -91,7 +93,7 @@ h1 {
 
 h2 {
   margin-bottom: 14px;
-  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
   font-size: clamp(24px, 3vw, 36px);
   font-weight: 500;
   line-height: 1.35;
@@ -185,7 +187,10 @@ button.ghost {
   border-radius: 6px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
 }
 
 button.primary {
@@ -216,8 +221,7 @@ button.ghost:disabled {
   border: 1px solid var(--line);
   border-radius: 10px;
   background:
-    linear-gradient(145deg, rgba(200, 168, 106, 0.08), transparent 42%),
-    var(--paper-soft);
+    linear-gradient(145deg, rgba(200, 168, 106, 0.08), transparent 42%), var(--paper-soft);
   box-shadow: var(--shadow);
 }
 
@@ -225,7 +229,7 @@ button.ghost:disabled {
   position: absolute;
   inset: 10px;
   pointer-events: none;
-  content: "";
+  content: '';
   border: 1px solid rgba(200, 168, 106, 0.1);
   border-radius: 6px;
 }
@@ -259,7 +263,7 @@ button.ghost:disabled {
 
 .facts dd {
   margin: 0;
-  font-family: "SFMono-Regular", Consolas, monospace;
+  font-family: 'SFMono-Regular', Consolas, monospace;
   font-size: 13px;
 }
 
@@ -293,7 +297,7 @@ button.ghost:disabled {
 .card-index {
   margin-bottom: 24px;
   color: var(--gold);
-  font-family: "SFMono-Regular", Consolas, monospace;
+  font-family: 'SFMono-Regular', Consolas, monospace;
   font-size: 12px;
 }
 
@@ -327,7 +331,7 @@ button.ghost:disabled {
 
 .roadmap li::marker {
   color: var(--gold);
-  font-family: "SFMono-Regular", Consolas, monospace;
+  font-family: 'SFMono-Regular', Consolas, monospace;
 }
 
 footer {

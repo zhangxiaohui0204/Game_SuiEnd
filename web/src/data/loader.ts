@@ -20,9 +20,7 @@ export function parseJsonFile(fileName: string, text: string): unknown {
 function parseFile<T>(fileName: string, schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) {
-    const fields = result.error.issues
-      .map((issue) => issue.path.join('.') || '(root)')
-      .join(', ');
+    const fields = result.error.issues.map((issue) => issue.path.join('.') || '(root)').join(', ');
     const first = result.error.issues[0]?.message ?? '';
     throw new Error(`数据文件 ${fileName} 校验失败，字段：${fields}；${first}`);
   }
@@ -51,9 +49,21 @@ export function validateGameData(files: GameFiles): GameData {
 
   const errors: string[] = [];
 
-  const cityIds = collectIds('cities.json', cities.map((c) => c.id), errors);
-  const factionIds = collectIds('factions.json', factions.map((f) => f.id), errors);
-  const officerIds = collectIds('officers.json', officers.map((o) => o.id), errors);
+  const cityIds = collectIds(
+    'cities.json',
+    cities.map((c) => c.id),
+    errors
+  );
+  const factionIds = collectIds(
+    'factions.json',
+    factions.map((f) => f.id),
+    errors
+  );
+  const officerIds = collectIds(
+    'officers.json',
+    officers.map((o) => o.id),
+    errors
+  );
 
   for (const city of cities) {
     if (!factionIds.has(city.factionId)) {

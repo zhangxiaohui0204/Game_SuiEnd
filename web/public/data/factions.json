@@ -1,0 +1,26 @@
+[
+  {
+    "id": "tang",
+    "name": "唐",
+    "rulerId": "li_yuan",
+    "color": "#a33b2e",
+    "prestige": 55,
+    "legitimacy": 70
+  },
+  {
+    "id": "zheng",
+    "name": "郑",
+    "rulerId": "wang_shichong",
+    "color": "#3b6ea5",
+    "prestige": 40,
+    "legitimacy": 60
+  },
+  {
+    "id": "xia",
+    "name": "夏",
+    "rulerId": "dou_jiande",
+    "color": "#3f7d44",
+    "prestige": 48,
+    "legitimacy": 30
+  }
+]

@@ -1,0 +1,11 @@
+build/
+build-*/
+dist/
+node_modules/
+web/dist/
+logs/
+saves/
+*.log
+.DS_Store
+.idea/
+.vscode/

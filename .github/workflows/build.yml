@@ -1,0 +1,53 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build web
+        working-directory: web
+        run: npm ci && npm run build
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build host
+        run: cmake --build build --config Release
+
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: bash tests/host_smoke.sh ./build/host/sui-end-host 18080
+
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $process = Start-Process `
+            -FilePath .\build\host\Release\sui-end-host.exe `
+            -ArgumentList '--no-browser','--port','18080' `
+            -PassThru
+          Start-Sleep -Seconds 2
+          try {
+            $health = Invoke-RestMethod http://127.0.0.1:18080/api/health
+            if ($health.app -ne 'sui-end') { throw 'unexpected app name' }
+            Write-Host 'host smoke OK'
+          } finally {
+            Stop-Process $process -ErrorAction SilentlyContinue
+          }

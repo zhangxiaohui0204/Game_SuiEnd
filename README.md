@@ -1,0 +1,139 @@
+# 隋末·天下
+
+单机、回合制、历史模拟 SLG。玩家扮演隋末群雄之一，在 40 城地图上经营城池、招募人才、管理官员、征伐外交，最终统一天下。
+
+当前状态：**P0 工程骨架**。本地宿主、前端外壳、健康检查与构建链路已跑通；游戏规则层从 P1 开始接入。
+
+## 技术栈
+
+| 层 | 选型 |
+| --- | --- |
+| 本地宿主 | C++17 + CivetWeb 1.15 + CMake |
+| 前端 | React 18 + TypeScript + Vite |
+| 规则层 | TypeScript 纯函数（P1 起实现） |
+| 平台 | Windows 10+ / Linux |
+
+CivetWeb 源码包位于 `lib/civetweb-1.15.tar.gz`，MIT 许可，构建时自动解包并静态链接。
+
+## 环境要求
+
+- CMake 3.20+
+- C++17 编译器（MSVC 2019+ / GCC 11+ / Clang 14+）
+- Node.js 20+、npm 10+
+
+## 构建与运行（Linux）
+
+```bash
+cd web
+npm ci
+npm run build
+cd ..
+
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+
+./build/host/sui-end-host
+```
+
+浏览器会自动打开 `http://127.0.0.1:8080/`。如果端口被占用，宿主会尝试 8081–8090。
+
+常用参数：
+
+```bash
+./build/host/sui-end-host --no-browser --port 9000
+./build/host/sui-end-host --root ./web/dist
+./build/host/sui-end-host --log-level debug
+```
+
+## 构建与运行（Windows）
+
+```powershell
+cd web
+npm ci
+npm run build
+cd ..
+
+cmake -S . -B build -A x64
+cmake --build build --config Release
+
+.\build\host\Release\sui-end-host.exe
+```
+
+## 开发模式
+
+前端热更新：
+
+```bash
+cd web
+npm run dev
+```
+
+Vite 运行在 `http://127.0.0.1:5173/`，`/api` 代理到宿主的 `8080` 端口。开发时 API 需要另开一个宿主：
+
+```bash
+./build/host/sui-end-host --no-browser --port 8080
+```
+
+生产验证必须走“`npm run build` + CMake 宿主”，不要只测 Vite。
+
+## 测试
+
+```bash
+# 前端类型检查与单元测试
+cd web
+npm run typecheck
+npm test
+
+# 宿主冒烟：启动、health、version、首页、404
+cd ..
+bash tests/host_smoke.sh ./build/host/sui-end-host 18080
+```
+
+## 目录
+
+```
+Project_1/
+├── CMakeLists.txt
+├── cmake/CivetWeb.cmake
+├── host/                  # C++ 本地宿主
+│   └── src/
+│       ├── main.cpp
+│       ├── cli.cpp
+│       ├── server.cpp
+│       ├── api.cpp
+│       ├── static_files.cpp
+│       ├── platform.cpp
+│       └── log.cpp
+├── web/                   # React + TypeScript 前端
+│   ├── src/app/           # 外壳与占位界面
+│   ├── src/core/          # 规则层（P1 接入）
+│   ├── src/data/          # 数据 schema 与加载（P1 接入）
+│   └── dist/              # 构建产物，随宿主分发
+├── scripts/               # 打包脚本（P4 补）
+├── tests/host_smoke.sh
+├── lib/civetweb-1.15.tar.gz
+└── docs/
+    ├── GAME_DESIGN.md
+    └── code-design/
+```
+
+## 当前 P0 范围
+
+- 根 CMake、CivetWeb 解包与静态库。
+- 宿主：端口探测、单实例检测、静态文件、`/api/health`、`/api/version`、日志、浏览器打开。
+- 前端：Vite + React + TS 外壳、鼠标优先的占位界面、宿主状态检查。
+- 构建：CMake 复制 `web/dist`、CI 双平台冒烟。
+- 未实现：游戏规则、存档、地图、城池/人事/军事/外交/政策面板。
+
+## 文档
+
+- 总体设计：`docs/GAME_DESIGN.md`
+- 代码设计：`docs/code-design/README.md`
+- 模块交互与扩展：`docs/code-design/05-backend-interactions.md`
+- 阶段任务：`docs/code-design/04-phase-tasks.md`
+
+## 说明
+
+- 宿主只监听 `127.0.0.1`，不联网、不收集数据。
+- 除新游戏命名、存档名等少数输入外，目标交互为纯鼠标操作。
+- 首版范围：40 城、6 势力、80 将、617 年正月开局。

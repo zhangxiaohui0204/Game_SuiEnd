@@ -1,0 +1,394 @@
+# 01 架构设计
+
+## 1. 进程模型
+
+发布态只有 **2 个进程**，不做多服务拆分：
+
+| 进程 | 数量 | 职责 | 生命周期 |
+| --- | --- | --- | --- |
+| `sui-end-host` | 1 | C++ 本地宿主：静态文件、健康检查、可选文件存档、打开浏览器 | 玩家双击启动，关闭窗口或 Ctrl+C 结束 |
+| 浏览器 | 1（由系统管理） | 运行 React UI 与 TypeScript 规则引擎 | 随宿主打开，玩家关闭标签页结束 |
+
+开发期额外进程：
+
+| 进程 | 用途 | 是否发布 |
+| --- | --- | --- |
+| Vite dev server | 前端热更新 | 否 |
+| `sim-cli`（Node） | 无头批量模拟、平衡测试 | 否 |
+
+**明确不做**：独立游戏服务器、数据库进程、消息队列、Electron 主/渲染双进程。C++ 宿主不保存游戏状态，游戏状态在浏览器内存与 IndexedDB 中。
+
+```
+┌─────────────────────────────┐        HTTP (127.0.0.1)        ┌──────────────────────────────┐
+│ sui-end-host (C++17)        │  ───────────────────────────►  │ 浏览器                        │
+│  main thread                │   GET /, /assets, /api/*       │  React UI                    │
+│  CivetWeb worker ×4         │  ◄───────────────────────────  │  TypeScript core (GameState) │
+│  static / health / saves    │        JSON / 静态资源          │  IndexedDB (存档)             │
+└─────────────────────────────┘                                └──────────────────────────────┘
+```
+
+## 2. 线程模型
+
+### 2.1 宿主进程
+
+| 线程 | 数量 | 工作 |
+| --- | --- | --- |
+| 主线程 | 1 | 参数解析、端口探测、启动/停止 CivetWeb、打开浏览器、等待退出 |
+| CivetWeb 工作线程 | 4 | 处理静态文件与 API 请求 |
+
+- 宿主侧没有共享游戏状态，因此不需要锁。
+- 存档 API 的写入用“临时文件 + rename”保证原子性；同一槽位写入加互斥锁。
+- 不在请求线程里做耗时操作；静态文件由 CivetWeb 直接发送。
+
+### 2.2 浏览器进程
+
+- 首版：React + core 全部在浏览器主线程运行。
+- 40 城 / 80 将 / 约 10 支军团的单次命令耗时目标 < 2ms，月底结算 < 100ms，不需要 Web Worker。
+- 若后续 120 城出现 > 16ms 的长任务，再把 `core/ai` 与 `core/battle` 移入 Web Worker；接口仍用 `Command → CommandResult`，不改变 UI。
+
+## 3. 分层与依赖规则
+
+```
+┌──────────────────────────────────────────────┐
+│ UI 层（React）                                │
+│ shell / interaction / map / city / personnel │
+│ military / diplomacy / policy / event ...    │
+└───────────────────┬──────────────────────────┘
+                    │ dispatch(Command) / select(state)
+┌───────────────────▼──────────────────────────┐
+│ 应用层（Zustand + Immer）                     │
+│ store / 面板状态 / 弹窗栈 / 目标选择模式       │
+└───────────────────┬──────────────────────────┘
+                    │ executeCommand / endTurn
+┌───────────────────▼──────────────────────────┐
+│ 规则层 core（纯 TypeScript）                  │
+│ turn / economy / city / personnel / policy   │
+│ military / battle / diplomacy / events / ai  │
+└───────────────────┬──────────────────────────┘
+                    │ 只读数据 + 注入 balance
+┌───────────────────▼──────────────────────────┐
+│ 数据层（JSON + Zod）                          │
+│ cities / factions / officers / policies      │
+│ events / balance / portraits manifest        │
+└──────────────────────────────────────────────┘
+```
+
+**硬性依赖规则**
+
+| 规则 | 说明 |
+| --- | --- |
+| `core` 不 import React / DOM / `fetch` / `window` | 保证可在 Node 无头运行 |
+| `core` 不直接读 JSON 文件 | 由应用层加载并校验后注入 |
+| UI 不直接修改 `GameState` | 只能 `dispatch(command)` |
+| UI 不计算规则数值 | 用 `selectors` 取派生值；预览也用同一函数 |
+| `host` 不包含游戏规则 | 只认路径、字节、HTTP 状态码 |
+| `data` 不 import `core` | 避免循环依赖；类型由 `core/types` 定义，schema 单独维护 |
+| 测试可以 import 任意层 | 但集成测试必须从 `core` 入口走 |
+
+## 4. 目录结构
+
+```
+Project_1/
+├── CMakeLists.txt                  # 顶层：CivetWeb 解压、宿主目标、可选 Web 构建
+├── cmake/
+│   └── CivetWeb.cmake              # 源码包解压与静态库封装
+├── lib/
+│   └── civetweb-1.15.tar.gz        # 已提供，不在构建时联网
+├── host/
+│   ├── CMakeLists.txt
+│   └── src/
+│       ├── main.cpp                # 入口、生命周期
+│       ├── cli.cpp / cli.h         # 参数解析
+│       ├── server.cpp / server.h   # CivetWeb 上下文
+│       ├── static_files.cpp/.h     # MIME、缓存、路径安全
+│       ├── api.cpp / api.h         # health/version/saves
+│       ├── platform.cpp/.h         # 打开浏览器、单实例、路径
+│       ├── log.cpp / log.h         # 日志与滚动
+│       └── version.h.in            # 构建时生成版本号
+├── web/
+│   ├── package.json
+│   ├── vite.config.ts
+│   ├── tsconfig.json
+│   ├── index.html
+│   ├── public/
+│   │   ├── data/                   # cities/factions/officers/policies/events/balance
+│   │   └── portraits/              # 占位图与后续图集
+│   ├── src/
+│   │   ├── main.tsx
+│   │   ├── app/                    # store、路由、启动、错误边界
+│   │   ├── ui/                     # 面板与通用组件
+│   │   ├── core/                   # 纯规则
+│   │   ├── data/                   # schema、loader、balance 访问器
+│   │   └── test/                   # 单元与集成测试
+│   └── dist/                       # 构建产物，随宿主分发
+├── scripts/
+│   ├── build_web.sh
+│   ├── build_web.ps1
+│   ├── package_windows.ps1
+│   └── package_linux.sh
+├── tests/
+│   └── host_smoke.sh               # curl 冒烟
+└── docs/
+    ├── GAME_DESIGN.md
+    └── code-design/
+```
+
+## 5. 构建目标
+
+| 目标 | 类型 | 产物 | 说明 |
+| --- | --- | --- | --- |
+| `civetweb` | STATIC | `libcivetweb.a` / `civetweb.lib` | 只编译 `civetweb.c`，关闭 SSL/CGI/Lua |
+| `sui-end-host` | EXECUTABLE | Windows `sui-end-host.exe` / Linux `sui-end-host` | 链接 `civetweb` 与线程库 |
+| `web-build` | CUSTOM（可选） | `web/dist/` | `npm ci && npm run build`，由 `BUILD_WEB=ON` 控制 |
+| `host-smoke` | CTest | — | 启动宿主、请求 `/api/health`、退出 |
+
+npm 脚本：
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run dev` | Vite 开发服务器，前端热更新 |
+| `npm run build` | 生成 `web/dist` |
+| `npm run test` | Vitest 单元测试 |
+| `npm run sim -- --faction tang --turns 120` | 无头模拟 |
+| `npm run typecheck` | `tsc --noEmit` |
+
+## 6. 状态模型
+
+### 6.1 持久状态 `GameState`
+
+以总体设计 6.3 为基础，新增 `policies`、`treaties`、`pendingEvents`。只存事实，不存 UI 状态。
+
+```ts
+interface GameState {
+  version: number;
+  date: { year: number; month: number };
+  playerFactionId: string;
+  factions: Record<string, Faction>;
+  cities: Record<string, City>;
+  officers: Record<string, Officer>;
+  armies: Record<string, Army>;
+  policies: PolicyState[];
+  treaties: Treaty[];
+  relations: Record<string, number>;
+  pendingEvents: PendingEvent[];
+  flags: Record<string, number>;
+  log: LogEntry[];
+  rng: { seed: number; counter: number };
+}
+```
+
+**扩展预留**：`weatherByRegion`、`inventories`、`equipment` 等字段在 `05-backend-interactions.md` 定义。MVP 只建字段与空实现，避免后续加天气/道具时再改存档结构。
+
+### 6.2 临时状态 `UiState`
+
+不写入存档，读档后重置：
+
+```ts
+interface UiState {
+  activePanel: 'map' | 'city' | 'personnel' | 'military' | 'diplomacy' | 'policy' | 'gallery';
+  selectedCityId: string | null;
+  selectedArmyId: string | null;
+  selectedOfficerId: string | null;
+  targetMode: null | { kind: 'march' | 'transport'; armyId?: string; fromCityId?: string };
+  modalStack: Modal[];
+  filters: Record<string, string[]>;
+  toasts: Toast[];
+}
+```
+
+### 6.3 Store 契约
+
+```ts
+interface AppStore {
+  game: GameState;
+  ui: UiState;
+  dispatch(command: Command): CommandResult;
+  can(command: Command): { ok: true } | { ok: false; code: ErrorCode; message: string };
+  loadSave(slot: string): Promise<void>;
+  saveGame(slot: string): Promise<void>;
+}
+```
+
+- `dispatch` 是唯一写入口。
+- `can` 与 `dispatch` 共用同一份校验函数，保证“按钮为什么灰”和“实际执行”不脱节。
+
+## 7. 命令模型
+
+### 7.1 命令类型
+
+```ts
+type Command =
+  | { type: 'city.develop'; cityId: string; action: DevelopAction; officerId?: string }
+  | { type: 'city.recruit'; cityId: string; amount: number }
+  | { type: 'city.transport'; fromCityId: string; toCityId: string; food: number; gold: number }
+  | { type: 'policy.enact'; policyId: string; slot: number }
+  | { type: 'policy.repeal'; policyId: string }
+  | { type: 'personnel.appoint'; officerId: string; post: PostRef }
+  | { type: 'personnel.dismiss'; officerId: string }
+  | { type: 'personnel.reward'; officerId: string; kind: 'gold' | 'treasure'; amount?: number }
+  | { type: 'personnel.recruit'; officerId: string; gold: number }
+  | { type: 'personnel.persuade'; officerId: string; terms: PersuadeTerms }
+  | { type: 'personnel.release'; officerId: string }
+  | { type: 'personnel.execute'; officerId: string }
+  | { type: 'army.create'; cityId: string; leaderId: string; deputyIds: string[]; troops: TroopMix; food: number }
+  | { type: 'army.march'; armyId: string; targetCityId: string; stance: MarchStance }
+  | { type: 'army.defend'; armyId: string; cityId: string }
+  | { type: 'army.withdraw'; armyId: string; cityId: string }
+  | { type: 'army.resupply'; armyId: string; fromCityId: string; food: number }
+  | { type: 'army.disband'; armyId: string }
+  | { type: 'diplomacy.action'; targetFactionId: string; action: DiploAction; offer?: DiploOffer }
+  | { type: 'event.choose'; eventId: string; choiceId: string }
+  | { type: 'turn.end' };
+```
+
+### 7.2 执行结果
+
+```ts
+type CommandResult =
+  | { ok: true; state: GameState; events: GameEvent[] }
+  | { ok: false; code: ErrorCode; message: string; details?: Record<string, unknown> };
+
+interface CommandContext {
+  actorFactionId: string;
+  balance: Balance;
+  rng: Rng;
+}
+```
+
+- `core/commands.ts` 暴露 `validate(state, cmd, ctx)` 与 `execute(state, cmd, ctx)`。
+- `execute` 内部先 `validate`，失败返回 `ok: false`，不修改原状态。
+- 成功时返回新状态（Immer 或结构化克隆），原状态不变，便于撤销与测试。
+- `GameEvent` 用于 UI 提示、弹窗、动画，不写入 `GameState`；需要跨回合保留的用 `pendingEvents`。
+
+### 7.3 命令目录
+
+| 命令 | 主要校验 | 主要效果 | 时机 |
+| --- | --- | --- | --- |
+| `city.develop` | 城池归属、本月未执行、资源足、执行人可用 | 扣资源、加开发度、入队完成 | 立即 |
+| `city.recruit` | 兵役人口、民心、粮草 | 兵力 +、民心 − | 立即 |
+| `city.transport` | 两城相邻/连通、库存足 | 生成运输队，月底到达 | 月底 |
+| `policy.enact` | 槽位空、前置、月耗 | 建 `PolicyState`，按月推进 | 立即 |
+| `personnel.appoint` | 官职空、武将归属、相性 | 任命、忠诚变化 | 立即 |
+| `personnel.recruit` | 在野、礼金、声望 | 成功率判定、归属变化 | 立即 |
+| `army.create` | 城池、主将、统率上限、粮草 | 生成 `Army` | 立即 |
+| `army.march` | 军团状态、相邻、粮草 | 设置目标、进入行军 | 指令，月底结算 |
+| `diplomacy.action` | 关系、金钱、条约、使者 | 关系变化或生成答复事件 | 立即/次月 |
+| `event.choose` | 事件存在、选项合法 | 执行效果、清事件 | 立即 |
+| `turn.end` | 无阻塞弹窗 | 进入回合流水线 | 月底 |
+
+## 8. 运行时序
+
+### 8.1 启动
+
+```
+宿主: 解析参数 → 端口探测(8080-8090) → 绑定 127.0.0.1 → 启动 CivetWeb
+      → 打开浏览器 → 输出 URL → 等待退出
+浏览器: 加载 index.html → 拉取 /data/*.json → Zod 校验 → 读自动存档
+        → 无存档则进入新游戏(617 正月) → 渲染主地图
+```
+
+### 8.2 玩家操作
+
+```
+点击按钮
+  → store.can(command)
+    → ok? 显示预览弹窗
+    → no? 灰显 + 原因 tooltip
+  → 玩家点“确认”
+  → store.dispatch(command)
+    → core.validate → core.execute → 新 GameState
+    → 收集 GameEvent / LogEntry
+    → UI 更新、toast、数字浮动
+```
+
+### 8.3 结束回合
+
+完整交互契约以 `05-backend-interactions.md` 第 6 节为准。摘要：
+
+```
+玩家操作 → 点“结束回合” → 确认
+  → core.endTurn(state)
+    1. AI 势力行动（按场景 turnOrder，只发命令）
+    2. 移动结算（玩家 + AI，按 armyId 排序，受天气修正）
+    3. 战斗结算（battle 纯函数，返回报告）
+    4. 围城/城防/城池易主
+    5. 经济结算：粮产、粮耗、金收、人口、民心、治安、建设完成
+    6. 政策推进与月耗
+    7. 忠诚、俸禄、闲置、出走/叛变
+    8. 外交答复、条约到期
+    9. 道具耐久/到期（MVP 空实现）
+   10. 胜负判定
+   11. 日期推进、季节切换
+   12. 新月份天气推进（MVP 全晴）
+   13. 到期事件、外交答复、历史/随机事件
+   14. 自动存档（应用层）
+  → 展示新月份、天气、战报/事件
+  → 回到玩家回合
+```
+
+**结算顺序不可随意调整**；任何顺序变化都必须更新 `05-backend-interactions.md` 并重跑确定性测试。扩展系统只能插入 05 文档定义的槽位。
+
+## 9. AI 时序
+
+- AI 与玩家使用同一套 `Command`，只是 `actorFactionId` 不同，不允许直接改状态。
+- 每势力每月最多 50 条命令、20ms 计算预算；超出则跳过剩余低优先级命令。
+- AI 分三层：
+  1. **战略**：评估生存威胁、扩张方向、经济短板。
+  2. **运营**：任命太守、选择内政指令、招募、编军。
+  3. **军事**：选择目标、集结、出征、撤退。
+- 难度只调“评估权重/反应速度/资源效率”，不直接给数值外挂；若给，必须在 UI 标注。
+
+## 10. 确定性与回放
+
+- 所有随机数来自 `core/rng`，禁止 `Math.random()`、`Date.now()`、`performance.now()` 参与规则。
+- 每场战斗的种子 = `hash(globalSeed, turn, armyId, cityId)`，保证读档重算一致。
+- 存档保存 `rng.seed` 与 `rng.counter`。
+- 命令日志记录 `{ turn, actor, command, result }`；开发模式可导出/重放。
+- CI 跑固定种子的 100 回合回归，输出状态哈希；哈希变化必须被审查。
+
+## 11. 错误处理
+
+| 层 | 策略 |
+| --- | --- |
+| core | 返回 `CommandResult`，不抛异常；校验失败带 `ErrorCode` |
+| UI | 所有错误映射为中文提示；按钮灰显用同一 `ErrorCode` |
+| 宿主启动 | 端口全占用/资源缺失：打印原因，Windows 可弹 `MessageBoxW`，退出码非 0 |
+| API | 4xx/5xx + JSON `{ code, message }`；不返回堆栈 |
+| 存档 | 校验和失败/版本过新：拒绝载入并提示，不覆盖原档 |
+
+**错误码（首批）**
+
+| 码 | 含义 |
+| --- | --- |
+| `E_NOT_OWNER` | 目标不属于当前势力 |
+| `E_CITY_NOT_ADJACENT` | 城池不连通 |
+| `E_NO_RESOURCE` | 金/粮/兵力不足 |
+| `E_ALREADY_ACTED` | 本月已执行 |
+| `E_SLOT_OCCUPIED` | 政策/官职槽已占用 |
+| `E_PREREQUISITE` | 前置条件不满足 |
+| `E_INVALID_TARGET` | 目标非法 |
+| `E_ARMY_EMPTY` | 军团无兵/无将 |
+| `E_SAVE_VERSION` | 存档版本不兼容 |
+| `E_INTERNAL` | 未分类错误（记录日志） |
+
+## 12. 性能预算
+
+| 场景 | 目标 |
+| --- | --- |
+| 首屏可操作 | ≤ 3 秒（本地静态资源） |
+| 单条命令 | ≤ 2ms |
+| 月底结算（40 城/6 势力） | ≤ 100ms |
+| 主地图交互 | 60fps |
+| 存档写入 | ≤ 50ms |
+| 数据加载 + 校验 | ≤ 300ms |
+| 宿主内存 | ≤ 50MB |
+| 浏览器内存 | ≤ 500MB（含立绘缓存） |
+
+## 13. 安全与边界
+
+- 只绑定 `127.0.0.1`，不监听 `0.0.0.0`；不开放局域网。
+- 关闭 CivetWeb 的 CGI、SSL、目录列表、PUT/DELETE（存档 API 除外）。
+- 静态文件只允许 `web/dist` 下路径，拒绝 `..` 穿越。
+- 存档槽位名只允许 `[A-Za-z0-9_-]{1,32}`，请求体上限 8MB。
+- 前端不加载外部 CDN，`index.html` 加基础 CSP，避免本地页面被注入远程脚本。
+- 不收集任何遥测数据。

@@ -1,0 +1,6 @@
+#pragma once
+
+namespace game {
+inline constexpr const char* kVersion = "@GAME_VERSION@";
+inline constexpr const char* kBuildDate = "@GAME_BUILD_DATE@";
+}

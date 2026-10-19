@@ -1,0 +1,417 @@
+# 02 模块规格
+
+本文定义每个模块“做什么、暴露什么、不做什么”。接口签名是设计契约，允许实现时微调参数名，不允许跨层越权。
+
+## 1. 宿主模块（C++）
+
+| 模块 | 职责 | 关键接口 | 不做什么 |
+| --- | --- | --- | --- |
+| `main` | 解析参数、探测端口、启动/停止服务、打开浏览器、返回退出码 | `int main(int, char**)` | 不处理 HTTP 细节 |
+| `cli` | 解析 `--port`、`--root`、`--no-browser`、`--dev`、`--log-level` | `Options parse(int, char**)` | 不启动服务 |
+| `server` | 创建/销毁 CivetWeb 上下文，注册路由，优雅停止 | `bool start(const Options&)`、`void stop()` | 不实现游戏规则 |
+| `static_files` | MIME、缓存头、路径安全检查、index 回退 | `bool serve(mg_connection*, const std::string& uri)` | 不读存档 |
+| `api` | `/api/health`、`/api/version`、可选 `/api/saves/:slot` | `int handle(mg_connection*, const Request&)` | 不解析游戏状态 |
+| `platform` | 打开默认浏览器、单实例检测、可执行文件目录、Windows 消息框 | `bool openBrowser(const std::string& url)`、`fs::path exeDir()` | 不涉及游戏数据 |
+| `log` | 控制台 + 文件日志、级别、简单滚动 | `Logger::info/warn/error` | 不做远程上报 |
+| `version` | 构建时注入版本号、构建时间、资源 hash | `constexpr char kVersion[]` | — |
+
+**宿主线程约束**：请求处理函数必须无阻塞、无长耗时 IO；存档写盘使用临时文件 + rename，单槽位加锁。
+
+## 2. 规则层模块（TypeScript core）
+
+### 2.1 `types`
+
+**职责**：所有实体、命令、结果、事件、错误码的纯类型定义。
+
+- 导出：`GameState`、`City`、`Officer`、`Army`、`Faction`、`PolicyState`、`Treaty`、`Command`、`CommandResult`、`GameEvent`、`ErrorCode`、`Balance`。
+- 领域类型：`TroopMix`、`MarchStance`、`PostRef`、`DiploAction`、`DiploOffer`、`PersuadeTerms`、`BattleReport` 也在这里定义；字段在实现时按数据表补齐，不允许在 UI 里临时拼结构。
+- 不包含运行时代码，不 import 其他模块（除 TypeScript 内置类型）。
+
+### 2.2 `rng`
+
+**职责**：可复现随机数。
+
+```ts
+interface Rng {
+  next(): number;                 // [0,1)
+  int(min: number, max: number): number;
+  chance(p: number): boolean;
+  fork(label: string): Rng;       // 派生独立流，避免顺序耦合
+  snapshot(): { seed: number; counter: number };
+}
+```
+
+- 算法固定（如 mulberry32 或 xorshift128），一旦上线不得更换，否则旧档回放不一致。
+- 禁止在 core 内使用 `Math.random()`。
+
+### 2.3 `commands`
+
+**职责**：命令注册、校验、执行、可用性查询。
+
+```ts
+function validate(state: GameState, cmd: Command, ctx: CommandContext): Validation;
+function execute(state: GameState, cmd: Command, ctx: CommandContext): CommandResult;
+function can(state: GameState, cmd: Command, ctx: CommandContext): Availability;
+```
+
+- `validate` 只读，返回第一个阻塞错误；`can` 返回给 UI 的原因列表。
+- `execute` 内部先校验，再调用具体模块；失败不修改状态。
+- 命令处理器按领域注册，禁止一个函数里塞全部逻辑。
+
+### 2.4 `state`
+
+**职责**：新游戏初始化、状态不变式检查、深拷贝。
+
+```ts
+function createNewGame(scenarioId: string, playerFactionId: string, seed: number): GameState;
+function assertValid(state: GameState): void;   // 开发模式
+function clone(state: GameState): GameState;    // 或依赖 Immer
+```
+
+- 初始 617 年正月，40 城、6 势力、80 将。
+- 初始化必须可复现：同一 `scenarioId + playerFactionId + seed` 得到同一状态。
+
+### 2.5 `turn`
+
+**职责**：回合流水线、日期推进、胜负判定。
+
+```ts
+function endTurn(state: GameState, ctx: CommandContext): CommandResult;
+function advanceDate(date: GameDate): GameDate;
+function checkVictory(state: GameState): VictoryResult;
+```
+
+- 严格按 `01-architecture.md` 第 8.3 节顺序执行。
+- 每个阶段是独立函数，便于单测和日志定位。
+- 失败时返回 `E_INTERNAL` 并保留原状态。
+
+### 2.6 `economy`
+
+**职责**：月度收入、粮产、粮耗、人口、民心、治安、建设完成。
+
+```ts
+function settleEconomy(state: GameState, ctx: CommandContext): GameState;
+function forecastIncome(city: City, balance: Balance): IncomeForecast;
+function forecastFood(city: City, balance: Balance, season: Season): FoodForecast;
+```
+
+- 所有系数来自 `Balance`，禁止硬编码。
+- 预览与结算共用同一函数，避免“显示 +100，实际 +80”。
+
+### 2.7 `city`
+
+**职责**：城池开发、征兵、练兵、修城、赈济、运粮、城防与占领。
+
+```ts
+function develop(state, cityId, action, officerId, ctx): CommandResult;
+function recruit(state, cityId, amount, ctx): CommandResult;
+function transport(state, from, to, food, gold, ctx): CommandResult;
+function completeConstruction(state, ctx): GameState;
+function captureCity(state, cityId, newOwnerId, ctx): GameState;
+```
+
+- 新占城池：民心 −20、治安 −30、收入 ×0.5 持续 6 个月。
+- 运粮队作为轻量实体，月底到达；被切断则损失部分粮草。
+
+### 2.8 `personnel`
+
+**职责**：招募、忠诚、官职、赏赐、俘虏、离间。
+
+```ts
+function recruit(state, officerId, gold, ctx): CommandResult;
+function computeLoyaltyDelta(state, officerId, balance): LoyaltyBreakdown;
+function appoint(state, officerId, post, ctx): CommandResult;
+function dismiss(state, officerId, ctx): CommandResult;
+function reward(state, officerId, kind, amount, ctx): CommandResult;
+function persuade(state, officerId, terms, ctx): CommandResult;
+function releaseOrExecute(state, officerId, action, ctx): CommandResult;
+```
+
+- 忠诚拆解返回分项，UI 的“为何”按钮直接渲染。
+- 招降成功率只给区间，不给精确值。
+
+### 2.9 `policy`
+
+**职责**：政策槽位、颁布、替换、废止、月度推进、效果聚合。
+
+```ts
+function enact(state, policyId, slot, ctx): CommandResult;
+function repeal(state, policyId, ctx): CommandResult;
+function advancePolicies(state, ctx): GameState;
+function collectPolicyModifiers(state, factionId): ModifierSet;
+```
+
+- 欠费时进度暂停，不自动取消。
+- 政策冲突在 `validate` 阶段拦截。
+- 政策效果统一进 `modifiers`，不允许在各地临时写 if。
+
+### 2.10 `military`
+
+**职责**：军团编成、行军、驻防、补给、解散、攻城状态。
+
+```ts
+function createArmy(state, cityId, leaderId, deputies, troops, food, ctx): CommandResult;
+function orderMarch(state, armyId, targetCityId, stance, ctx): CommandResult;
+function resolveMovement(state, ctx): GameState;
+function startSiege(state, armyId, cityId, ctx): GameState;
+function resupply(state, armyId, fromCityId, food, ctx): CommandResult;
+function disband(state, armyId, ctx): CommandResult;
+```
+
+- 首版每月移动 1 跳；骑兵/水军可有不同速度，但仍在月底结算。
+- 粮草耗尽：士气每回合 −10，低于阈值溃退。
+- 统率上限：`lead * 100`，超出禁止编成。
+
+### 2.11 `battle`
+
+**职责**：战力计算、阵法、战法、伤亡、俘获、单挑。
+
+```ts
+function estimatePower(army: Army, leader: Officer, context: BattleContext): PowerEstimate;
+function resolveBattle(attacker: Army, defender: Army, city: City | null, ctx: CommandContext): BattleReport;
+function rollCaptures(report: BattleReport, ctx: CommandContext): Officer[];
+```
+
+- 纯函数，输入输出明确，不直接改 `GameState`；由 `military`/`turn` 落盘。
+- 战斗报告包含逐回合摘要、伤亡、俘获、缴获。
+- 战法次数、阵法系数来自 `balance.json`。
+
+### 2.12 `diplomacy`
+
+**职责**：关系值、外交动作、条约、AI 态度。
+
+```ts
+function canAct(state, actor, target, action, offer): Validation;
+function executeAction(state, target, action, offer, ctx): CommandResult;
+function tickTreaties(state, ctx): GameState;
+function attitude(state, actor, target): Attitude;
+```
+
+- 同盟/停战/联姻/劝降为“次月答复”，通过 `pendingEvents` 实现。
+- 宣战立即生效，扣声望，触发对方 AI 敌意。
+- 关系值范围 −100~+100，越界截断。
+
+### 2.13 `events`
+
+**职责**：历史事件、随机事件、人物事件、外交答复的触发与选项效果。
+
+```ts
+function enqueueDueEvents(state, ctx): GameState;
+function triggerEvent(state, eventId, ctx): GameState;
+function applyChoice(state, eventId, choiceId, ctx): CommandResult;
+function scheduleEvent(state, event, dueDate): GameState;
+```
+
+- 事件定义在 `events.json`，条件用受限 DSL（字段 + 比较 + 与/或），不执行任意脚本。
+- 同一事件只触发一次，除非 `repeatable: true`。
+- 条件不满足时降级为通用版本，不锁死剧情。
+
+### 2.14 `ai`
+
+**职责**：势力 AI 的战略、运营、军事决策。
+
+```ts
+function runFactionTurn(state, factionId, ctx): CommandResult;
+function chooseStrategy(state, factionId): Strategy;
+function chooseCityCommand(state, cityId, strategy): Command | null;
+function chooseMilitaryAction(state, factionId, strategy): Command[];
+```
+
+- 与玩家共用命令 API。
+- 每势力每月命令上限 50，时间预算 20ms；按优先级截断。
+- 决策必须可解释：开发模式输出“为什么打这座城”。
+
+### 2.15 `selectors`
+
+**职责**：从 `GameState` 派生 UI 需要的只读视图，缓存重计算。
+
+```ts
+function selectCityView(state, cityId): CityView;
+function selectArmyView(state, armyId): ArmyView;
+function selectOfficerView(state, officerId): OfficerView;
+function selectPolicyView(state, factionId): PolicyView;
+function selectDiplomacyView(state, factionId): DiplomacyView;
+function selectEndTurnWarnings(state): Warning[];
+function selectForecast(state, command): Forecast;
+```
+
+- 所有“预计 +X”都走 selectors，且与 core 结算共用公式。
+- 不做副作用，不写状态。
+
+### 2.16 `save`
+
+**职责**：序列化、校验和、版本迁移、槽位元数据。
+
+```ts
+function serialize(state: GameState, meta: SaveMeta): SaveFile;
+function deserialize(raw: unknown): SaveFile;
+function migrate(save: SaveFile): SaveFile;
+function checksum(state: GameState): string;
+```
+
+- 只序列化 `GameState`，不序列化 `UiState`。
+- 版本迁移按 `1 → 2 → 3` 链式执行，每一步有测试。
+- 校验和不匹配时拒绝载入，不静默修复。
+
+### 2.17 `modifiers`
+
+**职责**：把政策、官职、特性、地形、季节等修正聚合为统一结构。
+
+```ts
+interface ModifierSet {
+  incomeGold: number;
+  incomeFood: number;
+  morale: number;
+  loyalty: number;
+  recruitment: number;
+  armyPower: number;
+  moveSpeed: number;
+  ...
+}
+function aggregate(state, factionId, cityId?): ModifierSet;
+```
+
+- 禁止在业务函数里散落 `if (policy === 'juntian')`。
+- 新增政策只需加数据与一条 modifier 映射。
+
+### 2.18 `log`
+
+**职责**：结构化游戏日志。
+
+```ts
+function pushLog(state, entry: Omit<LogEntry, 'id' | 'date'>): GameState;
+function formatLog(entry: LogEntry): string;
+```
+
+- 日志保留最近 500 条；完整日志可导出。
+- 日志不参与规则计算。
+
+## 3. 数据层模块
+
+| 模块 | 职责 | 关键接口 |
+| --- | --- | --- |
+| `schemas` | 所有 JSON 的 Zod schema，启动时校验 | `CitySchema`、`OfficerSchema`、`EventSchema`、`BalanceSchema` |
+| `loader` | 从 `/data/*.json` 拉取并校验，冻结返回 | `loadGameData(baseUrl): Promise<GameData>` |
+| `balance` | 系数访问器与默认值，禁止散落魔法数 | `getBalance(): Balance` |
+| `content` | 40 城、6 势力、80 将、政策、事件、立绘清单 | 纯 JSON，不含逻辑 |
+
+**加载失败策略**：任何必填字段缺失或类型错误，启动页显示具体文件与字段，不进入游戏。
+
+## 4. UI 层模块
+
+| 模块 | 职责 | 读 | 写 |
+| --- | --- | --- | --- |
+| `shell` | 应用外壳、HUD、左侧导航、Hash 路由、弹窗栈、Toast | store | UI 状态 |
+| `interaction` | 选中态、目标选择模式、右键取消、点击路径规则 | UI 状态 | UI 状态 |
+| `common` | Button、Tabs、StatBar、Tooltip、ConfirmModal、Portrait、ResourceDelta | props | — |
+| `map` | SVG 地图、势力色、城池节点、部队标记、图层、小地图 | selectors | dispatch |
+| `city` | 城池抽屉、五页签、内政卡、运粮、委任 | selectors | dispatch |
+| `personnel` | 列表、筛选 chips、详情、任命、赏赐、俘虏 | selectors | dispatch |
+| `military` | 军团列表、编成、出征目标、战前、战报 | selectors | dispatch |
+| `diplomacy` | 势力列表、动作面板、条约、关系矩阵 | selectors | dispatch |
+| `policy` | 槽位、政策卡、详情、颁布/废止 | selectors | dispatch |
+| `event` | 事件弹窗、选项高亮、后果预览 | store | dispatch |
+| `report` | 战斗报告、回合摘要 | props | — |
+| `gallery` | 人物图鉴、筛选、剪影 | selectors | UI 状态 |
+| `save` | 存档槽、设置、读档确认 | store | dispatch/IO |
+
+**UI 禁止事项**
+
+- 不在组件里写 `state.cities[id].agriculture += 5`。
+- 不在组件里复制战力/收入公式；只能调用 selectors。
+- 不直接 `fetch('/data/...')`；统一走 loader。
+- 不用 `alert/confirm/prompt`；用统一弹窗组件。
+
+## 5. 命令与事件契约
+
+### 5.1 命令处理流程
+
+```
+UI: can(cmd) → 可执行则打开预览弹窗 → 用户确认
+  → dispatch(cmd)
+    → validate(state, cmd, ctx)
+      → 失败: { ok:false, code, message } → toast + 保持原状态
+      → 成功: execute(...)
+        → 领域模块计算
+        → 产生 GameEvent[] / LogEntry[]
+        → 返回新 state
+  → store 替换 game
+  → UI 根据 events 弹战报/事件/提示
+```
+
+### 5.2 `GameEvent` 类型（首批）
+
+```ts
+type GameEvent =
+  | { type: 'city.developed'; cityId: string; action: string; delta: number }
+  | { type: 'city.captured'; cityId: string; from: string; to: string }
+  | { type: 'battle.finished'; report: BattleReport }
+  | { type: 'officer.recruited'; officerId: string; factionId: string }
+  | { type: 'officer.defected'; officerId: string; from: string; to: string }
+  | { type: 'policy.enacted'; policyId: string; slot: number }
+  | { type: 'diplomacy.replied'; target: string; action: string; accepted: boolean }
+  | { type: 'event.show'; eventId: string }
+  | { type: 'turn.ended'; date: GameDate }
+  | { type: 'game.victory'; factionId: string };
+```
+
+- `GameEvent` 是瞬时提示，不写入存档。
+- 跨回合的“外交答复”“事件延迟”写入 `GameState.pendingEvents`，到期再转成 `GameEvent`。
+
+### 5.3 事件 DSL（受限）
+
+```json
+{
+  "id": "jinyang_uprising",
+  "year": 617,
+  "month": 5,
+  "conditions": [
+    { "field": "faction.id", "op": "eq", "value": "tang" },
+    { "field": "flags.jinyang", "op": "eq", "value": 0 }
+  ],
+  "choices": [
+    { "id": "raise", "effects": [{ "op": "flag.set", "key": "jinyang", "value": 1 }] }
+  ]
+}
+```
+
+- 只允许白名单操作：`flag.set`、`resource.add`、`relation.add`、`officer.join`、`city.morale.add`、`army.spawn` 等。
+- 禁止在 JSON 中写脚本或表达式；条件由代码解释。
+
+## 6. 存档格式
+
+```ts
+interface SaveFile {
+  format: 'sui-end-save';
+  version: 1;
+  createdAt: string;          // ISO
+  updatedAt: string;
+  meta: {
+    factionId: string;
+    factionName: string;
+    date: GameDate;
+    playtimeSec: number;
+    scenarioId: string;
+  };
+  state: GameState;
+  checksum: string;           // FNV-1a，防手改，不做安全用途
+}
+```
+
+- 默认存 IndexedDB：`saves` 对象仓，键为 `auto` / `slot1` / `slot2` / `slot3`。
+- 文件存档为可选：`PUT /api/saves/:slot`，请求体即 `SaveFile`，原子写。
+- 读档流程：解析 → 校验格式 → 校验和 → 版本迁移 → `assertValid` → 替换 store。
+- 自动存档在每次 `turn.end` 成功后写入，保留最近 1 份。
+
+## 7. 测试缝
+
+| 测试 | 位置 | 说明 |
+| --- | --- | --- |
+| 单元测试 | `web/src/test/unit/` | 每个 core 模块的纯函数 |
+| 命令测试 | `web/src/test/commands/` | 合法/非法命令、资源边界 |
+| 回合回归 | `web/src/test/turn/` | 固定种子 100 回合状态哈希 |
+| 集成测试 | `web/src/test/integration/` | 5 城竖切：内政→出征→灭国→读档 |
+| 模拟 | `web/src/test/sim/` | 1000 局 AI 对战，输出统计 |
+| 宿主冒烟 | `tests/host_smoke.sh` | 启动、health、静态资源、退出 |
+
+**测试数据**：`web/src/test/fixtures/` 提供最小 5 城、3 势力、10 将状态，禁止依赖完整 40 城数据做单测。

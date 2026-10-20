@@ -1,77 +1,103 @@
 /**
  * 命令总线（01-architecture §7：UI 与 AI 只能发命令，execute 是唯一写入口）。
  * 命令先校验后执行：校验失败返回错误码且原状态不变；成功返回新状态。
+ * 随机数只从 state.rng 派生，CommandContext 不再携带第二个随机源。
  */
-import type { Balance } from '../../data/schemas';
-import type { GameState, Rng } from '../../core/types';
+import { develop, planDevelop } from '../city';
+import { assertValid } from '../state';
+import { endTurn } from '../turn';
+import type { Command, CommandContext, CommandResult, ErrorCode, GameState } from '../types';
 
-// ---------- 错误码（01-architecture §11 首批） ----------
+export type { Command, CommandContext, CommandResult, ErrorCode } from '../types';
 
-export type ErrorCode =
-  | 'E_NOT_OWNER'
-  | 'E_CITY_NOT_ADJACENT'
-  | 'E_NO_RESOURCE'
-  | 'E_ALREADY_ACTED'
-  | 'E_SLOT_OCCUPIED'
-  | 'E_PREREQUISITE'
-  | 'E_INVALID_TARGET'
-  | 'E_ARMY_EMPTY'
-  | 'E_SAVE_VERSION'
-  | 'E_UNKNOWN_COMMAND'
-  | 'E_INTERNAL';
+// ---------- 可用性查询（02-module-spec §2.3：UI 的“为什么灰”与执行共用同一份校验） ----------
 
-// ---------- 命令类型（01-architecture §7.1） ----------
+export type Availability = { ok: true } | { ok: false; code: ErrorCode; message: string };
 
-export type Command =
-  | { type: 'city.develop'; cityId: string; action: string; officerId?: string }
-  | { type: 'turn.end' };
+// ---------- 处理器注册表 ----------
 
-// ---------- 结果与上下文（01-architecture §7.2） ----------
+type HandlerFor<T extends Command['type']> = (
+  state: GameState,
+  command: Extract<Command, { type: T }>,
+  ctx: CommandContext
+) => CommandResult;
 
-export type CommandResult =
-  | { ok: true; state: GameState; events: unknown[] }
-  | { ok: false; code: ErrorCode; message: string; details?: Record<string, unknown> };
+type AnyHandler = (state: GameState, command: Command, ctx: CommandContext) => CommandResult;
 
-export interface CommandContext {
-  actorFactionId: string;
-  balance: Balance;
-  rng: Rng;
+const handlers = new Map<Command['type'], AnyHandler>();
+
+function register<T extends Command['type']>(type: T, handler: HandlerFor<T>): void {
+  handlers.set(type, handler as AnyHandler);
 }
-
-type CommandHandler = (state: GameState, command: Command, ctx: CommandContext) => CommandResult;
 
 function fail(code: ErrorCode, message: string): CommandResult {
   return { ok: false, code, message };
 }
 
-// ---------- 处理器注册表 ----------
+// ---------- city.develop（P1-04） ----------
 
-const handlers = new Map<string, CommandHandler>();
+register('city.develop', (state, command, ctx) =>
+  develop(state, ctx.actorFactionId, command, ctx.balance)
+);
 
-function register(type: string, handler: CommandHandler): void {
-  handlers.set(type, handler);
-}
-
-// ---------- turn.end（P1-02 骨架；完整回合流水线见 P1-03） ----------
+// ---------- turn.end（P1-03 流水线接线） ----------
 
 register('turn.end', (state, _command, ctx) => {
   if (ctx.actorFactionId !== state.playerFactionId) {
     return fail('E_NOT_OWNER', '只有玩家势力可以结束回合');
   }
-  // MVP 骨架：返回内容一致的新状态；日期推进与经济结算在 P1-03 接入。
-  return { ok: true, state: structuredClone(state), events: [] };
+  const next = endTurn(state, ctx.balance);
+  return { ok: true, state: next, events: [{ type: 'turn.ended', date: next.date }] };
 });
 
 // ---------- 分发 ----------
+
+/** 只校验不执行：成功返回 ok，失败返回第一个阻塞原因（可直接用于按钮禁用提示）。 */
+export function can(state: GameState, command: Command, ctx: CommandContext): Availability {
+  switch (command.type) {
+    case 'city.develop': {
+      const plan = planDevelop(state, ctx.actorFactionId, command, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'turn.end':
+      return ctx.actorFactionId === state.playerFactionId
+        ? { ok: true }
+        : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以结束回合' };
+    default: {
+      const unknown = command as { type: string };
+      return {
+        ok: false,
+        code: 'E_UNKNOWN_COMMAND',
+        message: `未注册的命令类型：${unknown.type}`
+      };
+    }
+  }
+}
+
+/** validate 是 can 的语义别名（02-module-spec §2.3）；保留两个名字便于命令层与 UI 层各取所需。 */
+export function validate(state: GameState, command: Command, ctx: CommandContext): Availability {
+  return can(state, command, ctx);
+}
 
 export function execute(state: GameState, command: Command, ctx: CommandContext): CommandResult {
   const handler = handlers.get(command.type);
   if (!handler) {
     return fail('E_UNKNOWN_COMMAND', `未注册的命令类型：${command.type}`);
   }
+
+  let result: CommandResult;
   try {
-    return handler(state, command, ctx);
+    result = handler(state, command, ctx);
   } catch (error) {
     return fail('E_INTERNAL', error instanceof Error ? error.message : '未知内部错误');
   }
+
+  if (result.ok) {
+    try {
+      assertValid(result.state);
+    } catch (error) {
+      return fail('E_INTERNAL', error instanceof Error ? error.message : '新状态未通过不变式校验');
+    }
+  }
+  return result;
 }

@@ -76,14 +76,14 @@ function clone(state: GameState): GameState;    // 或依赖 Immer
 **职责**：回合流水线、日期推进、胜负判定。
 
 ```ts
-function endTurn(state: GameState, ctx: CommandContext): CommandResult;
-function advanceDate(date: GameDate): GameDate;
-function checkVictory(state: GameState): VictoryResult;
+function endTurn(state: GameState, balance: Balance): GameState; // 确定性纯函数
+function advanceDate(year: number, month: number): GameDate;
+function checkVictory(state: GameState): VictoryResult;          // P2
 ```
 
 - 严格按 `01-architecture.md` 第 8.3 节顺序执行。
 - 每个阶段是独立函数，便于单测和日志定位。
-- 失败时返回 `E_INTERNAL` 并保留原状态。
+- 异常与不变式校验由 `commands.execute` 统一兜底：失败返回 `E_INTERNAL`，原状态不变。
 
 ### 2.6 `economy`
 
@@ -103,15 +103,23 @@ function forecastFood(city: City, balance: Balance, season: Season): FoodForecas
 **职责**：城池开发、征兵、练兵、修城、赈济、运粮、城防与占领。
 
 ```ts
-function develop(state, cityId, action, officerId, ctx): CommandResult;
-function recruit(state, cityId, amount, ctx): CommandResult;
-function transport(state, from, to, food, gold, ctx): CommandResult;
-function completeConstruction(state, ctx): GameState;
-function captureCity(state, cityId, newOwnerId, ctx): GameState;
+function planDevelop(state, actorFactionId, request, balance): DevelopPlan; // 预览，只读
+function develop(state, actorFactionId, request, balance): CommandResult;   // 执行
+function hasActedThisMonth(state, cityId): boolean;
+function developmentCap(city, balance): number;
+function recruit(state, cityId, amount, ctx): CommandResult;                // P2
+function transport(state, from, to, food, gold, ctx): CommandResult;        // P2
+function completeConstruction(state, ctx): GameState;                       // P2
+function captureCity(state, cityId, newOwnerId, ctx): GameState;            // P2
 ```
 
-- 新占城池：民心 −20、治安 −30、收入 ×0.5 持续 6 个月。
-- 运粮队作为轻量实体，月底到达；被切断则损失部分粮草。
+- P1-04 已实现 9 条内政指令：开垦/兴商/修城/征兵/练兵/赈济/巡查/兴学/屯田；消耗、基础值与上下限全部来自 `balance.json` 的 `cityAction`。
+- **预览与结算同源**：`planDevelop` 只读取 `state.rng`（peek）不推进，`develop` 成功后写回新 `rng.counter`，因此 UI 预览值与实际结算完全一致。
+- **每城每月 1 条**：记录在 `state.flags[`city.acted.<cityId>`]`，值为 `year*100+month`；跨月自然失效，不新增 `GameState` 字段，读档兼容。
+- 开发上限只约束农业/商业（`20 + 人口万×0.4 + 文化×0.3`）；城防、文化、治安、训练、民心只受 0–100 约束。
+- 屯田当前为一次性粮产 + 农业增量；`TODO(balance)`：占用驻军 3 个月的记账留到 P2。
+- 新占城池：民心 −20、治安 −30、收入 ×0.5 持续 6 个月（P2）。
+- 运粮队作为轻量实体，月底到达；被切断则损失部分粮草（P2）。
 
 ### 2.8 `personnel`
 

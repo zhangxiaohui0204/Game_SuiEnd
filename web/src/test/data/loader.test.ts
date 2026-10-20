@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseJsonFile, validateGameData } from '../../data/loader';
 import type { GameFiles } from '../../data/schemas';
+import balanceJson from '../../../public/data/balance.json';
 
 const faction = {
   id: 'tang',
@@ -46,26 +47,8 @@ const officer = {
   alive: true
 };
 
-const balance = {
-  seasonCoeff: { spring: 0.6, summer: 0.9, autumn: 1.6, winter: 0.3 },
-  income: { foodPerAgrPop: 0.6, goldPerComPop: 0.5, moraleScale: 250, orderScale: 250 },
-  combat: {
-    casualtySlope: 0.15,
-    casualtyExponent: 1.3,
-    minCasualty: 0.05,
-    maxCasualty: 0.75,
-    siegeDefenseDivisor: 80
-  },
-  loyalty: {
-    regressionBase: 50,
-    regressionRate: 0.05,
-    officeBonusMax: 8,
-    salaryPenalty: 5,
-    charmDivisor: 25,
-    prestigeDivisor: 30,
-    idlePenaltyMax: 10
-  }
-};
+// 直接使用真实 balance.json，避免测试夹具与配置漂移。
+const balance = balanceJson;
 
 function validFiles(): GameFiles {
   return {

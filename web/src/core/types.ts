@@ -129,3 +129,40 @@ export interface GameState {
   inventories: Record<string, ItemStack[]>; // factionId -> 仓库，MVP 空
   equipment: Record<string, Equipment>; // officerId -> 装备，MVP 空
 }
+
+// ---------- 命令与结果（01-architecture §7、§11） ----------
+
+/** 城池内政指令 ID，直接取自 balance.json，避免代码与配置两处维护枚举。 */
+export type DevelopAction = keyof Balance['cityAction']['actions'];
+
+export type ErrorCode =
+  | 'E_NOT_OWNER'
+  | 'E_CITY_NOT_ADJACENT'
+  | 'E_NO_RESOURCE'
+  | 'E_ALREADY_ACTED'
+  | 'E_SLOT_OCCUPIED'
+  | 'E_PREREQUISITE'
+  | 'E_INVALID_TARGET'
+  | 'E_ARMY_EMPTY'
+  | 'E_SAVE_VERSION'
+  | 'E_UNKNOWN_COMMAND'
+  | 'E_INTERNAL';
+
+/** 瞬时领域事件（02-module-spec §5.2）：只读、不写存档。 */
+export type DomainEvent =
+  | { type: 'city.developed'; cityId: string; action: DevelopAction; delta: number }
+  | { type: 'turn.ended'; date: GameDate };
+
+export type Command =
+  | { type: 'city.develop'; cityId: string; action: DevelopAction; officerId?: string }
+  | { type: 'turn.end' };
+
+export type CommandResult =
+  | { ok: true; state: GameState; events: DomainEvent[] }
+  | { ok: false; code: ErrorCode; message: string; details?: Record<string, unknown> };
+
+/** 命令上下文：随机数只从 state.rng 派生，不在这里放第二个随机源。 */
+export interface CommandContext {
+  actorFactionId: string;
+  balance: Balance;
+}

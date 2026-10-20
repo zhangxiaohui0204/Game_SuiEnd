@@ -16,5 +16,99 @@
     "charmDivisor": 25,
     "prestigeDivisor": 30,
     "idlePenaltyMax": 10
+  },
+  "cityAction": {
+    "efficiencyBase": 0.5,
+    "politicsDivisor": 150,
+    "scaleBase": 0.8,
+    "scalePerMillionPop": 0.4,
+    "scaleMax": 1.6,
+    "jitterMin": 0.9,
+    "jitterMax": 1.1,
+    "capBase": 20,
+    "capPopFactor": 0.4,
+    "capCultureFactor": 0.3,
+    "servicePerTenThousand": 800,
+    "serviceMoraleDivisor": 200,
+    "actions": {
+      "reclaim": {
+        "name": "开垦",
+        "stat": "agriculture",
+        "goldCost": 200,
+        "foodCost": 0,
+        "baseMin": 3,
+        "baseMax": 8
+      },
+      "commerce": {
+        "name": "兴商",
+        "stat": "commerce",
+        "goldCost": 250,
+        "foodCost": 0,
+        "baseMin": 3,
+        "baseMax": 8
+      },
+      "fortify": {
+        "name": "修城",
+        "stat": "defense",
+        "goldCost": 300,
+        "foodCost": 100,
+        "baseMin": 2,
+        "baseMax": 6,
+        "blockedWhenSieged": true
+      },
+      "recruit": {
+        "name": "征兵",
+        "stat": null,
+        "goldCost": 0,
+        "foodCost": 200,
+        "baseMin": 3,
+        "baseMax": 8,
+        "moraleMin": -8,
+        "moraleMax": -3,
+        "recruitShare": 0.1
+      },
+      "drill": {
+        "name": "练兵",
+        "stat": "training",
+        "goldCost": 150,
+        "foodCost": 100,
+        "baseMin": 2,
+        "baseMax": 5
+      },
+      "relief": {
+        "name": "赈济",
+        "stat": "morale",
+        "goldCost": 0,
+        "foodCost": 300,
+        "baseMin": 4,
+        "baseMax": 10
+      },
+      "patrol": {
+        "name": "巡查",
+        "stat": "order",
+        "goldCost": 120,
+        "foodCost": 0,
+        "baseMin": 3,
+        "baseMax": 7
+      },
+      "school": {
+        "name": "兴学",
+        "stat": "culture",
+        "goldCost": 200,
+        "foodCost": 100,
+        "baseMin": 2,
+        "baseMax": 6
+      },
+      "farm": {
+        "name": "屯田",
+        "stat": "agriculture",
+        "goldCost": 0,
+        "foodCost": 0,
+        "baseMin": 1,
+        "baseMax": 3,
+        "minGarrison": 500,
+        "foodYieldRatio": 0.3
+      }
+    }
   }
 }

@@ -39,6 +39,54 @@ export const CitySchema = z
   });
 export type City = z.infer<typeof CitySchema>;
 
+// ---------- 城池内政指令（P1-04：每城每月 1 条） ----------
+
+/** 城池指令可作用的属性；与 City 字段同名，便于统一读写。 */
+export const CityStatNameSchema = z.enum([
+  'agriculture',
+  'commerce',
+  'defense',
+  'culture',
+  'morale',
+  'order',
+  'training'
+]);
+export type CityStatName = z.infer<typeof CityStatNameSchema>;
+
+const CityActionConfigSchema = z.object({
+  name: z.string().min(1),
+  /** 主加成的城池属性；征兵等不直接加属性的指令为 null。 */
+  stat: CityStatNameSchema.nullable(),
+  goldCost: z.number().min(0),
+  foodCost: z.number().min(0),
+  baseMin: z.number().min(0),
+  baseMax: z.number().min(0),
+  /** 附带民心变化（征兵为负）；缺省视为 0。 */
+  moraleMin: z.number().min(-100).max(100).optional(),
+  moraleMax: z.number().min(-100).max(100).optional(),
+  /** 执行所需的最低驻军（屯田占用兵力）；缺省视为 0。 */
+  minGarrison: z.number().min(0).optional(),
+  /** 征兵量占兵役上限的比例；非征兵指令缺省为 0。 */
+  recruitShare: z.number().min(0).max(1).optional(),
+  /** 一次性粮产占当月粮产的比例（屯田）；缺省为 0。 */
+  foodYieldRatio: z.number().min(0).max(1).optional(),
+  /** 被围困时是否禁止执行（修城）；缺省视为 false。 */
+  blockedWhenSieged: z.boolean().optional()
+});
+
+export const CityActionMapSchema = z.object({
+  reclaim: CityActionConfigSchema,
+  commerce: CityActionConfigSchema,
+  fortify: CityActionConfigSchema,
+  recruit: CityActionConfigSchema,
+  drill: CityActionConfigSchema,
+  relief: CityActionConfigSchema,
+  patrol: CityActionConfigSchema,
+  school: CityActionConfigSchema,
+  farm: CityActionConfigSchema
+});
+export type CityActionConfig = z.infer<typeof CityActionConfigSchema>;
+
 // ---------- 势力 ----------
 
 export const FactionSchema = z.object({
@@ -110,7 +158,29 @@ export const BalanceSchema = z.object({
     charmDivisor: z.number().positive(),
     prestigeDivisor: z.number().positive(),
     idlePenaltyMax: z.number().min(0)
-  })
+  }),
+  cityAction: z
+    .object({
+      /** 无官员时的最低执行效率（GAME_DESIGN §4.2）。 */
+      efficiencyBase: z.number().min(0).max(1),
+      politicsDivisor: z.number().positive(),
+      scaleBase: z.number().positive(),
+      scalePerMillionPop: z.number().positive(),
+      scaleMax: z.number().positive(),
+      jitterMin: z.number().positive(),
+      jitterMax: z.number().positive(),
+      capBase: z.number().positive(),
+      capPopFactor: z.number().positive(),
+      capCultureFactor: z.number().positive(),
+      /** 兵役上限：每万人口可征兵数（GAME_DESIGN §5.1）。 */
+      servicePerTenThousand: z.number().positive(),
+      serviceMoraleDivisor: z.number().positive(),
+      actions: CityActionMapSchema
+    })
+    .refine((config) => config.jitterMax >= config.jitterMin, {
+      message: 'jitterMax 必须不小于 jitterMin',
+      path: ['jitterMax']
+    })
 });
 export type Balance = z.infer<typeof BalanceSchema>;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { execute, type CommandContext } from '../../core/commands';
+import { can, execute, validate, type CommandContext } from '../../core/commands';
 import { initGame } from '../../core/state';
 import { validateGameData } from '../../data/loader';
 import balanceJson from '../../../public/data/balance.json';
@@ -24,7 +24,7 @@ const scenario = {
 const state = initGame(data, scenario, 42);
 
 function ctx(actorFactionId = 'tang'): CommandContext {
-  return { actorFactionId, balance: data.balance, rng: state.rng };
+  return { actorFactionId, balance: data.balance };
 }
 
 describe('命令总线', () => {
@@ -38,12 +38,13 @@ describe('命令总线', () => {
     expect(JSON.stringify(state)).toBe(before);
   });
 
-  it('turn.end 合法：ok 且返回新状态（引用不同）', () => {
+  it('turn.end 合法：推进月份并返回新状态与 turn.ended 事件', () => {
     const result = execute(state, { type: 'turn.end' }, ctx());
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.state).not.toBe(state);
-      expect(result.events).toEqual([]);
+      expect(result.state.date).toEqual({ year: 617, month: 2 });
+      expect(result.events).toEqual([{ type: 'turn.ended', date: { year: 617, month: 2 } }]);
     }
   });
 
@@ -57,11 +58,59 @@ describe('命令总线', () => {
     expect(JSON.stringify(state)).toBe(before);
   });
 
-  it('合法命令的新状态与原状态内容一致（MVP 骨架不改数据）', () => {
-    const result = execute(state, { type: 'turn.end' }, ctx());
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(JSON.stringify(result.state)).toBe(JSON.stringify(state));
+  it('turn.end 连续 12 次：日期推进一年且城池资源不为负', () => {
+    let current = state;
+    for (let i = 0; i < 12; i += 1) {
+      const result = execute(current, { type: 'turn.end' }, ctx());
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      current = result.state;
     }
+    expect(current.date).toEqual({ year: 618, month: 1 });
+    for (const city of Object.values(current.cities)) {
+      expect(city.gold).toBeGreaterThanOrEqual(0);
+      expect(city.food).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe('can / validate', () => {
+  it('合法城池指令返回 ok，且不改变状态', () => {
+    const before = JSON.stringify(state);
+    const availability = can(
+      state,
+      { type: 'city.develop', cityId: 'taiyuan', action: 'reclaim' },
+      ctx()
+    );
+    expect(availability).toEqual({ ok: true });
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it('本月已执行：can 返回 E_ALREADY_ACTED', () => {
+    const result = execute(
+      state,
+      { type: 'city.develop', cityId: 'taiyuan', action: 'reclaim' },
+      ctx()
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    const availability = can(
+      result.state,
+      { type: 'city.develop', cityId: 'taiyuan', action: 'patrol' },
+      ctx()
+    );
+    expect(availability.ok).toBe(false);
+    if (!availability.ok) {
+      expect(availability.code).toBe('E_ALREADY_ACTED');
+    }
+  });
+
+  it('validate 与 can 行为一致', () => {
+    const command = { type: 'city.develop', cityId: 'luoyang', action: 'reclaim' } as const;
+    expect(validate(state, command, ctx())).toEqual(can(state, command, ctx()));
   });
 });

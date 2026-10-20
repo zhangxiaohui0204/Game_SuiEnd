@@ -27,7 +27,7 @@ function parseFile<T>(fileName: string, schema: z.ZodType<T>, value: unknown): T
   return result.data;
 }
 
-function deepFreeze<T>(value: T): T {
+export function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value);
     for (const child of Object.values(value as Record<string, unknown>)) {

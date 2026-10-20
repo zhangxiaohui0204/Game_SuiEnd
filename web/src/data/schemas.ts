@@ -87,6 +87,79 @@ export const CityActionMapSchema = z.object({
 });
 export type CityActionConfig = z.infer<typeof CityActionConfigSchema>;
 
+// ---------- 地图（P1-05） ----------
+
+/** 等距经纬度投影参数：把经纬度线性映射到 SVG 视口。 */
+export const ProjectionSchema = z
+  .object({
+    lonMin: z.number().min(-180).max(180),
+    lonMax: z.number().min(-180).max(180),
+    latMin: z.number().min(-90).max(90),
+    latMax: z.number().min(-90).max(90),
+    width: z.number().positive(),
+    height: z.number().positive(),
+    padding: z.number().min(0).optional()
+  })
+  .superRefine((value, ctx) => {
+    if (value.lonMax <= value.lonMin) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'lonMax 必须大于 lonMin',
+        path: ['lonMax']
+      });
+    }
+    if (value.latMax <= value.latMin) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'latMax 必须大于 latMin',
+        path: ['latMax']
+      });
+    }
+    const padding = value.padding ?? 0;
+    if (padding * 2 >= Math.min(value.width, value.height)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'padding 过大，可用绘图区必须为正',
+        path: ['padding']
+      });
+    }
+  });
+
+export const MapCityNodeSchema = z.object({
+  lon: z.number().min(-180).max(180),
+  lat: z.number().min(-90).max(90),
+  /** 标签相对节点的像素偏移，避免遮住道路。 */
+  label: z.object({ dx: z.number().optional(), dy: z.number().optional() }).optional()
+});
+
+export const MapRoadSchema = z.object({
+  from: z.string().min(1),
+  to: z.string().min(1),
+  /** land=陆路，pass=关隘/山道，river=沿河或渡口路线；仅用于表现层，不参与规则。 */
+  kind: z.enum(['land', 'river', 'pass']),
+  /** 经纬度折线控制点（不含端点），用于让道路沿河谷/关隘走。 */
+  waypoints: z.array(z.tuple([z.number(), z.number()])).optional()
+});
+
+export const MapRiverSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  points: z.array(z.tuple([z.number(), z.number()])).min(2)
+});
+
+export const MapSchema = z.object({
+  id: z.string().min(1),
+  projection: ProjectionSchema,
+  cities: z.record(z.string(), MapCityNodeSchema),
+  roads: z.array(MapRoadSchema),
+  rivers: z.array(MapRiverSchema).optional()
+});
+export type MapProjection = z.infer<typeof ProjectionSchema>;
+export type MapCityNode = z.infer<typeof MapCityNodeSchema>;
+export type MapRoad = z.infer<typeof MapRoadSchema>;
+export type MapRiver = z.infer<typeof MapRiverSchema>;
+export type MapData = z.infer<typeof MapSchema>;
+
 // ---------- 势力 ----------
 
 export const FactionSchema = z.object({

@@ -417,7 +417,7 @@
 | 本地宿主 | C++17 + CivetWeb 1.15 + CMake | 源码包 `lib/civetweb-1.15.tar.gz`；Windows/Linux 单可执行文件启动 |
 | 构建 | Vite + TypeScript | 启动快、类型安全；产物交给 C++ 宿主托管 |
 | UI | React 18 + Tailwind CSS | 面板密集型界面开发效率高 |
-| 状态 | Zustand + Immer | 轻量、易调试、支持时间旅行 |
+| 状态 | Zustand（暂不引入 Immer） | 轻量、易调试；core 已返回不可变状态，避免双重不可变；需要深层 UI 更新时再引入 Immer |
 | 地图 | SVG（首版）/ PixiJS（扩展） | SVG 易做交互与样式，足够 120 节点 |
 | 数据校验 | Zod | 启动时校验 JSON，避免脏数据崩溃 |
 | 存档 | 宿主文件存档 API（唯一存储，3 槽位） | web 经 `/api/saves/*` 读写宿主 `saves/` 目录；不使用 IndexedDB |

@@ -1,0 +1,112 @@
+{
+  "id": "sui617",
+  "projection": {
+    "lonMin": 108,
+    "lonMax": 120,
+    "latMin": 32,
+    "latMax": 40,
+    "width": 1200,
+    "height": 800,
+    "padding": 60
+  },
+  "cities": {
+    "taiyuan": {
+      "lon": 112.55,
+      "lat": 37.87,
+      "label": { "dx": 0, "dy": -22 }
+    },
+    "hedong": {
+      "lon": 110.45,
+      "lat": 34.85,
+      "label": { "dx": 0, "dy": 22 }
+    },
+    "luoyang": {
+      "lon": 112.45,
+      "lat": 34.62,
+      "label": { "dx": 14, "dy": 4 }
+    },
+    "hulao": {
+      "lon": 113.24,
+      "lat": 34.84,
+      "label": { "dx": 12, "dy": -14 }
+    },
+    "mingzhou": {
+      "lon": 114.75,
+      "lat": 36.68,
+      "label": { "dx": 0, "dy": -22 }
+    }
+  },
+  "roads": [
+    {
+      "from": "taiyuan",
+      "to": "hedong",
+      "kind": "land",
+      "waypoints": [
+        [111.95, 37.35],
+        [111.45, 36.45],
+        [111.05, 35.55]
+      ]
+    },
+    {
+      "from": "taiyuan",
+      "to": "mingzhou",
+      "kind": "pass",
+      "waypoints": [
+        [113.35, 37.55],
+        [113.95, 37.05]
+      ]
+    },
+    {
+      "from": "hedong",
+      "to": "luoyang",
+      "kind": "river",
+      "waypoints": [
+        [110.95, 34.72],
+        [111.75, 34.68]
+      ]
+    },
+    {
+      "from": "luoyang",
+      "to": "hulao",
+      "kind": "pass",
+      "waypoints": [[112.9, 34.72]]
+    },
+    {
+      "from": "luoyang",
+      "to": "mingzhou",
+      "kind": "land",
+      "waypoints": [
+        [113.45, 35.35],
+        [114.1, 36.05]
+      ]
+    }
+  ],
+  "rivers": [
+    {
+      "id": "yellow",
+      "name": "黄河",
+      "points": [
+        [109.2, 36.2],
+        [110.3, 34.95],
+        [111.4, 34.85],
+        [112.5, 34.88],
+        [113.55, 34.92],
+        [114.4, 35.35],
+        [115.4, 35.9],
+        [116.6, 36.7]
+      ]
+    },
+    {
+      "id": "fen",
+      "name": "汾水",
+      "points": [
+        [112.1, 38.6],
+        [112.2, 37.9],
+        [111.85, 37.2],
+        [111.5, 36.4],
+        [111.1, 35.5],
+        [110.9, 34.95]
+      ]
+    }
+  ]
+}

@@ -56,7 +56,7 @@
 └───────────────────┬──────────────────────────┘
                     │ dispatch(Command) / select(state)
 ┌───────────────────▼──────────────────────────┐
-│ 应用层（Zustand + Immer）                     │
+│ 应用层（Zustand）                             │
 │ store / 面板状态 / 弹窗栈 / 目标选择模式       │
 └───────────────────┬──────────────────────────┘
                     │ executeCommand / endTurn
@@ -251,13 +251,13 @@ type CommandResult =
 interface CommandContext {
   actorFactionId: string;
   balance: Balance;
-  rng: Rng;
 }
 ```
 
 - `core/commands.ts` 暴露 `validate(state, cmd, ctx)` 与 `execute(state, cmd, ctx)`。
 - `execute` 内部先 `validate`，失败返回 `ok: false`，不修改原状态。
-- 成功时返回新状态（Immer 或结构化克隆），原状态不变，便于撤销与测试。
+- 成功时返回新状态（手工不可变更新，core 不使用 Immer），原状态不变，便于撤销与测试。
+- 随机数只从 `state.rng` 派生；`CommandContext` 不携带第二个随机源。
 - `GameEvent` 用于 UI 提示、弹窗、动画，不写入 `GameState`；需要跨回合保留的用 `pendingEvents`。
 
 ### 7.3 命令目录

@@ -65,7 +65,7 @@ function can(state: GameState, cmd: Command, ctx: CommandContext): Availability;
 ```ts
 function createNewGame(scenarioId: string, playerFactionId: string, seed: number): GameState;
 function assertValid(state: GameState): void;   // 开发模式
-function clone(state: GameState): GameState;    // 或依赖 Immer
+function clone(state: GameState): GameState;    // core 手工不可变更新，不依赖 Immer
 ```
 
 - 初始 617 年正月，40 城、6 势力、80 将。
@@ -291,7 +291,7 @@ function pushLog(state, entry: Omit<LogEntry, 'id' | 'date'>): GameState;
 function formatLog(entry: LogEntry): string;
 ```
 
-- 日志保留最近 500 条；完整日志可导出。
+- 日志保留最近 100 条（存档设计 §3.1，避免存档膨胀）；完整日志可导出。
 - 日志不参与规则计算。
 
 ## 3. 数据层模块
@@ -302,8 +302,16 @@ function formatLog(entry: LogEntry): string;
 | `loader` | 从 `/data/*.json` 拉取并校验，冻结返回 | `loadGameData(baseUrl): Promise<GameData>` |
 | `balance` | 系数访问器与默认值，禁止散落魔法数 | `getBalance(): Balance` |
 | `content` | 40 城、6 势力、80 将、政策、事件、立绘清单 | 纯 JSON，不含逻辑 |
+| `map` | 地图投影、城池坐标、道路、河流 | `map.json` + `MapSchema` |
 
 **加载失败策略**：任何必填字段缺失或类型错误，启动页显示具体文件与字段，不进入游戏。
+
+### 3.1 地图数据 `map.json`（P1-05）
+
+- 与 `cities.json` 分离：只存投影参数、城池经纬度、道路、河流，不存归属。
+- 城池归属与势力色由 `GameState.cities[].factionId` 计算，地图数据不含政治信息。
+- 道路必须与 `cities.json.adjacent` 双向一致，加载时校验；节点经纬度取隋代郡治今地，线性投影到 SVG 视口。
+- 取材以《隋书·地理志》所列 190 郡治为准，不描摹受版权保护的历史地图扫描件；势力范围首版不做色块边界。
 
 ## 4. UI 层模块
 

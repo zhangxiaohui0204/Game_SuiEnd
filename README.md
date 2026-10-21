@@ -134,7 +134,7 @@ P1 已完成：
 - P1-04：9 条城池内政指令（每城每月 1 条）、`can()` 可用性查询、预览与结算同源。
 - P1-05：`map.json` 坐标/道路/河流、经纬度投影、Zustand store、`#/menu` 与 `#/game` 外壳、SVG 主地图（悬停/选中/图层）。
 
-P1 未完成：地图、城池面板、HUD、武将列表、最小战斗、宿主存档 API、存档序列化与选槽。
+P1 未完成：城池面板、HUD、武将列表、最小战斗、宿主存档 API、存档序列化与选槽。
 
 ## 文档
 
@@ -142,6 +142,8 @@ P1 未完成：地图、城池面板、HUD、武将列表、最小战斗、宿�
 - 代码设计：`docs/code-design/README.md`
 - 模块交互与扩展：`docs/code-design/05-backend-interactions.md`
 - 阶段任务：`docs/code-design/04-phase-tasks.md`
+- 存档设计：`docs/superpowers/specs/2026-10-19-save-system-design.md`
+- AI 与历史惯性：`docs/superpowers/specs/2026-10-21-ai-history-inertia-design.md`
 
 ## 说明
 

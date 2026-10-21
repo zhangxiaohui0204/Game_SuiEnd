@@ -82,7 +82,7 @@
 | `battle` | `core/battle.ts` | 战力、阵法、战法、伤亡、俘获 | `types`、`modifiers` |
 | `diplomacy` | `core/diplomacy.ts` | 关系、动作、条约、答复 | `types`、`effects`、`modifiers` |
 | `events` | `core/events.ts` | 条件、选项、延迟事件 | `types`、`effects` |
-| `ai` | `core/ai/` | 战略/运营/军事决策，只发命令 | `commands`、`selectors` |
+| `ai` | `core/ai/` | 战略/运营/军事决策 + 历史锚点权重，只发命令 | `commands`、`selectors`、`history.json` |
 | `selectors` | `core/selectors/` | 派生 UI 视图、预测值 | 所有模块（只读） |
 | `save` | `core/save.ts` | 序列化、迁移、校验和 | `types` |
 | `log` | `core/log.ts` | 结构化日志 | `types` |
@@ -341,7 +341,7 @@ save                  → types
 
 | 顺序 | 步骤 | 模块 | 说明 |
 | --- | --- | --- | --- |
-| 1 | `ai.runAll` | `ai` | 按场景 `turnOrder`，AI 生成并执行命令，只走 `commands` |
+| 1 | `ai.runAll` | `ai` | 按 `turnOrder`：先算历史锚点 active/broken 与权重，再做战略评估；AI 生成并执行命令，只走 `commands`，使用确定性预算 |
 | 2 | `military.resolveMovement` | `military` | 玩家 + AI 军队，按 `armyId` 排序；受 `moveSpeed` 修正 |
 | 3 | `battle.resolve` | `battle` | 到达点战斗；返回报告，不落盘 |
 | 4 | `city.resolveSiege` | `city` | 围城、城防、城池易主 |

@@ -212,22 +212,35 @@ function scheduleEvent(state, event, dueDate): GameState;
 
 - 事件定义在 `events.json`，条件用受限 DSL（字段 + 比较 + 与/或），不执行任意脚本。
 - 同一事件只触发一次，除非 `repeatable: true`。
-- 条件不满足时降级为通用版本，不锁死剧情。
+- 条件不满足时降级为通用版本（`fallbackEventId`），或明确“跳过并记日志”，不锁死剧情。
 
 ### 2.14 `ai`
 
-**职责**：势力 AI 的战略、运营、军事决策。
+**职责**：势力 AI 的战略、运营、军事决策，以及历史锚点的权重计算。
 
 ```ts
 function runFactionTurn(state, factionId, ctx): CommandResult;
+function runAll(state, ctx): CommandResult;
 function chooseStrategy(state, factionId): Strategy;
 function chooseCityCommand(state, cityId, strategy): Command | null;
 function chooseMilitaryAction(state, factionId, strategy): Command[];
+
+// core/ai/history.ts
+function activeAnchors(state, factionId): WeightedHint[];
+function observeAnchors(state, factionId): Effect[]; // flag.set，由 turn 统一 apply
+function grudgeBonus(state, factionId, targetFactionId): number;
 ```
 
-- 与玩家共用命令 API。
-- 每势力每月命令上限 50，时间预算 20ms；按优先级截断。
-- 决策必须可解释：开发模式输出“为什么打这座城”。
+- 与玩家共用命令 API；AI 不直接写 `GameState`。
+- 历史锚点来自 `history.json`：限时、带条件，只加目标权重或调度事件，不产生命令、不刷兵、不传送。
+- 锚点状态用 `flags['history.active.<id>']` / `flags['history.broken.<id>']` 记录；broken 后不再生效。
+- 确定性预算：`maxCommands = 50`、`maxEvaluations = 200`；按优先级稳定排序截断。20ms 仅为性能目标，不作为墙钟截断。
+- 历史惯性四档（强/中/弱/关闭，默认中），与时代系数共同缩放锚点权重。
+- 警惕/复仇有单目标上限 `grudgeCap`，按月线性衰减；不无条件宣战或围殴。
+- `AIContext` 只使用 `selectors` 的可见信息，禁止读取隐藏兵力/库存。
+- 决策必须可解释：开发模式输出“为什么打这座城”，拆出基础分、锚点分、威胁分、警惕分。
+- 数据文件：`ai.json`（国策/性格/预算）、`history.json`（历史锚点）；Zod schema 与跨文件校验在数据层完成。
+- 详细契约见 `docs/superpowers/specs/2026-10-21-ai-history-inertia-design.md`。
 
 ### 2.15 `selectors`
 
@@ -303,6 +316,7 @@ function formatLog(entry: LogEntry): string;
 | `balance` | 系数访问器与默认值，禁止散落魔法数 | `getBalance(): Balance` |
 | `content` | 40 城、6 势力、80 将、政策、事件、立绘清单 | 纯 JSON，不含逻辑 |
 | `map` | 地图投影、城池坐标、道路、河流 | `map.json` + `MapSchema` |
+| `ai` | 国策、君主性格、确定性预算、历史锚点 | `ai.json`、`history.json` + schema |
 
 **加载失败策略**：任何必填字段缺失或类型错误，启动页显示具体文件与字段，不进入游戏。
 

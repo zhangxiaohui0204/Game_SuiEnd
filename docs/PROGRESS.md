@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-21 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `6fbb604`（本文档提交后提交号会前进一位） |
-| 当前阶段 | P1 垂直切片；P1-06 完成，下一步 P1-07 |
-| 测试基线 | 145 passed；typecheck / lint / build 通过 |
+| 当前阶段 | P1 垂直切片；P1-07 完成，下一步 P1-08 |
+| 测试基线 | 156 passed；typecheck / lint / build 通过 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -17,7 +17,8 @@
 - 游戏规则在 `web/src/core`，纯 TypeScript，不依赖 React/DOM；浏览器内运行，也可在 Node 中无头测试。
 - 当前可玩路径：主菜单 → 开始新游戏（唐，617 年正月，固定种子 42）→ SVG 主地图 5 城 → 点击城池打开右侧抽屉（五页签）。
 - 内政页已可完整操作：9 条指令、默认太守、预览、确认执行、本月已执行禁用；军事/人事/情报页签为占位。
-- **城池面板 UI 已完成**；结束回合按钮仍禁用（P1-07 接入）。
+- 结束回合已闭环：检查清单（缺粮/欠饷/未执行内政/太守空缺）→ 确认结算 → 下月 → toast + 日志。
+- **P1-07 HUD 与结束回合已完成**；下一步 P1-08 武将列表。
 
 ## 2. 当前进度
 
@@ -26,7 +27,7 @@
 | 阶段 | 状态 | 说明 |
 | --- | --- | --- |
 | P0 工程骨架 | DONE | 宿主、前端外壳、数据 schema、构建链路；CI 配置已提交，未在本机复跑 |
-| P1 垂直切片 | IN PROGRESS | P1-01 ~ P1-06 DONE；P1-07 ~ P1-10c TODO |
+| P1 垂直切片 | IN PROGRESS | P1-01 ~ P1-07 DONE；P1-08 ~ P1-10c TODO |
 | P2 核心系统 | TODO | AI、人事、军事、外交、政策、事件、40 城 |
 | P3 五套面板 | TODO | 政策/军事/外交/人事/城池面板 |
 | P4 内容与打磨 | TODO | 事件、平衡、打包、性能 |
@@ -42,8 +43,8 @@
 | P1-04 | 城池指令 | DONE | 9 条内政、每月一次、预览=结算 |
 | P1-05 | 地图 | DONE | `map.json`、投影、Zustand store、`#/menu`/`#/game`、SVG 地图 |
 | P1-06 | 城池面板 | DONE | Radix 抽屉、五页签、9 指令卡、执行人、预览、确认 |
-| P1-07 | HUD 与结束回合 | **TODO（下一步）** | 资源栏、导航、检查清单、toast、日志条 |
-| P1-08 | 武将列表与占位立绘 | TODO | 人事列表、五维、`PlaceholderProvider` |
+| P1-07 | HUD 与结束回合 | DONE | 六项资源、警告、检查清单、toast、可展开日志 |
+| P1-08 | 武将列表与占位立绘 | **TODO（下一步）** | 人事列表、五维、`PlaceholderProvider` |
 | P1-09 | 最小战斗 | TODO | 编成、出征、月底结算、战报、易主 |
 | P1-10a | 宿主存档 API | TODO | C++ `savesHandler`、双文件、槽位白名单 |
 | P1-10b | 存档序列化 | TODO | `core/save.ts`、FNV-1a、迁移链 |
@@ -64,11 +65,11 @@
 | 层 | 位置 | 状态 |
 | --- | --- | --- |
 | C++ 宿主 | `host/src/`、`cmake/` | P0 完成：端口探测、单实例、静态文件、`/api/health`、`/api/version` |
-| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`log`、`geo`、`map` |
+| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`log`、`geo`、`map` |
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
-| 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单、游戏外壳、SVG 地图、城池抽屉与内政面板 |
+| 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单、HUD、结束回合清单、toast、日志条、SVG 地图、城池抽屉与内政面板 |
 | 内容 | `web/public/data/` | 5 城、3 势力、10 将、`balance.json`、`map.json` |
-| 测试 | `web/src/test/` | 145 个用例（core / data / app） |
+| 测试 | `web/src/test/` | 156 个用例（core / data / app） |
 
 尚未创建：`core/ai/`、`core/save.ts`、`history.json`、`ai.json`、40 城/6 势力/80 将完整内容。
 
@@ -123,27 +124,29 @@ npm run dev          # Vite 5173，/api 代理到宿主 8080
 8. **历史惯性**：史实只作限时、带条件的目标权重，不按时间轴播放命令；详见 AI 设计稿。
 9. **首版范围**：40 城、6 势力（唐/郑/夏/瓦岗/西秦/梁）、80 将；当前样例仍是 5 城/3 势力/10 将。
 
-## 6. 下一步：P1-07 HUD 与结束回合
+## 6. 下一步：P1-08 武将列表与占位立绘
 
-目标：把顶部资源栏、导航、结束回合检查清单、toast 与日志条补齐，让“内政 → 结束回合 → 下月”闭环可玩。
+目标：把人事页签升级为可用的武将列表，建立立绘占位方案，避免缺图破图。
 
-- 结束回合：调用 `dispatch({ type: 'turn.end' })`；当前按钮仍是禁用占位（`GameShell.tsx`）。
-- 检查清单：未执行内政的城池、缺粮、欠饷、未任命太守；缺粮与欠饷始终提示，其余可勾选“本月不再提示”。
-- 警告：根据 `forecast`（`core/economy.ts`）判断缺粮/欠饷，不要另写一套公式。
-- toast：成功后提示结算摘要，失败显示 `ErrorCode + message`；日志条沿用 `game.log` 最后一条。
-- 导航：地图已可用；内政/人事/军务等入口按阶段逐步解禁，未实现项保留禁用提示。
-- 验收：2 次点击完成结束回合；缺粮/欠饷警告正确；连续 12 回合无负数溢出。
-- 相关文件：`web/src/app/game/GameShell.tsx`、`web/src/core/turn.ts`、`web/src/core/economy.ts`、`web/src/app/store/gameStore.ts`。
+- 入口：城池抽屉的“人事”页签当前是占位；P1-08 优先做本城武将列表，再视情况接全局人事导航。
+- 数据：全部来自 `game.officers`，按势力/城池/存活过滤；五维（统率/武力/智力/政治/魅力）与忠诚直接展示。
+- 立绘：实现 `PlaceholderProvider`，优先读 `portrait.key`，缺图时用姓氏/名字生成占位块，不依赖外部图片。
+- 筛选与排序：至少支持按五维与忠诚排序；筛选条件保持纯 UI 状态，不写存档。
+- 验收：无立绘文件不破图；筛选与排序可用；纯鼠标可完成。
+- 相关文件：`web/src/app/city/CityDrawer.tsx`、新建 `web/src/app/personnel/`、`web/src/core/types.ts`、`web/public/data/officers.json`。
 
-P1-07 完成后依次进入 P1-08 武将列表 → P1-09 最小战斗 → P1-10a/b/c 存档。
+P1-08 完成后依次进入 P1-09 最小战斗 → P1-10a/b/c 存档。
 
 ## 7. 已知缺口与风险
 
-- P1-06 已做真实浏览器走查（菜单 → 地图 → 抽屉 → 内政执行 → 关闭）；60fps 实测仍未做。
+- P1-06/P1-07 已做真实浏览器走查（城池抽屉、内政执行、结算清单、toast、日志展开）；60fps 实测仍未做。
+- “欠饷”当前定义为“军粮月耗超过月产、需要动用库存”；官员俸禄扣金在 P2 人事系统接入后再扩展警告口径。
+- 检查清单目前只覆盖缺粮、欠饷、未执行内政、太守空缺；可招募人才、未回应外交、敌军进入视野分别在 P2/P3 接入。
+- 2 月仍属冬季，欠饷警告会持续到 3 月春季粮产恢复，这是季节系数的预期行为。
 - `npm audit` 在当前镜像源不可用，依赖漏洞扫描未完成。
 - 没有 E2E（Playwright）；P3-09 鼠标审计阶段再考虑引入。
 - 地图投影只覆盖华北 5 城；P2 接入 40 城时需扩到约东经 95–125、北纬 20–45，并重算道路控制点。
-- Radix Dialog/Tabs 已在 P1-06 启用，Tooltip 仍未使用；bundle 已包含前两者。
+- Radix Dialog/Tabs 已启用，Tooltip 仍未使用。
 - 军事/人事/情报页签当前为占位，分别等 P3 军事面板、P1-08 武将列表、P2 情报系统。
 - 存档尚未实现：宿主 `/api/saves/*`、`core/save.ts`、选槽/自动存档都在 P1-10。
 - `history.json`、`ai.json`、`core/ai/` 尚未创建；P2-08a/P2-08b 才实施。
@@ -166,11 +169,12 @@ P1-07 完成后依次进入 P1-08 武将列表 → P1-09 最小战斗 → P1-10a
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 145 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 156 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] 主菜单能开始新游戏，地图 5 城可点击，城池抽屉可打开/关闭。
 - [ ] 内政页可完成一次开垦，执行后本月指令全部灰显。
-- [ ] 阅读 `04-phase-tasks.md` 的 P1-07 与本文第 6 节。
+- [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。
+- [ ] 阅读 `04-phase-tasks.md` 的 P1-08 与本文第 6 节。
 - [ ] 完成任务后更新本文件、`04-phase-tasks.md` 状态与测试数。
 
 ## 10. 维护规则

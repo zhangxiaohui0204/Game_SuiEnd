@@ -399,7 +399,7 @@ button.ghost:disabled {
 
 .hud-resources {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
 }
@@ -982,12 +982,217 @@ button.ghost:disabled {
   margin-top: 16px;
 }
 
+/* ---------- HUD 与结束回合（P1-07） ---------- */
+
+.hud-warning {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgba(184, 92, 74, 0.6);
+  border-radius: 6px;
+  background: rgba(184, 92, 74, 0.16);
+  color: #e3a18f;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hud-warning:hover {
+  background: rgba(184, 92, 74, 0.26);
+}
+
+.toast {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 40;
+  max-width: min(420px, calc(100vw - 36px));
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(20, 17, 13, 0.96);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  line-height: 1.5;
+  animation: toast-in 160ms ease-out;
+}
+
+.toast-success {
+  border-color: rgba(127, 155, 106, 0.55);
+  color: var(--green);
+}
+
+.toast-error {
+  border-color: rgba(184, 92, 74, 0.7);
+  color: #e3a18f;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.turn-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(8, 7, 5, 0.7);
+}
+
+.turn-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 31;
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(80vh, 640px);
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid rgba(200, 168, 106, 0.35);
+  border-radius: 10px;
+  background: var(--paper-soft);
+  box-shadow: var(--shadow);
+  transform: translate(-50%, -50%);
+}
+
+.turn-dialog-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.turn-dialog .muted {
+  margin: 0;
+}
+
+.checklist-section {
+  margin-top: 16px;
+}
+
+.checklist-section h3 {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+
+.checklist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.checklist-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(214, 190, 146, 0.1);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.checklist-list.critical li {
+  border-color: rgba(184, 92, 74, 0.4);
+  color: #e3a18f;
+}
+
+.checklist-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.checklist-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.turn-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.game-log.expanded {
+  align-items: flex-start;
+}
+
+.log-toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+}
+
+.log-toggle:hover {
+  color: var(--gold-bright);
+}
+
+.log-latest {
+  flex: 1;
+  min-width: 0;
+}
+
+.log-list {
+  flex-basis: 100%;
+  width: 100%;
+  max-height: 200px;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.log-list li {
+  display: flex;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(214, 190, 146, 0.08);
+  font-size: 12px;
+}
+
+.log-list li:last-child {
+  border-bottom: 0;
+}
+
+.log-turn {
+  flex: 0 0 auto;
+  color: var(--dim);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-node-inner {
     transition: none;
   }
 
   .map-node-ring {
+    animation: none;
+  }
+
+  .toast {
     animation: none;
   }
 }
@@ -1012,6 +1217,10 @@ button.ghost:disabled {
 @media (max-width: 1100px) {
   .game-hud {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .hud-resources {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .game-main {

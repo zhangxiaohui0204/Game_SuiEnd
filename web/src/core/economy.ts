@@ -20,11 +20,7 @@ export interface CityMonthForecast {
 }
 
 /** 单城月度收支预测（GAME_DESIGN §5.1）。 */
-export function forecastCityMonth(
-  city: City,
-  balance: Balance,
-  season: Season
-): CityMonthForecast {
+export function forecastCityMonth(city: City, balance: Balance, season: Season): CityMonthForecast {
   const seasonCoeff = balance.seasonCoeff[season];
   const pop = city.population / 10000; // 万人
   const foodDelta = Math.floor(
@@ -36,14 +32,15 @@ export function forecastCityMonth(
   return { foodDelta, goldDelta };
 }
 
+/** 驻军月度粮耗（GAME_DESIGN §5.1：驻军兵力 / 10）。 */
+export function garrisonFoodCost(city: City): number {
+  return Math.floor(city.garrison / 10);
+}
+
 /** 单城月度结算：应用收支、人口增长、民心自然波动，返回新城池。 */
-export function settleCity(
-  city: City,
-  balance: Balance,
-  season: Season
-): City {
+export function settleCity(city: City, balance: Balance, season: Season): City {
   const { foodDelta, goldDelta } = forecastCityMonth(city, balance, season);
-  const garrisonCost = Math.floor(city.garrison / 10);
+  const garrisonCost = garrisonFoodCost(city);
 
   const food = Math.max(0, city.food + foodDelta - garrisonCost);
   const gold = Math.max(0, city.gold + goldDelta);

@@ -1,15 +1,19 @@
 /**
- * 游戏外壳（P1）：HUD、左侧导航、SVG 主地图与城池抽屉。
- * 城池面板（P1-06）由 CityDrawer 承担，地图在抽屉打开时保持可见。
+ * 游戏外壳（P1）：HUD、左侧导航、SVG 主地图、城池抽屉与结束回合流程。
+ * P1-07 补齐：资源栏（含声望/民心）、结算警告、检查清单、toast 与可展开日志条。
  */
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
+import { advanceDate } from '../../core/turn';
+import { buildTurnChecklist } from '../../core/turnChecklist';
+import type { GameState } from '../../core/types';
 import { formatNumber, formatWan } from '../format';
 import GameMap from '../map/GameMap';
 import CityDrawer from '../city/CityDrawer';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
+import TurnChecklistDialog from './TurnChecklistDialog';
 
 const NAV_ITEMS = ['地图', '内政', '人事', '军务', '外交', '朝政', '图鉴'] as const;
 
@@ -20,6 +24,40 @@ const SEASON_LABELS: Record<Season, string> = {
   winter: '冬'
 };
 
+interface ResourceTotals {
+  gold: number;
+  food: number;
+  population: number;
+  garrison: number;
+}
+
+interface ToastState {
+  tone: 'success' | 'error';
+  text: string;
+}
+
+/** 汇总玩家势力资源；HUD 与结束回合摘要共用，避免两条口径。 */
+function sumResources(state: GameState, factionId: string): ResourceTotals {
+  let totals: ResourceTotals = { gold: 0, food: 0, population: 0, garrison: 0 };
+  for (const city of Object.values(state.cities)) {
+    if (city.factionId !== factionId) {
+      continue;
+    }
+    totals = {
+      gold: totals.gold + city.gold,
+      food: totals.food + city.food,
+      population: totals.population + city.population,
+      garrison: totals.garrison + city.garrison
+    };
+  }
+  return totals;
+}
+
+function signedNumber(value: number): string {
+  const rounded = Math.round(value);
+  return `${rounded >= 0 ? '+' : '-'}${formatNumber(Math.abs(rounded))}`;
+}
+
 interface GameShellProps {
   initialCityId?: string;
 }
@@ -29,9 +67,19 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const data = useGameStore((state) => state.data);
   const map = useGameStore((state) => state.map);
   const ui = useGameStore((state) => state.ui);
+  const dispatch = useGameStore((state) => state.dispatch);
   const selectCity = useGameStore((state) => state.selectCity);
   const closeCityPanel = useGameStore((state) => state.closeCityPanel);
   const leaveGame = useGameStore((state) => state.leaveGame);
+
+  const [checklistOpen, setChecklistOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const checklist = useMemo(
+    () => (game && data ? buildTurnChecklist(game, data.balance) : null),
+    [game, data]
+  );
 
   // 路由是选中态的深链入口：进入 #/city/:id 打开详情，回到 #/game 关闭详情。
   useEffect(() => {
@@ -43,6 +91,15 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       closeCityPanel();
     }
   }, [initialCityId, selectCity, closeCityPanel]);
+
+  // toast 只是瞬时反馈，不写 GameState；6 秒后自动消失，回合摘要足够读完。
+  useEffect(() => {
+    if (toast === null) {
+      return;
+    }
+    const timer = window.setTimeout(() => setToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   if (!game || !data) {
     return (
@@ -62,17 +119,29 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const ownedCities = Object.values(game.cities).filter(
     (city) => city.factionId === game.playerFactionId
   );
-  const totals = ownedCities.reduce(
-    (sum, city) => ({
-      gold: sum.gold + city.gold,
-      food: sum.food + city.food,
-      population: sum.population + city.population,
-      garrison: sum.garrison + city.garrison
-    }),
-    { gold: 0, food: 0, population: 0, garrison: 0 }
-  );
+  const totals = sumResources(game, game.playerFactionId);
+  const morale =
+    totals.population > 0
+      ? Math.round(
+          ownedCities.reduce((sum, city) => sum + city.morale * city.population, 0) /
+            totals.population
+        )
+      : 0;
+
+  const critical = checklist?.critical ?? [];
+  const foodWarnings = critical.filter((item) => item.kind === 'foodShortage').length;
+  const arrearWarnings = critical.filter((item) => item.kind === 'arrears').length;
+  const warningParts: string[] = [];
+  if (foodWarnings > 0) {
+    warningParts.push(`缺粮 ${foodWarnings}`);
+  }
+  if (arrearWarnings > 0) {
+    warningParts.push(`欠饷 ${arrearWarnings}`);
+  }
+  const warningLabel = warningParts.join(' · ');
 
   const lastLog = game.log.length > 0 ? game.log[game.log.length - 1] : undefined;
+  const nextDate = advanceDate(game.date.year, game.date.month);
 
   const handleLeave = (): void => {
     leaveGame();
@@ -87,6 +156,22 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const handleCloseCity = (): void => {
     closeCityPanel();
     navigate({ name: 'game' });
+  };
+
+  const handleEndTurn = (): void => {
+    const before = sumResources(game, game.playerFactionId);
+    const result = dispatch({ type: 'turn.end' });
+    if (!result.ok) {
+      setToast({ tone: 'error', text: `${result.code} · ${result.message}` });
+      return;
+    }
+    const after = sumResources(result.state, result.state.playerFactionId);
+    setToast({
+      tone: 'success',
+      text:
+        `${result.state.date.year}年${result.state.date.month}月结算完成 · ` +
+        `金 ${signedNumber(after.gold - before.gold)} · 粮 ${signedNumber(after.food - before.food)}`
+    });
   };
 
   return (
@@ -123,12 +208,31 @@ export default function GameShell({ initialCityId }: GameShellProps) {
             <dt>兵力</dt>
             <dd>{formatNumber(totals.garrison)}</dd>
           </div>
+          <div>
+            <dt>声望</dt>
+            <dd>{faction?.prestige ?? 0}</dd>
+          </div>
+          <div>
+            <dt>民心</dt>
+            <dd>{morale}</dd>
+          </div>
         </dl>
         <div className="hud-actions">
+          {warningLabel !== '' && (
+            <button
+              type="button"
+              className="hud-warning"
+              aria-label={`结算警告：${warningLabel}`}
+              title={critical.map((item) => item.message).join('\n')}
+              onClick={() => setChecklistOpen(true)}
+            >
+              ⚠ {warningLabel}
+            </button>
+          )}
           <button type="button" className="ghost" onClick={handleLeave}>
             返回主菜单
           </button>
-          <button type="button" className="primary" disabled title="结束回合检查清单在 P1-07 接入">
+          <button type="button" className="primary" onClick={() => setChecklistOpen(true)}>
             结束回合
           </button>
         </div>
@@ -140,9 +244,10 @@ export default function GameShell({ initialCityId }: GameShellProps) {
             <button
               key={item}
               type="button"
-              className={index === 0 ? 'active' : undefined}
+              className={index === 0 && ui.selectedCityId === null ? 'active' : undefined}
               disabled={index !== 0}
-              title={index === 0 ? undefined : 'P1–P3 逐步接入'}
+              title={index === 0 ? '返回地图' : 'P1–P3 逐步接入'}
+              onClick={index === 0 && ui.selectedCityId !== null ? handleCloseCity : undefined}
             >
               {item}
             </button>
@@ -181,10 +286,51 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         <CityDrawer cityId={ui.selectedCityId} onClose={handleCloseCity} />
       )}
 
-      <footer className="game-log">
-        <span className="hud-label">日志</span>
-        <span>{lastLog ? lastLog.text : '本月尚无记录'}</span>
-        <span className="hud-sub">已载入 {Object.keys(game.cities).length} 城</span>
+      {checklist !== null && (
+        <TurnChecklistDialog
+          key={turnIndex(game.date)}
+          open={checklistOpen}
+          checklist={checklist}
+          fromDate={game.date}
+          nextDate={nextDate}
+          onOpenChange={setChecklistOpen}
+          onConfirm={handleEndTurn}
+        />
+      )}
+
+      {toast !== null && (
+        <div
+          key={`${toast.tone}-${toast.text}`}
+          className={`toast toast-${toast.tone}`}
+          role={toast.tone === 'error' ? 'alert' : 'status'}
+        >
+          {toast.text}
+        </div>
+      )}
+
+      <footer className={logOpen ? 'game-log expanded' : 'game-log'}>
+        <button
+          type="button"
+          className="log-toggle"
+          aria-expanded={logOpen}
+          onClick={() => setLogOpen((open) => !open)}
+        >
+          日志
+        </button>
+        <span className="log-latest">{lastLog ? lastLog.text : '本月尚无记录'}</span>
+        <span className="hud-sub">
+          第 {turnIndex(game.date)} 回合 · 已载入 {Object.keys(game.cities).length} 城
+        </span>
+        {logOpen && (
+          <ol className="log-list" aria-label="完整日志">
+            {[...game.log].reverse().map((entry, index) => (
+              <li key={`${entry.turn}-${index}`}>
+                <span className="log-turn">第 {entry.turn} 回合</span>
+                <span>{entry.text}</span>
+              </li>
+            ))}
+          </ol>
+        )}
       </footer>
     </>
   );

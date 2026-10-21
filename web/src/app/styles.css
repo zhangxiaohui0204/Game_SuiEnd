@@ -1183,6 +1183,358 @@ button.ghost:disabled {
   color: var(--dim);
 }
 
+/* ---------- 人事与占位立绘（P1-08） ---------- */
+
+.officer-portrait {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--faction-color, var(--line));
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 50% 30%, hsla(var(--portrait-hue), 38%, 44%, 0.45), transparent 60%),
+    linear-gradient(165deg, hsl(var(--portrait-hue), 30%, 26%), hsl(var(--portrait-hue), 35%, 13%));
+  color: var(--gold-bright);
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+img.officer-portrait {
+  object-fit: cover;
+}
+
+.officer-portrait-placeholder::before {
+  position: absolute;
+  bottom: -30%;
+  width: 110%;
+  height: 70%;
+  border-radius: 50% 50% 0 0;
+  background: rgba(0, 0, 0, 0.22);
+  content: '';
+}
+
+.officer-portrait-glyph {
+  position: relative;
+  z-index: 1;
+  line-height: 1;
+}
+
+.officer-portrait-sm {
+  width: 44px;
+  height: 52px;
+  font-size: 20px;
+}
+
+.officer-portrait-lg {
+  width: 150px;
+  height: 190px;
+  font-size: 56px;
+}
+
+.personnel-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.personnel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.personnel-head h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+
+.personnel-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.012);
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-label {
+  flex: 0 0 auto;
+  min-width: 64px;
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chip-button:hover {
+  border-color: rgba(200, 168, 106, 0.45);
+  color: var(--ink);
+}
+
+.chip-button.active {
+  border-color: var(--gold);
+  background: rgba(200, 168, 106, 0.14);
+  color: var(--ink);
+}
+
+.officer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.officer-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1.1fr) minmax(0, 1.8fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.015);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.officer-row:hover {
+  border-color: rgba(200, 168, 106, 0.45);
+  background: rgba(200, 168, 106, 0.08);
+}
+
+.officer-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.officer-meta {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.officer-stats {
+  color: var(--muted);
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 12px;
+}
+
+.officer-loyalty {
+  padding: 2px 8px;
+  border: 1px solid rgba(127, 155, 106, 0.4);
+  border-radius: 999px;
+  color: var(--green);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.officer-loyalty.low {
+  border-color: rgba(184, 92, 74, 0.5);
+  color: #e3a18f;
+}
+
+.officer-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(8, 7, 5, 0.7);
+}
+
+.officer-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 31;
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(84vh, 720px);
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid rgba(200, 168, 106, 0.35);
+  border-radius: 10px;
+  background: var(--paper-soft);
+  box-shadow: var(--shadow);
+  transform: translate(-50%, -50%);
+}
+
+.officer-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.officer-dialog-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.officer-dialog-title {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+
+.officer-dialog-identity .muted {
+  margin: 0;
+}
+
+.trait-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trait-list li {
+  padding: 2px 8px;
+  border: 1px solid rgba(200, 168, 106, 0.3);
+  border-radius: 999px;
+  color: var(--gold-bright);
+  font-size: 12px;
+}
+
+.officer-dialog-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.officer-dialog-section {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.012);
+}
+
+.officer-dialog-section h3 {
+  margin: 0 0 10px;
+  color: var(--gold);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+
+.officer-dialog-section[aria-label='忠诚拆解'] {
+  grid-column: 1 / -1;
+}
+
+.apt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.apt-grid div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(214, 190, 146, 0.1);
+}
+
+.apt-grid dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.apt-grid dd {
+  margin: 0;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-weight: 600;
+}
+
+.apt-grade-S {
+  color: var(--gold-bright);
+}
+
+.apt-grade-A {
+  color: var(--green);
+}
+
+.apt-grade-B {
+  color: var(--muted);
+}
+
+.apt-grade-C {
+  color: var(--dim);
+}
+
+.loyalty-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.loyalty-head h3 {
+  margin: 0;
+}
+
+.loyalty-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 20px;
+  margin: 0;
+}
+
+.loyalty-list div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(214, 190, 146, 0.1);
+}
+
+.loyalty-list dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.loyalty-list dd {
+  margin: 0;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 12px;
+}
+
+.loyalty-pending {
+  color: var(--dim);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-node-inner {
     transition: none;
@@ -1290,6 +1642,23 @@ button.ghost:disabled {
 
   .city-drawer-body,
   .domestic-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .officer-row {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+
+  .officer-stats {
+    grid-column: 2 / -1;
+    font-size: 11px;
+  }
+
+  .officer-dialog-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loyalty-list {
     grid-template-columns: minmax(0, 1fr);
   }
 }

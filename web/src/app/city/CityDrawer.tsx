@@ -7,6 +7,8 @@ import * as Dialog from '@radix-ui/react-dialog';
 import * as Tabs from '@radix-ui/react-tabs';
 import type { City } from '../../core/types';
 import type { CityStatName } from '../../data/schemas';
+import StatBar from '../common/StatBar';
+import PersonnelPanel from '../personnel/PersonnelPanel';
 import { formatNumber, formatWan } from '../format';
 import { useGameStore } from '../store/gameStore';
 import DomesticPanel from './DomesticPanel';
@@ -37,25 +39,6 @@ const TERRAIN_LABELS: Record<City['terrain'], string> = {
   pass: '关隘',
   desert: '荒漠'
 };
-
-interface StatBarProps {
-  label: string;
-  value: number;
-}
-
-function StatBar({ label, value }: StatBarProps) {
-  return (
-    <div className="stat-bar">
-      <div className="stat-bar-head">
-        <span>{label}</span>
-        <span>{value}</span>
-      </div>
-      <div className="stat-bar-track">
-        <span style={{ width: `${value}%` }} />
-      </div>
-    </div>
-  );
-}
 
 interface TabPlaceholderProps {
   title: string;
@@ -166,7 +149,14 @@ export default function CityDrawer({ cityId, onClose }: CityDrawerProps) {
               </Tabs.Content>
 
               <Tabs.Content value="personnel" className="city-tab-panel">
-                <TabPlaceholder title="人事" task="P1-08 武将列表" />
+                {isOwn ? (
+                  <PersonnelPanel cityId={city.id} />
+                ) : (
+                  <div className="tab-placeholder">
+                    <h3>人事</h3>
+                    <p className="muted">情报不足：P2 情报系统接入后可查看敌方武将。</p>
+                  </div>
+                )}
               </Tabs.Content>
 
               <Tabs.Content value="intel" className="city-tab-panel">

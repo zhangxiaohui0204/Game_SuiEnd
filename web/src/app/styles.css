@@ -473,7 +473,7 @@ button.ghost:disabled {
 
 .game-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-height: 520px;
 }
@@ -693,6 +693,295 @@ button.ghost:disabled {
   font-weight: 600;
 }
 
+/* ---------- 城池抽屉（P1-06） ---------- */
+
+.city-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(8, 7, 5, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+.city-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  width: min(900px, 100vw);
+  height: 100vh;
+  padding: 24px;
+  overflow-y: auto;
+  border-left: 1px solid rgba(200, 168, 106, 0.35);
+  background: linear-gradient(165deg, rgba(200, 168, 106, 0.08), transparent 40%), var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.city-drawer:focus {
+  outline: none;
+}
+
+.city-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.city-drawer-head .muted {
+  margin: 4px 0 0;
+}
+
+.city-drawer-title {
+  margin: 4px 0 0;
+  font-size: 28px;
+}
+
+.city-drawer-body {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.city-column {
+  align-self: start;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.city-column .facts {
+  margin: 0;
+}
+
+.city-tabs {
+  min-width: 0;
+}
+
+.city-tabs-list {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.city-tab {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.city-tab[data-state='active'] {
+  border-bottom-color: var(--gold);
+  color: var(--ink);
+}
+
+.city-tab-panel {
+  padding-top: 16px;
+}
+
+.stat-bars {
+  display: grid;
+  gap: 10px;
+}
+
+.stat-bar-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stat-bar-track {
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.stat-bar-track span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(200, 168, 106, 0.45), var(--gold-bright));
+}
+
+.adjacent-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.adjacent-list li {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tab-placeholder {
+  padding: 20px 0;
+}
+
+.domestic-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  align-items: start;
+}
+
+.domestic-panel .action-banner {
+  grid-column: 1 / -1;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.action-card:hover:not(:disabled) {
+  border-color: rgba(200, 168, 106, 0.45);
+  background: rgba(200, 168, 106, 0.08);
+}
+
+.action-card.selected {
+  border-color: var(--gold);
+  background: rgba(200, 168, 106, 0.14);
+}
+
+.action-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.action-card-title {
+  font-weight: 600;
+}
+
+.action-card-cost,
+.action-card-effect {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.action-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.field select {
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper-soft);
+  color: var(--ink);
+  font: inherit;
+}
+
+.action-preview {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.action-preview h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.action-preview .facts {
+  margin: 0;
+}
+
+.action-banner {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(200, 168, 106, 0.35);
+  border-radius: 6px;
+  background: rgba(200, 168, 106, 0.08);
+  color: var(--gold-bright);
+  font-size: 13px;
+}
+
+.action-notice {
+  margin: 0;
+  color: var(--green);
+  font-size: 13px;
+}
+
+.city-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(8, 7, 5, 0.7);
+}
+
+.city-confirm {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 31;
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid rgba(200, 168, 106, 0.35);
+  border-radius: 10px;
+  background: var(--paper-soft);
+  box-shadow: var(--shadow);
+  transform: translate(-50%, -50%);
+}
+
+.city-confirm-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.city-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-node-inner {
     transition: none;
@@ -701,24 +990,6 @@ button.ghost:disabled {
   .map-node-ring {
     animation: none;
   }
-}
-
-.city-detail {
-  align-self: start;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background:
-    linear-gradient(160deg, rgba(200, 168, 106, 0.06), transparent 40%), var(--paper-soft);
-}
-
-.city-detail-title {
-  margin-bottom: 16px;
-  font-size: 26px;
-}
-
-.city-detail .ghost {
-  margin-top: 14px;
 }
 
 .game-log {
@@ -799,5 +1070,23 @@ button.ghost:disabled {
 
   .hud-actions {
     flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .city-drawer {
+    width: 100vw;
+    padding: 18px;
+  }
+
+  .city-drawer-body,
+  .domestic-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .action-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

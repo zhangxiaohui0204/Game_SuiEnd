@@ -2,7 +2,7 @@
 
 单机、回合制、历史模拟 SLG。玩家扮演隋末群雄之一，在 40 城地图上经营城池、招募人才、管理官员、征伐外交，最终统一天下。
 
-当前状态：**P1 垂直切片进行中**。P1-01 ~ P1-05 已完成（规则层、store、路由外壳与 SVG 主地图）；下一步 P1-06 城池面板。
+当前状态：**P1 垂直切片进行中**。P1-01 ~ P1-06 已完成（规则层、store、路由外壳、SVG 主地图与城池抽屉）；下一步 P1-07 HUD 与结束回合。
 
 进度与跨环境交接：`docs/PROGRESS.md`。
 
@@ -107,7 +107,7 @@ Project_1/
 │       ├── platform.cpp
 │       └── log.cpp
 ├── web/                   # React + TypeScript 前端
-│   ├── src/app/           # 外壳、主菜单、SVG 地图、Zustand store
+│   ├── src/app/           # 外壳、主菜单、SVG 地图、城池抽屉、Zustand store
 │   ├── src/core/          # 规则层（纯 TS，无 React/DOM）
 │   ├── src/data/          # schema、loader、scenario
 │   ├── public/data/       # cities/factions/officers/balance/map
@@ -138,8 +138,9 @@ P1 已完成：
 - P1-03：回合流水线（日期推进、粮/金/人口/民心结算）与 `/api` 无关的核心纯函数。
 - P1-04：9 条城池内政指令（每城每月 1 条）、`can()` 可用性查询、预览与结算同源。
 - P1-05：`map.json` 坐标/道路/河流、经纬度投影、Zustand store、`#/menu` 与 `#/game` 外壳、SVG 主地图（悬停/选中/图层）。
+- P1-06：Radix 城池抽屉、五页签、9 张内政指令卡、默认太守执行人、结果预览、确认弹窗、本月已执行禁用。
 
-P1 未完成：城池面板、HUD、武将列表、最小战斗、宿主存档 API、存档序列化与选槽。
+P1 未完成：HUD 与结束回合、武将列表、最小战斗、宿主存档 API、存档序列化与选槽。
 
 ## 文档
 

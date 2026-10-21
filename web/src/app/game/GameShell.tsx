@@ -1,12 +1,13 @@
 /**
- * 游戏外壳（P1）：HUD、左侧导航、SVG 主地图与选中详情。
- * 城池面板（P1-06）会在同一外壳内把右侧详情升级为抽屉。
+ * 游戏外壳（P1）：HUD、左侧导航、SVG 主地图与城池抽屉。
+ * 城池面板（P1-06）由 CityDrawer 承担，地图在抽屉打开时保持可见。
  */
 import { useEffect } from 'react';
 import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
 import { formatNumber, formatWan } from '../format';
 import GameMap from '../map/GameMap';
+import CityDrawer from '../city/CityDrawer';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
 
@@ -71,7 +72,6 @@ export default function GameShell({ initialCityId }: GameShellProps) {
     { gold: 0, food: 0, population: 0, garrison: 0 }
   );
 
-  const selectedCity = ui.selectedCityId ? game.cities[ui.selectedCityId] : undefined;
   const lastLog = game.log.length > 0 ? game.log[game.log.length - 1] : undefined;
 
   const handleLeave = (): void => {
@@ -174,68 +174,12 @@ export default function GameShell({ initialCityId }: GameShellProps) {
               <p className="muted">地图数据未加载。</p>
             )}
           </section>
-
-          <aside className="city-detail">
-            {selectedCity ? (
-              <>
-                <p className="panel-label">城池详情</p>
-                <h2 className="city-detail-title">{selectedCity.name}</h2>
-                <dl className="facts">
-                  <div>
-                    <dt>所属</dt>
-                    <dd>{game.factions[selectedCity.factionId]?.name ?? '中立'}</dd>
-                  </div>
-                  <div>
-                    <dt>人口</dt>
-                    <dd>{formatWan(selectedCity.population)}</dd>
-                  </div>
-                  <div>
-                    <dt>民心 / 治安</dt>
-                    <dd>
-                      {selectedCity.morale} / {selectedCity.order}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>农业 / 商业</dt>
-                    <dd>
-                      {selectedCity.agriculture} / {selectedCity.commerce}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>城防 / 文化</dt>
-                    <dd>
-                      {selectedCity.defense} / {selectedCity.culture}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>驻军 / 训练</dt>
-                    <dd>
-                      {formatNumber(selectedCity.garrison)} / {selectedCity.training}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>粮 / 金</dt>
-                    <dd>
-                      {formatNumber(selectedCity.food)} / {formatNumber(selectedCity.gold)}
-                    </dd>
-                  </div>
-                </dl>
-                <button type="button" className="ghost" onClick={handleCloseCity}>
-                  关闭详情
-                </button>
-                <p className="muted">五页签、指令卡与预览确认弹窗在 P1-06 接入。</p>
-              </>
-            ) : (
-              <>
-                <p className="panel-label">城池详情</p>
-                <p className="muted">
-                  点击左侧城池查看详情。选中状态由 store 的 ui.selectedCityId 驱动。
-                </p>
-              </>
-            )}
-          </aside>
         </main>
       </div>
+
+      {ui.selectedCityId !== null && (
+        <CityDrawer cityId={ui.selectedCityId} onClose={handleCloseCity} />
+      )}
 
       <footer className="game-log">
         <span className="hud-label">日志</span>

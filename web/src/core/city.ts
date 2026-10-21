@@ -22,7 +22,8 @@ const STAT_MAX = 100;
  */
 const DEV_STATS: ReadonlySet<CityStatName> = new Set(['agriculture', 'commerce']);
 
-const STAT_LABELS: Record<CityStatName, string> = {
+/** 城池属性中文名：规则层日志与 UI 预览共用，避免两处维护。 */
+export const CITY_STAT_LABELS: Record<CityStatName, string> = {
   agriculture: '农业',
   commerce: '商业',
   defense: '城防',
@@ -255,7 +256,10 @@ export function planDevelop(
   const cap =
     config.stat !== null && DEV_STATS.has(config.stat) ? developmentCap(city, balance) : null;
   if (config.stat !== null && cap !== null && city[config.stat] >= cap) {
-    return fail('E_PREREQUISITE', `${city.name}的${STAT_LABELS[config.stat]}已达开发上限 ${cap}`);
+    return fail(
+      'E_PREREQUISITE',
+      `${city.name}的${CITY_STAT_LABELS[config.stat]}已达开发上限 ${cap}`
+    );
   }
 
   // 基础值 1 次、浮动 1 次、附带民心 1 次（仅征兵）：次数固定，预览与结算取到同一组随机数。
@@ -365,7 +369,7 @@ function describeDevelop(cityName: string, preview: DevelopPreview): string {
   const parts: string[] = [];
   if (preview.stat !== null) {
     parts.push(
-      `${STAT_LABELS[preview.stat]} ${preview.statBefore}→${preview.statAfter}（+${preview.delta}）`
+      `${CITY_STAT_LABELS[preview.stat]} ${preview.statBefore}→${preview.statAfter}（+${preview.delta}）`
     );
   }
   if (preview.garrisonDelta > 0) {

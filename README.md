@@ -4,6 +4,8 @@
 
 当前状态：**P1 垂直切片进行中**。P1-01 ~ P1-05 已完成（规则层、store、路由外壳与 SVG 主地图）；下一步 P1-06 城池面板。
 
+进度与跨环境交接：`docs/PROGRESS.md`。
+
 ## 技术栈
 
 | 层 | 选型 |
@@ -105,16 +107,19 @@ Project_1/
 │       ├── platform.cpp
 │       └── log.cpp
 ├── web/                   # React + TypeScript 前端
-│   ├── src/app/           # 外壳与占位界面
-│   ├── src/core/          # 规则层（P1 接入）
-│   ├── src/data/          # 数据 schema 与加载（P1 接入）
+│   ├── src/app/           # 外壳、主菜单、SVG 地图、Zustand store
+│   ├── src/core/          # 规则层（纯 TS，无 React/DOM）
+│   ├── src/data/          # schema、loader、scenario
+│   ├── public/data/       # cities/factions/officers/balance/map
 │   └── dist/              # 构建产物，随宿主分发
 ├── scripts/               # 打包脚本（P4 补）
 ├── tests/host_smoke.sh
 ├── lib/civetweb-1.15.tar.gz
 └── docs/
+    ├── PROGRESS.md        # 进度与跨环境交接
     ├── GAME_DESIGN.md
-    └── code-design/
+    ├── code-design/
+    └── superpowers/specs/ # 存档、AI 历史惯性设计稿
 ```
 
 ## 当前进度
@@ -138,6 +143,7 @@ P1 未完成：城池面板、HUD、武将列表、最小战斗、宿主存档 A
 
 ## 文档
 
+- 进度与交接：`docs/PROGRESS.md`
 - 总体设计：`docs/GAME_DESIGN.md`
 - 代码设计：`docs/code-design/README.md`
 - 模块交互与扩展：`docs/code-design/05-backend-interactions.md`

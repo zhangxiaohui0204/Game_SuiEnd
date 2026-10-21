@@ -71,6 +71,10 @@ export function assertValid(state: GameState): void {
   const factionIds = new Set(Object.keys(state.factions));
   const officerIds = new Set(Object.keys(state.officers));
 
+  if (!factionIds.has(state.playerFactionId)) {
+    errors.push(`玩家势力 "${state.playerFactionId}" 不存在（字段 playerFactionId）`);
+  }
+
   for (const [cityId, city] of Object.entries(state.cities)) {
     if (!factionIds.has(city.factionId)) {
       errors.push(`孤立城池 "${cityId}"：factionId "${city.factionId}" 不存在`);

@@ -200,17 +200,22 @@ interface UiState {
 
 ```ts
 interface AppStore {
-  game: GameState;
+  game: GameState | null;
+  data: GameData | null;
+  map: MapData | null;
   ui: UiState;
+  bootstrap(): Promise<void>;
+  startNewGame(options?: StartOptions): boolean;
   dispatch(command: Command): CommandResult;
-  can(command: Command): { ok: true } | { ok: false; code: ErrorCode; message: string };
-  loadSave(slot: string): Promise<void>;
-  saveGame(slot: string): Promise<void>;
+  can(command: Command): Availability;
+  loadSave(slot: string): Promise<void>; // P1-10c
+  saveGame(slot: string): Promise<void>; // P1-10c
 }
 ```
 
-- `dispatch` 是唯一写入口。
-- `can` 与 `dispatch` 共用同一份校验函数，保证“按钮为什么灰”和“实际执行”不脱节。
+- `bootstrap` 加载数据与地图；失败进入 `error` 状态并显示原因，不进入游戏。
+- `dispatch` 是唯一写入口；`can` 与它共用同一份校验，保证“按钮为什么灰”和“实际执行”不脱节。
+- P1 先用固定种子 42 开局；P1-10c 接入选槽、读档与自动存档。
 
 ## 7. 命令模型
 

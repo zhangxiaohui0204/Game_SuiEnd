@@ -68,6 +68,12 @@ describe('initGame', () => {
 });
 
 describe('assertValid', () => {
+  it('拒绝不存在的玩家势力', () => {
+    const state = initGame(data, scenario, 42);
+    const broken = { ...state, playerFactionId: 'ghost' } as GameState;
+    expect(() => assertValid(broken)).toThrow(/玩家势力/);
+  });
+
   it('拒绝缺失城池集合', () => {
     const state = initGame(data, scenario, 42);
     const broken = { ...state, cities: {} } as unknown as GameState;

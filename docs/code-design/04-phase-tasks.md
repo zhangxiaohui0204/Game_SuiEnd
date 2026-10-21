@@ -53,7 +53,7 @@
 
 **目标**：5 城、3 势力、10 将，跑通“开局 → 内政 → 出征 → 灭国 → 读档”的完整闭环。
 
-**任务状态**：P1-01 ~ P1-04 DONE；P1-05 ~ P1-10c TODO。P1-10a/b/c 按 `docs/superpowers/specs/2026-10-19-save-system-design.md` 实施。
+**任务状态**：P1-01 ~ P1-05 DONE；P1-06 ~ P1-10c TODO。P1-10a/b/c 按 `docs/superpowers/specs/2026-10-19-save-system-design.md` 实施。
 
 | ID | 任务 | 交付物 | 依赖 | 人日 | 验收 |
 | --- | --- | --- | --- | --- | --- |

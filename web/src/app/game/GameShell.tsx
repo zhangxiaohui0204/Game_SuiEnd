@@ -1,10 +1,12 @@
 /**
- * 游戏外壳（P1）：HUD、左侧导航、城池列表与选中详情。
- * 主地图（P1-05）与城池面板（P1-06）会在同一外壳内替换占位内容。
+ * 游戏外壳（P1）：HUD、左侧导航、SVG 主地图与选中详情。
+ * 城池面板（P1-06）会在同一外壳内把右侧详情升级为抽屉。
  */
 import { useEffect } from 'react';
 import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
+import { formatNumber, formatWan } from '../format';
+import GameMap from '../map/GameMap';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
 
@@ -21,13 +23,10 @@ interface GameShellProps {
   initialCityId?: string;
 }
 
-function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString('zh-CN');
-}
-
 export default function GameShell({ initialCityId }: GameShellProps) {
   const game = useGameStore((state) => state.game);
   const data = useGameStore((state) => state.data);
+  const map = useGameStore((state) => state.map);
   const ui = useGameStore((state) => state.ui);
   const selectCity = useGameStore((state) => state.selectCity);
   const closeCityPanel = useGameStore((state) => state.closeCityPanel);
@@ -37,7 +36,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   useEffect(() => {
     if (initialCityId) {
       selectCity(initialCityId);
-    } else {
+      return;
+    }
+    if (useGameStore.getState().ui.selectedCityId !== null) {
       closeCityPanel();
     }
   }, [initialCityId, selectCity, closeCityPanel]);
@@ -116,7 +117,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           </div>
           <div>
             <dt>人口</dt>
-            <dd>{Math.round(totals.population / 10000)} 万</dd>
+            <dd>{formatWan(totals.population)}</dd>
           </div>
           <div>
             <dt>兵力</dt>
@@ -149,12 +150,12 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         </nav>
 
         <main className="game-main">
-          <section className="map-stage" aria-label="城池列表">
+          <section className="map-stage" aria-label="主地图面板">
             <div className="map-stage-head">
               <div>
                 <p className="eyebrow">主地图</p>
                 <p className="muted">
-                  SVG 地图将在 P1-05 下一步接入；当前用城池列表验证状态读取与选中链路。
+                  点击城池查看详情，悬停查看人口、驻军与城防；道路与河流图层可在右上角切换。
                 </p>
               </div>
               <span className="chip">
@@ -162,36 +163,16 @@ export default function GameShell({ initialCityId }: GameShellProps) {
               </span>
             </div>
 
-            <div className="city-grid">
-              {Object.values(game.cities).map((city) => {
-                const owner = game.factions[city.factionId];
-                const selected = city.id === ui.selectedCityId;
-                return (
-                  <button
-                    key={city.id}
-                    type="button"
-                    className={`city-tile${selected ? ' selected' : ''}`}
-                    aria-pressed={selected}
-                    onClick={() => handleSelectCity(city.id)}
-                  >
-                    <span className="city-head">
-                      <span
-                        className="city-dot"
-                        style={{ background: owner?.color ?? '#7a7a7a' }}
-                      />
-                      <span className="city-name">{city.name}</span>
-                      <span className="city-owner">{owner?.name ?? '中立'}</span>
-                    </span>
-                    <span className="city-stats">
-                      农 {city.agriculture} · 商 {city.commerce} · 防 {city.defense}
-                    </span>
-                    <span className="city-stock">
-                      粮 {formatNumber(city.food)} · 金 {formatNumber(city.gold)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            {map ? (
+              <GameMap
+                game={game}
+                map={map}
+                selectedCityId={ui.selectedCityId}
+                onSelectCity={handleSelectCity}
+              />
+            ) : (
+              <p className="muted">地图数据未加载。</p>
+            )}
           </section>
 
           <aside className="city-detail">
@@ -206,7 +187,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                   </div>
                   <div>
                     <dt>人口</dt>
-                    <dd>{Math.round(selectedCity.population / 10000)} 万</dd>
+                    <dd>{formatWan(selectedCity.population)}</dd>
                   </div>
                   <div>
                     <dt>民心 / 治安</dt>

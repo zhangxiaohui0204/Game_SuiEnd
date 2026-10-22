@@ -153,6 +153,7 @@ function collectPolicyModifiers(state, factionId): ModifierSet;
 - 欠费时进度暂停，不自动取消。
 - 政策冲突在 `validate` 阶段拦截。
 - 政策效果统一进 `modifiers`，不允许在各地临时写 if。
+- P2-06 已实现 `policy.enact` / `policy.repeal`、`advancePolicies` 与 `aggregatePolicyModifiers`；3 槽位、14 项政策，冲突/冷却/欠费进度暂停已覆盖，人事忠诚已消费政策 `loyalty` 修正。
 
 ### 2.10 `military`
 

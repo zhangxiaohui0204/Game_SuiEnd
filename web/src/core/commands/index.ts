@@ -35,6 +35,7 @@ import {
   release,
   reward
 } from '../personnelCommands';
+import { enactPolicy, planEnactPolicy, planRepealPolicy, repealPolicy } from '../policy';
 import { assertValid } from '../state';
 import { resolveTurn } from '../turn';
 import type {
@@ -134,6 +135,14 @@ register('army.orders', (state, command, ctx) =>
 
 register('diplomacy.action', (state, command, ctx) =>
   executeDiplomacyAction(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('policy.enact', (state, command, ctx) =>
+  enactPolicy(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('policy.repeal', (state, command, ctx) =>
+  repealPolicy(state, ctx.actorFactionId, command.policyId, ctx.balance)
 );
 
 // ---------- turn.end（P1-03 流水线接线） ----------
@@ -281,6 +290,14 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
     }
     case 'diplomacy.action': {
       const plan = planDiplomacyAction(state, ctx.actorFactionId, command, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'policy.enact': {
+      const plan = planEnactPolicy(state, ctx.actorFactionId, command, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'policy.repeal': {
+      const plan = planRepealPolicy(state, ctx.actorFactionId, command.policyId, ctx.balance);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
     }
     default: {

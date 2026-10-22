@@ -294,13 +294,31 @@ describe('diplomacy 次月答复与条约', () => {
     );
   });
 
-  it('劝降接受后和平吞并目标势力', () => {
+  it('劝降接受后和平吞并目标势力，政策槽位冲突自动让位', () => {
     const weak = {
       ...base,
       factions: {
         ...base.factions,
         xia: { ...base.factions['xia']!, prestige: 20 }
       },
+      policies: [
+        {
+          id: 'juntian',
+          factionId: 'tang',
+          slot: 0,
+          progress: 0,
+          monthsLeft: 0,
+          active: false
+        },
+        {
+          id: 'school',
+          factionId: 'xia',
+          slot: 0,
+          progress: 0,
+          monthsLeft: 0,
+          active: false
+        }
+      ],
       relations: { ...base.relations, [relationKey('tang', 'xia')]: 90 }
     };
     const sent = act(weak, 'persuade', 'xia');
@@ -317,6 +335,10 @@ describe('diplomacy 次月答复与条约', () => {
     expect(turn.state.cities['mingzhou']?.factionId).toBe('tang');
     expect(turn.state.officers['dou_jiande']?.factionId).toBe('tang');
     expect(turn.events.some((event) => event.type === 'faction.eliminated')).toBe(true);
+
+    const tangPolicies = turn.state.policies.filter((policy) => policy.factionId === 'tang');
+    expect(tangPolicies.map((policy) => policy.id).sort()).toEqual(['juntian', 'school']);
+    expect(new Set(tangPolicies.map((policy) => policy.slot)).size).toBe(2);
   });
 });
 

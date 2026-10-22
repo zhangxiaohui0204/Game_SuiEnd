@@ -4,6 +4,7 @@
  */
 import type { Balance } from '../data/schemas';
 import { appendLog } from './log';
+import { aggregatePolicyModifiers } from './modifiers';
 import { affinityGap, assignmentOf, careerOf, rollFork } from './personnel';
 import type { DomainEvent, GameDate, GameState } from './types';
 
@@ -31,6 +32,7 @@ export function settlePersonnel(
   let log = state.log;
   const careers = { ...state.personnel.officers };
   const events: DomainEvent[] = [];
+  const policyLoyalty = new Map<string, number>();
   let changed = false;
 
   for (const officerId of Object.keys(officers).sort()) {
@@ -81,6 +83,12 @@ export function settlePersonnel(
       }
     }
 
+    let policyBonus = policyLoyalty.get(faction.id);
+    if (policyBonus === undefined) {
+      policyBonus = aggregatePolicyModifiers(state, faction.id, balance).loyalty;
+      policyLoyalty.set(faction.id, policyBonus);
+    }
+
     const gap = affinityGap(officer.affinity, ruler.affinity);
     const delta = round1(
       (balance.loyalty.regressionBase - officer.loyalty) * balance.loyalty.regressionRate +
@@ -89,7 +97,8 @@ export function settlePersonnel(
         faction.prestige / balance.loyalty.prestigeDivisor -
         Math.min(idleMonths, balance.loyalty.idlePenaltyMax) +
         officeBonus +
-        salaryDelta
+        salaryDelta +
+        policyBonus
     );
     const loyalty = clamp(Math.round(officer.loyalty + delta), 0, 100);
     changed = changed || loyalty !== officer.loyalty;

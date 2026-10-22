@@ -274,6 +274,10 @@ export type DomainEvent =
       action: DiploAction;
       accepted: boolean;
     }
+  | { type: 'policy.enacted'; policyId: string; slot: number }
+  | { type: 'policy.repealed'; policyId: string; slot: number }
+  | { type: 'policy.completed'; policyId: string; slot: number }
+  | { type: 'policy.arrears'; policyId: string; slot: number }
   | { type: 'diplomacy.declared'; actor: string; target: string }
   | { type: 'treaty.expired'; treatyId: string; treatyType: TreatyType; a: string; b: string }
   | {
@@ -324,7 +328,9 @@ export type Command =
       targetFactionId: string;
       action: DiploAction;
       offer?: DiploOffer;
-    };
+    }
+  | { type: 'policy.enact'; policyId: string; slot: number; replace?: boolean }
+  | { type: 'policy.repeal'; policyId: string };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: DomainEvent[] }

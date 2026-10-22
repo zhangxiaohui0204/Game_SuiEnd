@@ -705,9 +705,26 @@ export function annexFaction(
       (payload.actorFactionId === targetFactionId || payload.targetFactionId === targetFactionId)
     );
   });
-  const policies = state.policies.map((policy) =>
-    policy.factionId === targetFactionId ? { ...policy, factionId: actorFactionId } : policy
+  // 政策槽位有限：目标政策转入主动方时寻找空槽；无空槽或同 id 已存在则放弃。
+  const policies = state.policies.filter((policy) => policy.factionId !== targetFactionId);
+  const usedSlots = new Set(
+    policies.filter((policy) => policy.factionId === actorFactionId).map((policy) => policy.slot)
   );
+  const usedIds = new Set(
+    policies.filter((policy) => policy.factionId === actorFactionId).map((policy) => policy.id)
+  );
+  for (const policy of state.policies.filter((item) => item.factionId === targetFactionId)) {
+    if (usedIds.has(policy.id)) {
+      continue;
+    }
+    const slot = [0, 1, 2].find((candidate) => !usedSlots.has(candidate));
+    if (slot === undefined) {
+      continue;
+    }
+    usedSlots.add(slot);
+    usedIds.add(policy.id);
+    policies.push({ ...policy, factionId: actorFactionId, slot });
+  }
   const inventories = { ...state.inventories };
   const targetInventory = inventories[targetFactionId] ?? [];
   inventories[actorFactionId] = [...(inventories[actorFactionId] ?? []), ...targetInventory];

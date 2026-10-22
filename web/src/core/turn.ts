@@ -9,6 +9,7 @@ import { settleCity, seasonOfMonth } from './economy';
 import { appendLog } from './log';
 import { resolveMovement } from './military';
 import { settlePersonnel } from './personnelSettle';
+import { advancePolicies } from './policy';
 import type { Balance } from '../data/schemas';
 import type { BattleReport, DomainEvent, GameState } from './types';
 
@@ -39,7 +40,8 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
     ])
   );
 
-  const settled = settlePersonnel({ ...movement.state, cities }, balance, nextDate);
+  const policyAdvance = advancePolicies({ ...movement.state, cities }, balance);
+  const settled = settlePersonnel(policyAdvance.state, balance, nextDate);
   const diplomacyTick = tickDiplomacy(settled.state, balance);
   const dated: GameState = { ...diplomacyTick.state, date: nextDate };
   const replies = resolveDiplomacyReplies(dated, nextDate, balance);
@@ -50,7 +52,7 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
     },
     reports: movement.reports,
     eliminatedFactionIds: movement.eliminatedFactionIds,
-    events: [...settled.events, ...diplomacyTick.events, ...replies.events]
+    events: [...policyAdvance.events, ...settled.events, ...diplomacyTick.events, ...replies.events]
   };
 }
 

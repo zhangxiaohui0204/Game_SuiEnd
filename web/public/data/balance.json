@@ -122,6 +122,151 @@
     "replyDelayMonths": 1,
     "relationDecayPerMonth": 1
   },
+  "policy": {
+    "slots": 3,
+    "policies": {
+      "juntian": {
+        "name": "均田制",
+        "description": "计口授田，粮产与民心小幅提升；与轻徭薄赋冲突。",
+        "goldCost": 1200,
+        "upkeep": 150,
+        "progressPerMonth": 25,
+        "cooldownMonths": 3,
+        "conflicts": ["tax_cut"],
+        "effects": { "foodIncome": 0.1, "loyalty": 1 }
+      },
+      "tax_cut": {
+        "name": "轻徭薄赋",
+        "description": "降低税负，民心与忠诚提升，金收略降；与均田制、盐铁专卖冲突。",
+        "goldCost": 800,
+        "upkeep": 100,
+        "progressPerMonth": 25,
+        "cooldownMonths": 3,
+        "conflicts": ["juntian", "salt_monopoly"],
+        "effects": { "goldIncome": -0.05, "morale": 4, "loyalty": 2 }
+      },
+      "meritocracy": {
+        "name": "科举取士",
+        "description": "以考试选拔人才，招募与忠诚提升；与门阀政治冲突。",
+        "goldCost": 1000,
+        "upkeep": 120,
+        "progressPerMonth": 20,
+        "cooldownMonths": 4,
+        "conflicts": ["aristocracy"],
+        "effects": { "recruitChance": 0.05, "loyalty": 1 }
+      },
+      "aristocracy": {
+        "name": "门阀政治",
+        "description": "倚重世家，金收提升但寒门忠诚下降；与科举取士冲突。",
+        "goldCost": 900,
+        "upkeep": 100,
+        "progressPerMonth": 20,
+        "cooldownMonths": 4,
+        "conflicts": ["meritocracy"],
+        "effects": { "goldIncome": 0.1, "loyalty": -2 }
+      },
+      "fubing": {
+        "name": "府兵制",
+        "description": "兵农合一，攻防与补给效率提升；与募兵制冲突。",
+        "goldCost": 1200,
+        "upkeep": 150,
+        "progressPerMonth": 25,
+        "cooldownMonths": 4,
+        "conflicts": ["mercenary"],
+        "effects": { "attack": 0.05, "defense": 0.05, "supplyCost": -0.05 }
+      },
+      "mercenary": {
+        "name": "募兵制",
+        "description": "招募职业兵，攻击提升但金收下降；与府兵制冲突。",
+        "goldCost": 1400,
+        "upkeep": 180,
+        "progressPerMonth": 25,
+        "cooldownMonths": 4,
+        "conflicts": ["fubing"],
+        "effects": { "attack": 0.1, "goldIncome": -0.05 }
+      },
+      "tuntian": {
+        "name": "屯田",
+        "description": "军屯民屯并举，粮产提升但民力损耗。",
+        "goldCost": 1000,
+        "upkeep": 100,
+        "progressPerMonth": 25,
+        "cooldownMonths": 3,
+        "conflicts": [],
+        "effects": { "foodIncome": 0.15, "morale": -2 }
+      },
+      "trade": {
+        "name": "通商",
+        "description": "开放商路，金收提升，粮产略降。",
+        "goldCost": 1200,
+        "upkeep": 120,
+        "progressPerMonth": 20,
+        "cooldownMonths": 3,
+        "conflicts": [],
+        "effects": { "goldIncome": 0.15, "foodIncome": -0.05 }
+      },
+      "fortify": {
+        "name": "筑城",
+        "description": "广修城防，守备与建设效率提升。",
+        "goldCost": 1000,
+        "upkeep": 100,
+        "progressPerMonth": 20,
+        "cooldownMonths": 3,
+        "conflicts": [],
+        "effects": { "defense": 0.1, "buildSpeed": 0.1 }
+      },
+      "school": {
+        "name": "兴学",
+        "description": "兴办官学，忠诚、建设与招募小幅提升。",
+        "goldCost": 900,
+        "upkeep": 80,
+        "progressPerMonth": 20,
+        "cooldownMonths": 3,
+        "conflicts": [],
+        "effects": { "loyalty": 1, "buildSpeed": 0.05, "recruitChance": 0.03 }
+      },
+      "harsh_law": {
+        "name": "严刑峻法",
+        "description": "以重典治乱，治安提升但民心与忠诚下降；与仁政冲突。",
+        "goldCost": 800,
+        "upkeep": 80,
+        "progressPerMonth": 20,
+        "cooldownMonths": 3,
+        "conflicts": ["benevolent"],
+        "effects": { "order": 5, "morale": -3, "loyalty": -1 }
+      },
+      "benevolent": {
+        "name": "仁政",
+        "description": "宽刑减赋，民心与忠诚提升，金收略降；与严刑峻法冲突。",
+        "goldCost": 900,
+        "upkeep": 100,
+        "progressPerMonth": 20,
+        "cooldownMonths": 3,
+        "conflicts": ["harsh_law"],
+        "effects": { "morale": 5, "loyalty": 2, "goldIncome": -0.05 }
+      },
+      "scout": {
+        "name": "斥候",
+        "description": "广布斥候，行军速度提升。",
+        "goldCost": 700,
+        "upkeep": 60,
+        "progressPerMonth": 20,
+        "cooldownMonths": 2,
+        "conflicts": [],
+        "effects": { "moveSpeed": 0.1 }
+      },
+      "salt_monopoly": {
+        "name": "盐铁专卖",
+        "description": "官营盐铁，金收大增但民心受损；与轻徭薄赋冲突。",
+        "goldCost": 1500,
+        "upkeep": 150,
+        "progressPerMonth": 25,
+        "cooldownMonths": 4,
+        "conflicts": ["tax_cut"],
+        "effects": { "goldIncome": 0.2, "morale": -3 }
+      }
+    }
+  },
   "logistics": {
     "transportLossPerHop": 0.1,
     "supplyReserveMonths": 1,

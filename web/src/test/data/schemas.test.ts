@@ -174,4 +174,14 @@ describe('BalanceSchema', () => {
     }
     expect(BalanceSchema.safeParse(broken).success).toBe(false);
   });
+
+  it('政策配置缺失槽位数时校验失败', () => {
+    const broken = structuredClone(validBalance) as unknown as {
+      policy?: { slots?: number };
+    };
+    if (broken.policy !== undefined) {
+      delete broken.policy.slots;
+    }
+    expect(BalanceSchema.safeParse(broken).success).toBe(false);
+  });
 });

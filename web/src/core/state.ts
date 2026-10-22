@@ -258,6 +258,41 @@ export function assertValid(state: GameState): void {
     }
   }
 
+  const policySlots = new Set<string>();
+  const policyIds = new Set<string>();
+  for (const [index, policy] of state.policies.entries()) {
+    if (typeof policy.id !== 'string' || policy.id.length === 0) {
+      errors.push(`政策 #${index} 缺少 id`);
+    }
+    if (!factionIds.has(policy.factionId)) {
+      errors.push(`政策 #${index} 的 factionId "${policy.factionId}" 不存在`);
+    }
+    if (!Number.isInteger(policy.slot) || policy.slot < 0 || policy.slot > 2) {
+      errors.push(`政策 #${index} 的 slot 必须是 0–2 的整数`);
+    }
+    if (!Number.isInteger(policy.progress) || policy.progress < 0 || policy.progress > 100) {
+      errors.push(`政策 #${index} 的 progress 必须是 0–100 的整数`);
+    }
+    if (typeof policy.active !== 'boolean') {
+      errors.push(`政策 #${index} 的 active 必须是布尔值`);
+    } else if (policy.active !== policy.progress >= 100) {
+      errors.push(`政策 #${index} 的 active 与 progress 不一致`);
+    }
+    if (!Number.isInteger(policy.monthsLeft) || policy.monthsLeft < 0) {
+      errors.push(`政策 #${index} 的 monthsLeft 必须是非负整数`);
+    }
+    const slotKey = `${policy.factionId}:${policy.slot}`;
+    if (policySlots.has(slotKey)) {
+      errors.push(`势力 "${policy.factionId}" 的政策槽位 ${policy.slot} 重复`);
+    }
+    policySlots.add(slotKey);
+    const idKey = `${policy.factionId}:${policy.id}`;
+    if (policyIds.has(idKey)) {
+      errors.push(`势力 "${policy.factionId}" 重复颁布政策 "${policy.id}"`);
+    }
+    policyIds.add(idKey);
+  }
+
   const personnel = state.personnel;
   if (personnel === undefined || personnel === null) {
     errors.push('personnel 缺失');

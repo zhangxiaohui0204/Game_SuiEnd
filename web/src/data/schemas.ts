@@ -203,6 +203,21 @@ export type Officer = z.infer<typeof OfficerSchema>;
 
 // ---------- 平衡系数（数值锚点见 GAME_DESIGN 第 5 节，调参只改 JSON） ----------
 
+const POLICY_MODIFIER_KEYS = [
+  'goldIncome',
+  'foodIncome',
+  'morale',
+  'loyalty',
+  'recruitChance',
+  'defense',
+  'attack',
+  'moveSpeed',
+  'supplyCost',
+  'buildSpeed',
+  'populationGrowth',
+  'order'
+] as const;
+
 export const BalanceSchema = z.object({
   seasonCoeff: z.object({
     spring: z.number().min(0).max(3),
@@ -344,6 +359,30 @@ export const BalanceSchema = z.object({
     rejectRelation: z.number().min(0).max(100),
     replyDelayMonths: z.number().int().positive(),
     relationDecayPerMonth: z.number().min(0)
+  }),
+  policy: z.object({
+    slots: z.number().int().min(1).max(3),
+    policies: z.record(
+      z.string().min(1),
+      z.object({
+        name: z.string().min(1),
+        description: z.string().min(1),
+        goldCost: z.number().int().min(0),
+        upkeep: z.number().int().min(0),
+        progressPerMonth: z.number().int().positive(),
+        cooldownMonths: z.number().int().min(0),
+        conflicts: z.array(z.string()),
+        effects: z
+          .record(z.string(), z.number())
+          .refine(
+            (effects) =>
+              Object.keys(effects).every((key) =>
+                (POLICY_MODIFIER_KEYS as readonly string[]).includes(key)
+              ),
+            { message: '未知政策效果键' }
+          )
+      })
+    )
   }),
   logistics: z.object({
     transportLossPerHop: z.number().min(0).max(1),

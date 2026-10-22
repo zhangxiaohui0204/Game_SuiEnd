@@ -25,6 +25,14 @@ export function initGame(data: GameData, scenario: Scenario, seed: number): Game
   const cities = Object.fromEntries(data.cities.map((city) => [city.id, city]));
   const officers = Object.fromEntries(data.officers.map((officer) => [officer.id, officer]));
 
+  // 每名武将初始为无官职、未闲置、未受赏
+  const careers = Object.fromEntries(
+    Object.keys(officers).map((officerId) => [
+      officerId,
+      { idleMonths: 0, rewardCount: 0, officeId: null }
+    ])
+  );
+
   const state: GameState = {
     version: 1,
     date: { ...scenario.startDate },
@@ -42,7 +50,8 @@ export function initGame(data: GameData, scenario: Scenario, seed: number): Game
     rng: { seed, counter: 0, forks: {} },
     weatherByRegion: {},
     inventories: {},
-    equipment: {}
+    equipment: {},
+    personnel: { officers: careers, captives: [] }
   };
 
   assertValid(state);
@@ -141,6 +150,69 @@ export function assertValid(state: GameState): void {
       errors.push(
         `势力 "${factionId}" 的 rulerId "${faction.rulerId}" 不是本势力武将（字段 rulerId）`
       );
+    }
+  }
+
+  const personnel = state.personnel;
+  if (personnel === undefined || personnel === null) {
+    errors.push('personnel 缺失');
+  } else {
+    for (const [officerId, career] of Object.entries(personnel.officers)) {
+      if (typeof career !== 'object' || career === null) {
+        errors.push(`武将 "${officerId}" 的 career 必须是对象`);
+        continue;
+      }
+      if (!officerIds.has(officerId)) {
+        errors.push(`personnel.officers 引用了不存在的武将 "${officerId}"`);
+      }
+      if (!Number.isInteger(career.idleMonths) || career.idleMonths < 0) {
+        errors.push(`武将 "${officerId}" 的 idleMonths 必须是非负整数`);
+      }
+      if (!Number.isInteger(career.rewardCount) || career.rewardCount < 0) {
+        errors.push(`武将 "${officerId}" 的 rewardCount 必须是非负整数`);
+      }
+      if (career.officeId !== null && typeof career.officeId !== 'string') {
+        errors.push(`武将 "${officerId}" 的 officeId 必须是字符串或 null`);
+      }
+    }
+
+    if (!Array.isArray(personnel.captives)) {
+      errors.push('personnel.captives 必须是数组');
+    } else {
+      const captiveIds = new Set<string>();
+      for (const captive of personnel.captives) {
+        if (captiveIds.has(captive.officerId)) {
+          errors.push(`武将 "${captive.officerId}" 重复成为俘虏`);
+        }
+        captiveIds.add(captive.officerId);
+        const captiveOfficer = state.officers[captive.officerId];
+        if (captiveOfficer === undefined || !captiveOfficer.alive) {
+          errors.push(`俘虏 "${captive.officerId}" 必须是存活武将`);
+        } else {
+          if (captiveOfficer.factionId !== null) {
+            errors.push(`俘虏 "${captive.officerId}" 不能同时归属势力`);
+          }
+          if (captiveOfficer.cityId !== captive.cityId) {
+            errors.push(`俘虏 "${captive.officerId}" 的所在城与俘虏记录不一致`);
+          }
+          for (const faction of Object.values(state.factions)) {
+            if (faction.rulerId === captive.officerId) {
+              errors.push(`君主 "${captive.officerId}" 不能成为俘虏`);
+            }
+          }
+        }
+        if (state.factions[captive.holderFactionId] === undefined) {
+          errors.push(`俘虏 "${captive.officerId}" 的扣留势力不存在`);
+        }
+        if (state.cities[captive.cityId] === undefined) {
+          errors.push(`俘虏 "${captive.officerId}" 的所在城不存在`);
+        }
+        for (const army of Object.values(state.armies)) {
+          if (army.leaderId === captive.officerId || army.deputyIds.includes(captive.officerId)) {
+            errors.push(`俘虏 "${captive.officerId}" 不能在军团任职`);
+          }
+        }
+      }
     }
   }
 

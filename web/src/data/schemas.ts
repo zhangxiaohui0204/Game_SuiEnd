@@ -230,7 +230,49 @@ export const BalanceSchema = z.object({
     salaryPenalty: z.number().min(0),
     charmDivisor: z.number().positive(),
     prestigeDivisor: z.number().positive(),
-    idlePenaltyMax: z.number().min(0)
+    idlePenaltyMax: z.number().min(0),
+    affinityRange: z.number().min(0).max(10),
+    affinityGapMax: z.number().positive(),
+    leaveThreshold: z.number().min(0).max(100),
+    betrayThreshold: z.number().min(0).max(100),
+    leaveScale: z.number().positive(),
+    leaveMinChance: z.number().min(0).max(1),
+    leaveMaxChance: z.number().min(0).max(1),
+    idleMonthsMax: z.number().int().positive(),
+    persuadeFailLoyalty: z.number().min(0)
+  }),
+  personnel: z.object({
+    recruit: z.object({
+      baseChance: z.number().min(0).max(1),
+      charmWeight: z.number().min(0),
+      prestigeWeight: z.number().min(0),
+      goldWeight: z.number().min(0),
+      affinityWeight: z.number().min(0),
+      minGold: z.number().int().positive(),
+      maxGold: z.number().int().positive(),
+      fameThreshold: z.number().int().min(1).max(100),
+      prestigeGate: z.number().min(0).max(100),
+      successMin: z.number().min(0).max(1),
+      successMax: z.number().min(0).max(1)
+    }),
+    reward: z.object({
+      goldCost: z.number().int().positive(),
+      baseGain: z.number().int().positive(),
+      decayPerUse: z.number().int().min(0),
+      minGain: z.number().int().positive()
+    }),
+    persuade: z.object({
+      baseChance: z.number().min(0).max(1),
+      loyaltyWeight: z.number().min(0),
+      affinityWeight: z.number().min(0),
+      goldWeight: z.number().min(0),
+      minGold: z.number().int().positive(),
+      maxGold: z.number().int().positive(),
+      successMin: z.number().min(0).max(1),
+      successMax: z.number().min(0).max(1)
+    }),
+    releasePrestige: z.number().min(-100).max(100),
+    executePrestige: z.number().min(-100).max(100)
   }),
   cityAction: z
     .object({

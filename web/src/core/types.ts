@@ -143,6 +143,27 @@ export interface Scenario {
   playerFactionId: string;
 }
 
+// ---------- 人事动态状态（P2-01） ----------
+
+export interface OfficerCareer {
+  idleMonths: number;
+  rewardCount: number;
+  officeId: string | null;
+}
+
+export interface Captive {
+  officerId: string;
+  holderFactionId: string;
+  cityId: string;
+  originalFactionId: string | null;
+  capturedAt: GameDate;
+}
+
+export interface PersonnelState {
+  officers: Record<string, OfficerCareer>;
+  captives: Captive[];
+}
+
 // ---------- GameState（单一权威状态，只存事实） ----------
 
 export interface GameState {
@@ -163,6 +184,7 @@ export interface GameState {
   weatherByRegion: Record<string, WeatherState>; // MVP 空
   inventories: Record<string, ItemStack[]>; // factionId -> 仓库，MVP 空
   equipment: Record<string, Equipment>; // officerId -> 装备，MVP 空
+  personnel: PersonnelState; // 人事动态：职业状态与俘虏（P2-01）
 }
 
 // ---------- 命令与结果（01-architecture §7、§11） ----------
@@ -189,7 +211,12 @@ export type DomainEvent =
   | { type: 'turn.ended'; date: GameDate }
   | { type: 'battle.finished'; report: BattleReport }
   | { type: 'city.captured'; cityId: string; fromFactionId: string; toFactionId: string }
-  | { type: 'faction.eliminated'; factionId: string };
+  | { type: 'faction.eliminated'; factionId: string }
+  | { type: 'officer.recruited'; officerId: string; factionId: string }
+  | { type: 'officer.left'; officerId: string; factionId: string }
+  | { type: 'officer.betrayed'; officerId: string; factionId: string }
+  | { type: 'officer.released'; officerId: string; factionId: string }
+  | { type: 'officer.executed'; officerId: string; factionId: string };
 
 /** 历史惯性档位（P1-10c）：关闭 / 弱 / 中 / 强，默认中，写入 flags。 */
 export type HistoryInertiaLevel = 'off' | 'weak' | 'medium' | 'strong';
@@ -207,7 +234,12 @@ export type Command =
       food: number;
     }
   | { type: 'army.march'; armyId: string; targetCityId: string }
-  | { type: 'army.disband'; armyId: string };
+  | { type: 'army.disband'; armyId: string }
+  | { type: 'personnel.recruit'; officerId: string; cityId: string; gold: number }
+  | { type: 'personnel.reward'; officerId: string; cityId: string }
+  | { type: 'personnel.persuade'; officerId: string; cityId: string; gold: number }
+  | { type: 'personnel.release'; officerId: string }
+  | { type: 'personnel.execute'; officerId: string };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: DomainEvent[] }

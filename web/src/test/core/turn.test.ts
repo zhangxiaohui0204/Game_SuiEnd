@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endTurn } from '../../core/turn';
+import { endTurn, resolveTurn } from '../../core/turn';
 import { initGame } from '../../core/state';
 import { validateGameData } from '../../data/loader';
 import balanceJson from '../../../public/data/balance.json';
@@ -60,9 +60,33 @@ describe('endTurn', () => {
     }
   });
 
+  it('月度结算会执行人事忠诚变化', () => {
+    const next = endTurn(initGame(data, scenario, 42), data.balance);
+    expect(next.officers['liu_wenjing']?.loyalty).toBe(97);
+  });
+
   it('同 seed 两次 endTurn 结果一致（确定性）', () => {
     const a = endTurn(initGame(data, scenario, 42), data.balance);
     const b = endTurn(initGame(data, scenario, 42), data.balance);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  it('resolveTurn 会透出人事事件并推进日期', () => {
+    const base = initGame(data, scenario, 42);
+    const low = {
+      ...base,
+      officers: {
+        ...base.officers,
+        liu_heita: { ...base.officers['liu_heita']!, loyalty: 0 }
+      },
+      rng: { seed: 4, counter: 0, forks: {} }
+    };
+    const result = resolveTurn(low, data.balance);
+    expect(result.state.date).toEqual({ year: 617, month: 2 });
+    expect(
+      result.events.some(
+        (event) => event.type === 'officer.betrayed' || event.type === 'officer.left'
+      )
+    ).toBe(true);
   });
 });

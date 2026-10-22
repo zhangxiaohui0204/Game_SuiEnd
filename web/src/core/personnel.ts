@@ -1,13 +1,15 @@
 /**
- * 人事与忠诚（P1-08 只做透明化预览；完整结算归 P2-01）。
+ * 人事与忠诚：本模块提供忠诚拆解与共享人事公式（相性距离、职业状态、月份戳、fork 随机流）。
+ * 月度结算在 personnelSettle.ts，命令在 personnelCommands.ts。
  *
- * 忠诚公式来自 GAME_DESIGN §4.4。P1 可计算的项：
- * - 忠诚回归、君主魅力、势力声望；
- * 官职、俸禄、相性、闲置、战败/离间尚未接入，返回 null 并由 UI 标注“P2 接入”。
- * 这里只做展示，不参与 turn.end 结算，避免提前实现 P2 规则。
+ * 忠诚公式来自 GAME_DESIGN §4.4。P2-01 已接入的项：
+ * - 忠诚回归、君主魅力、势力声望、相性、闲置惩罚；
+ * 官职、俸禄、战败/离间仍待后续任务，返回 null 并由 UI 标注“P2 接入”。
+ * 拆解本身只做展示，结算由 personnelSettle 在 turn.end 中调用。
  */
 import type { Balance } from '../data/schemas';
-import type { GameState } from './types';
+import { fork, nextFloat } from './rng';
+import type { GameState, OfficerCareer, Rng } from './types';
 
 export interface LoyaltyFactor {
   key: string;
@@ -27,6 +29,38 @@ export interface LoyaltyBreakdown {
 
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
+}
+
+/** 相性环形距离：0..75。 */
+export function affinityGap(a: number, b: number): number {
+  const diff = Math.abs(a - b);
+  return Math.min(diff, 150 - diff);
+}
+
+/** 取武将职业状态；旧档或新增武将没有记录时返回默认值。 */
+export function careerOf(state: GameState, officerId: string): OfficerCareer {
+  return (
+    state.personnel.officers[officerId] ?? {
+      idleMonths: 0,
+      rewardCount: 0,
+      officeId: null
+    }
+  );
+}
+
+/** 月份戳：用于同月一次限制。 */
+export function monthStamp(date: GameState['date']): number {
+  return date.year * 100 + date.month;
+}
+
+/**
+ * 从独立 fork 取一个 [0,1) 随机数，并把 fork 计数器写回主 rng。
+ * 不消耗主 rng.counter，保证固定种子回放稳定。
+ */
+export function rollFork(rng: Rng, label: string): [number, Rng] {
+  const forked = fork(rng, label);
+  const [value, advanced] = nextFloat(forked);
+  return [value, { ...rng, forks: { ...rng.forks, [label]: advanced.counter } }];
 }
 
 /**
@@ -63,7 +97,20 @@ export function explainLoyalty(
       value: ruler === undefined ? null : round1(ruler.stats.charm / balance.loyalty.charmDivisor),
       available: ruler !== undefined
     },
-    { key: 'affinity', label: '相性', value: null, available: false },
+    {
+      key: 'affinity',
+      label: '相性',
+      value:
+        ruler === undefined
+          ? null
+          : round1(
+              balance.loyalty.affinityRange *
+                (1 -
+                  (2 * affinityGap(officer.affinity, ruler.affinity)) /
+                    balance.loyalty.affinityGapMax)
+            ),
+      available: ruler !== undefined
+    },
     {
       key: 'prestige',
       label: '势力声望',
@@ -71,7 +118,14 @@ export function explainLoyalty(
         faction === undefined ? null : round1(faction.prestige / balance.loyalty.prestigeDivisor),
       available: faction !== undefined
     },
-    { key: 'idle', label: '闲置惩罚', value: null, available: false },
+    {
+      key: 'idle',
+      label: '闲置惩罚',
+      value: round1(
+        0 - Math.min(careerOf(state, officerId).idleMonths, balance.loyalty.idlePenaltyMax)
+      ),
+      available: true
+    },
     { key: 'battle', label: '战败/离间', value: null, available: false }
   ];
 

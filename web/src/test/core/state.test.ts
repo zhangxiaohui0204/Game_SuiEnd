@@ -65,6 +65,17 @@ describe('initGame', () => {
     expect(state.rng.seed).toBe(7);
     expect(state.rng.counter).toBe(0);
   });
+
+  it('为每名武将初始化人事职业状态', () => {
+    const state = initGame(data, scenario, 42);
+    expect(Object.keys(state.personnel.officers)).toHaveLength(10);
+    expect(state.personnel.officers['li_shimin']).toEqual({
+      idleMonths: 0,
+      rewardCount: 0,
+      officeId: null
+    });
+    expect(state.personnel.captives).toEqual([]);
+  });
 });
 
 describe('assertValid', () => {
@@ -147,5 +158,32 @@ describe('assertValid', () => {
       rng: { seed: 42, counter: -1, forks: {} }
     };
     expect(() => assertValid(broken)).toThrow(/rng|counter/i);
+  });
+
+  it('拒绝不存在的职业状态引用与负闲置月数', () => {
+    const state = initGame(data, scenario, 42);
+    const ghost = {
+      ...state,
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          ghost: { idleMonths: 0, rewardCount: 0, officeId: null }
+        }
+      }
+    };
+    expect(() => assertValid(ghost)).toThrow(/ghost/);
+
+    const negative = {
+      ...state,
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          li_shimin: { idleMonths: -1, rewardCount: 0, officeId: null }
+        }
+      }
+    };
+    expect(() => assertValid(negative)).toThrow(/idleMonths/);
   });
 });

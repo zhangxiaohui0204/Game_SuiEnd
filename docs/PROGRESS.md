@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-22 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `6fbb604`（本文档提交后提交号会前进一位） |
-| 当前阶段 | P1 垂直切片完成（P1-01 ~ P1-10c 全部 DONE）；下一步 P2 核心系统 |
-| 测试基线 | 215 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
+| 当前阶段 | P2 核心系统进行中；P2-01 人事与忠诚 DONE，下一步 P2-02 官职与任命 |
+| 测试基线 | 249 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -24,6 +24,7 @@
 - 选槽与自动存档已接入：主菜单 3 张槽位卡（势力/年月/时长/缩略图占位）、空槽开新局立即写入、有档续玩、摘要缺失可二次确认删除。
 - 结束回合已闭环：检查清单（缺粮/欠饷/未执行内政/太守空缺）→ 确认结算 → 下月 → toast + 日志 + 战报 → 自动写活跃槽。
 - 历史惯性档位（关闭/弱/中/强，默认中）写入 `flags['settings.historyInertia']`，随存档持久化，供 P2 AI 使用。
+- P2-01 人事与忠诚已在规则层落地：月度忠诚结算（回归/魅力/相性/声望/闲置）、低忠诚出走与叛变、招募/赏赐/招降/释放/处决；人事面板入口留待 P3-06。
 
 ## 2. 当前进度
 
@@ -33,7 +34,7 @@
 | --- | --- | --- |
 | P0 工程骨架 | DONE | 宿主、前端外壳、数据 schema、构建链路；CI 配置已提交，未在本机复跑 |
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
-| P2 核心系统 | TODO | AI、人事、军事、外交、政策、事件、40 城 |
+| P2 核心系统 | IN PROGRESS | P2-01 DONE（人事与忠诚）；官职、军事、外交、政策、事件、AI、40 城待做 |
 | P3 五套面板 | TODO | 政策/军事/外交/人事/城池面板 |
 | P4 内容与打磨 | TODO | 事件、平衡、打包、性能 |
 | P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
@@ -55,6 +56,24 @@
 | P1-10b | 存档序列化 | DONE | `core/save.ts`、FNV-1a、迁移链、形状与不变式校验 |
 | P1-10c | 选槽与自动存档 | DONE | `app/save/saveApi.ts`、3 槽位卡、历史惯性 4 档、turn.end 自动写活跃槽 |
 
+### P2 任务
+
+| ID | 任务 | 状态 | 备注 |
+| --- | --- | --- | --- |
+| P2-01 | 人事与忠诚 | DONE | `GameState.personnel`、月度忠诚结算、招募/赏赐/招降/释放/处决、出走/叛变 |
+| P2-02 | 官职与任命 | TODO（下一步） | 官职槽、任命/罢免、太守加成；接续 `officeId` 与俸禄分项 |
+| P2-03 | 军团与行军 | TODO | 驻防/撤回/运粮、补给线 |
+| P2-04 | 战斗深化 | TODO | 阵法、战法、单挑、俘获（调用 `takeCaptive`） |
+| P2-05 | 外交 | TODO | 关系值、9 类动作、条约 |
+| P2-06 | 政策 | TODO | 3 槽位、14 项政策、modifier 聚合 |
+| P2-07 | 事件引擎 | TODO | 条件 DSL、选项、延迟事件 |
+| P2-08a | 势力 AI 骨架 | TODO | `ai.json`、确定性预算 |
+| P2-08b | 历史锚点 | TODO | `history.json`、active/broken flags |
+| P2-09 | 40 城数据接入 | TODO | 连通性与地图 |
+| P2-10 | 6 势力/80 将 | TODO | 数据与初始分配 |
+| P2-11 | 情报系统最小版 | TODO | `intel.recon`、等级 0–3 |
+| P2-12 | 继承与君主寿命 | TODO | 病故、立储、继承 |
+
 ### 最近提交
 
 | 提交 | 内容 |
@@ -70,11 +89,11 @@
 | 层 | 位置 | 状态 |
 | --- | --- | --- |
 | C++ 宿主 | `host/src/`、`cmake/` | P0 完成：端口探测、单实例、静态文件、`/api/health`、`/api/version`；P1-10a 新增 `/api/saves` 双文件存取 |
-| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`battle`、`military`、`save`、`log`、`geo`、`map` |
+| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`personnelSettle`、`personnelCommands`、`battle`、`military`、`save`、`log`、`geo`、`map` |
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
 | 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、占位立绘 |
 | 内容 | `web/public/data/` | 5 城、3 势力、10 将、`balance.json`、`map.json` |
-| 测试 | `web/src/test/` | 215 个用例（core / data / app），含存档 API、选槽、自动存档与历史惯性 |
+| 测试 | `web/src/test/` | 249 个用例（core / data / app），含存档、选槽、历史惯性与 P2-01 人事忠诚 |
 
 尚未创建：`core/ai/`、`history.json`、`ai.json`、40 城/6 势力/80 将完整内容。
 
@@ -142,6 +161,19 @@ npm run dev          # Vite 5173，/api 代理到宿主 8080
 
 P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军事、外交、政策、事件、40 城）。
 
+## 6.1 P2-01 已完成：人事与忠诚
+
+设计稿 `docs/superpowers/specs/2026-10-22-p2-01-personnel-loyalty-design.md`，实施计划 `docs/superpowers/plans/2026-10-22-p2-01-personnel-loyalty.md`。
+
+- 状态：`GameState.personnel = { officers: Record<id, OfficerCareer>, captives: Captive[] }`；`OfficerCareer` 含 `idleMonths/rewardCount/officeId`。
+- 月度结算：`core/personnelSettle.ts` 挂在经济之后、日期推进之前；公式为回归 + 君主魅力 + 相性 + 声望 − 闲置惩罚，随机数走 `personnel.leave.<id>` fork。
+- 低忠诚：`< 30` 按确定性概率出走，`< 15` 标记叛变；离开后清空势力/官职/太守位，留在原城成为在野。
+- 命令：`personnel.recruit` / `reward` / `persuade` / `release` / `execute` 注册进命令总线；校验与执行共用 `plan*`；同月重复返回 `E_ALREADY_ACTED`。
+- 俘虏：`takeCaptive` 供 P2-04 战后调用；俘虏不能直接被招募或赏赐。
+- 存档：旧档缺少 `personnel` 时补空切片，不提升 `SAVE_VERSION`，宿主零改动。
+
+**下一步**：P2-02 官职与任命，接续 `officeId`、俸禄与官职忠诚分项。
+
 ## 7. 已知缺口与风险
 
 - P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 实测仍未做。
@@ -157,7 +189,10 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 游玩时长以 `Date.now()` 在 UI 层累计（不参与规则与随机数）；读档沿用 `meta.playtimeSec`，重存保留原 `createdAt`。
 - 删除槽位只允许在主菜单（未开局）操作；对局中返回主菜单不会自动写档，未结算的改动可能丢失。
 - 人事页当前只做“本城武将”；全局人事面板与在野/俘虏/官职分页属于 P3，导航“人事”仍为禁用占位。
-- 忠诚拆解只计算回归、君主魅力、势力声望三项；官职、俸禄、相性、闲置、战败/离间标注“P2 接入”，且不参与月度结算。
+- 忠诚拆解已接入回归、君主魅力、相性、势力声望、闲置五项；官职、俸禄、战败/离间仍标注“P2 接入”，分别由 P2-02 与 P2-04 补齐。
+- P2-01 只做规则层：招募/赏赐/招降/释放/处决暂无 UI 入口，需走命令或测试；人事面板在 P3-06 接入。
+- 战后俘获尚未接入：`takeCaptive` 已提供，但战斗流程不会自动生成俘虏，属于 P2-04。
+- 低忠诚出走只影响武将与太守位，不带走城池或军团；带城/带兵叛变留给 P2-04。
 - 敌方城池的人事页固定提示“情报不足”，情报等级系统在 P2-11 接入。
 - “欠饷”当前定义为“军粮月耗超过月产、需要动用库存”；官员俸禄扣金在 P2 人事系统接入后再扩展警告口径。
 - 检查清单目前只覆盖缺粮、欠饷、未执行内政、太守空缺；可招募人才、未回应外交、敌军进入视野分别在 P2/P3 接入。
@@ -183,17 +218,19 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 6. `docs/code-design/05-backend-interactions.md`：回合流水线与扩展槽位。
 7. `docs/superpowers/specs/2026-10-19-save-system-design.md`：存档。
 8. `docs/superpowers/specs/2026-10-21-ai-history-inertia-design.md`：AI 与历史惯性。
+9. `docs/superpowers/specs/2026-10-22-p2-01-personnel-loyalty-design.md`：人事与忠诚。
 
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 215 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 249 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。
 - [ ] 地图 5 城可点击，城池抽屉可打开/关闭；结束回合后活跃槽自动更新（刷新主菜单可见新日期/时长）。
 - [ ] 内政页可完成一次开垦，执行后本月指令全部灰显。
 - [ ] 人事页可排序/筛选武将，详情与忠诚拆解可展开，占位立绘无破图。
+- [ ] 结束回合一到两次后，人事详情中相性与闲置分项有数值，官职/俸禄/战败仍显示“P2 接入”。
 - [ ] 军事页可编成/解散军团，出征相邻敌城后结束回合弹出战报。
 - [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。
 - [ ] 阅读 `04-phase-tasks.md` 的 P2 任务与本文第 6 节。

@@ -15,7 +15,49 @@
     "salaryPenalty": 5,
     "charmDivisor": 25,
     "prestigeDivisor": 30,
-    "idlePenaltyMax": 10
+    "idlePenaltyMax": 10,
+    "affinityRange": 4,
+    "affinityGapMax": 75,
+    "leaveThreshold": 30,
+    "betrayThreshold": 15,
+    "leaveScale": 0.01,
+    "leaveMinChance": 0.01,
+    "leaveMaxChance": 0.5,
+    "idleMonthsMax": 12,
+    "persuadeFailLoyalty": 2
+  },
+  "personnel": {
+    "recruit": {
+      "baseChance": 0.2,
+      "charmWeight": 0.3,
+      "prestigeWeight": 0.25,
+      "goldWeight": 0.2,
+      "affinityWeight": 0.15,
+      "minGold": 100,
+      "maxGold": 1000,
+      "fameThreshold": 85,
+      "prestigeGate": 60,
+      "successMin": 0.05,
+      "successMax": 0.95
+    },
+    "reward": {
+      "goldCost": 200,
+      "baseGain": 12,
+      "decayPerUse": 3,
+      "minGain": 4
+    },
+    "persuade": {
+      "baseChance": 0.2,
+      "loyaltyWeight": 0.3,
+      "affinityWeight": 0.2,
+      "goldWeight": 0.2,
+      "minGold": 100,
+      "maxGold": 1000,
+      "successMin": 0.05,
+      "successMax": 0.9
+    },
+    "releasePrestige": 3,
+    "executePrestige": -5
   },
   "cityAction": {
     "efficiencyBase": 0.5,

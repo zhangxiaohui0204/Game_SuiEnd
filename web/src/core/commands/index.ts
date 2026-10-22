@@ -5,6 +5,18 @@
  */
 import { develop, planDevelop } from '../city';
 import { createArmy, disband, march, planCreateArmy, planDisband, planMarch } from '../military';
+import {
+  executeOfficer,
+  persuade,
+  planExecute,
+  planPersuade,
+  planRecruit,
+  planRelease,
+  planReward,
+  recruit,
+  release,
+  reward
+} from '../personnelCommands';
 import { assertValid } from '../state';
 import { resolveTurn } from '../turn';
 import type {
@@ -97,7 +109,7 @@ register('turn.end', (state, _command, ctx) => {
     return fail('E_NOT_OWNER', '只有玩家势力可以结束回合');
   }
   const turn = resolveTurn(state, ctx.balance);
-  const events: DomainEvent[] = [{ type: 'turn.ended', date: turn.state.date }];
+  const events: DomainEvent[] = [{ type: 'turn.ended', date: turn.state.date }, ...turn.events];
   for (const report of turn.reports) {
     events.push({ type: 'battle.finished', report });
     if (report.cityCaptured) {
@@ -134,6 +146,28 @@ register('settings.historyInertia', (state, command, ctx) => {
   };
 });
 
+// ---------- personnel.recruit / personnel.reward（P2-01） ----------
+
+register('personnel.recruit', (state, command, ctx) =>
+  recruit(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('personnel.reward', (state, command, ctx) =>
+  reward(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('personnel.persuade', (state, command, ctx) =>
+  persuade(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('personnel.release', (state, command, ctx) =>
+  release(state, ctx.actorFactionId, command.officerId, ctx.balance)
+);
+
+register('personnel.execute', (state, command, ctx) =>
+  executeOfficer(state, ctx.actorFactionId, command.officerId, ctx.balance)
+);
+
 // ---------- 分发 ----------
 
 /** 只校验不执行：成功返回 ok，失败返回第一个阻塞原因（可直接用于按钮禁用提示）。 */
@@ -151,6 +185,26 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
       return ctx.actorFactionId === state.playerFactionId
         ? { ok: true }
         : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以修改历史惯性' };
+    case 'personnel.recruit': {
+      const plan = planRecruit(state, ctx.actorFactionId, command, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'personnel.reward': {
+      const plan = planReward(state, ctx.actorFactionId, command, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'personnel.persuade': {
+      const plan = planPersuade(state, ctx.actorFactionId, command, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'personnel.release': {
+      const plan = planRelease(state, ctx.actorFactionId, command.officerId);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'personnel.execute': {
+      const plan = planExecute(state, ctx.actorFactionId, command.officerId);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
     case 'army.create': {
       const plan = planCreateArmy(state, ctx.actorFactionId, command);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };

@@ -164,4 +164,37 @@ describe('save 序列化与反序列化（纯函数）', () => {
     expect(fnv1a('sui-end')).not.toBe(fnv1a('sui-end2'));
     expect(fnv1a('')).toBe('811c9dc5');
   });
+
+  it('旧档缺少 personnel 时补空切片并可读', () => {
+    const file = JSON.parse(serializeDefault()) as {
+      meta: SaveMeta;
+      state: Record<string, unknown>;
+      checksum: string;
+    };
+    delete file.state.personnel;
+    file.checksum = fnv1a(JSON.stringify({ meta: file.meta, state: file.state }));
+
+    const result = deserializeSave(file);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.personnel).toEqual({ officers: {}, captives: [] });
+      expect(Object.isFrozen(result.state.personnel)).toBe(true);
+    }
+  });
+
+  it('personnel 形状损坏时 fail-closed', () => {
+    const file = JSON.parse(serializeDefault()) as {
+      meta: SaveMeta;
+      state: Record<string, unknown>;
+      checksum: string;
+    };
+    file.state.personnel = { officers: 5, captives: [] };
+    file.checksum = fnv1a(JSON.stringify({ meta: file.meta, state: file.state }));
+
+    const result = deserializeSave(file);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe('E_SAVE_VERSION');
+    }
+  });
 });

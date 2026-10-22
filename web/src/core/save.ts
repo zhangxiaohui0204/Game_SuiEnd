@@ -219,6 +219,40 @@ function isLogEntry(value: unknown): value is LogEntry {
   );
 }
 
+function isOfficerCareer(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.idleMonths === 'number' &&
+    Number.isInteger(value.idleMonths) &&
+    value.idleMonths >= 0 &&
+    typeof value.rewardCount === 'number' &&
+    Number.isInteger(value.rewardCount) &&
+    value.rewardCount >= 0 &&
+    (value.officeId === null || typeof value.officeId === 'string')
+  );
+}
+
+function isCaptive(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.officerId === 'string' &&
+    typeof value.holderFactionId === 'string' &&
+    typeof value.cityId === 'string' &&
+    (value.originalFactionId === null || typeof value.originalFactionId === 'string') &&
+    isGameDate(value.capturedAt)
+  );
+}
+
+function isPersonnelState(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isStringRecord(value.officers) &&
+    Object.values(value.officers).every(isOfficerCareer) &&
+    Array.isArray(value.captives) &&
+    value.captives.every(isCaptive)
+  );
+}
+
 function isWeatherState(value: unknown): value is WeatherState {
   return (
     isRecord(value) &&
@@ -311,6 +345,9 @@ function validateStateShape(value: unknown): value is GameState {
   ) {
     return false;
   }
+  if (state.personnel !== undefined && !isPersonnelState(state.personnel)) {
+    return false;
+  }
   return true;
 }
 
@@ -341,6 +378,14 @@ const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string
 
 function fail(message: string): DeserializeResult {
   return { ok: false, code: 'E_SAVE_VERSION', message };
+}
+
+/** 旧档没有 personnel 字段；checksum 校验通过后补空切片，再走不变式校验。 */
+function withPersonnel(state: GameState): GameState {
+  if (state.personnel !== undefined) {
+    return state;
+  }
+  return { ...state, personnel: { officers: {}, captives: [] } };
 }
 
 /** 反序列化入口：接受已 JSON.parse 的值或字符串，fail-closed。 */
@@ -390,13 +435,14 @@ export function deserializeSave(raw: unknown): DeserializeResult {
     return fail('存档校验和不符，文件可能被修改或损坏');
   }
 
+  const normalized = withPersonnel(current.state as GameState);
   try {
-    assertValid(current.state as GameState);
+    assertValid(normalized);
   } catch (error) {
     return fail(`存档未通过不变式校验：${error instanceof Error ? error.message : String(error)}`);
   }
 
-  return { ok: true, state: deepFreeze(current.state as GameState) };
+  return { ok: true, state: deepFreeze(normalized) };
 }
 
 export function serializeSave(state: GameState, meta: SaveMeta, timestamp: string): SaveFile {

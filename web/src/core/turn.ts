@@ -1,18 +1,21 @@
 /**
  * 回合流水线（05-backend-interactions §6.2 固定顺序）。
  * P1-09 在 economy 前接入：行军 → 战斗 → 城池易主。
+ * P2-01 在日期推进前接入人事结算；结算顺序为 行军/战斗 → 经济 → 人事 → 日期推进 → 日志。
  * 时间只在 endTurn/resolveTurn 内推进一次；顺序变化必须更新文档并重跑固定种子回归。
  */
 import { settleCity, seasonOfMonth } from './economy';
 import { appendLog } from './log';
 import { resolveMovement } from './military';
+import { settlePersonnel } from './personnelSettle';
 import type { Balance } from '../data/schemas';
-import type { BattleReport, GameState } from './types';
+import type { BattleReport, DomainEvent, GameState } from './types';
 
 export interface TurnResolution {
   state: GameState;
   reports: BattleReport[];
   eliminatedFactionIds: string[];
+  events: DomainEvent[];
 }
 
 export function advanceDate(year: number, month: number): { year: number; month: number } {
@@ -20,7 +23,7 @@ export function advanceDate(year: number, month: number): { year: number; month:
 }
 
 /**
- * 结束回合完整结算：行军/战斗 → 经济 → 日期推进 → 日志。
+ * 结束回合完整结算：行军/战斗 → 经济 → 人事 → 日期推进 → 日志。
  * 战报是瞬时结果，放在返回值里交给命令层转为 DomainEvent，不写 GameState。
  */
 export function resolveTurn(state: GameState, balance: Balance): TurnResolution {
@@ -35,18 +38,16 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
     ])
   );
 
-  const nextState: GameState = { ...movement.state, date: nextDate, cities };
+  const settled = settlePersonnel({ ...movement.state, cities }, balance, nextDate);
+  const nextState: GameState = { ...settled.state, date: nextDate };
   return {
     state: {
       ...nextState,
-      log: appendLog(
-        movement.state,
-        `${nextDate.year}年${nextDate.month}月结算完成`,
-        nextDate
-      )
+      log: appendLog(settled.state, `${nextDate.year}年${nextDate.month}月结算完成`, nextDate)
     },
     reports: movement.reports,
-    eliminatedFactionIds: movement.eliminatedFactionIds
+    eliminatedFactionIds: movement.eliminatedFactionIds,
+    events: settled.events
   };
 }
 

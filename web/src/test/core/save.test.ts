@@ -212,7 +212,11 @@ describe('save 序列化与反序列化（纯函数）', () => {
           toCityId: 'luoyang',
           daysLeft: 2,
           stance: 'march',
-          route: ['taiyuan', 'hedong', 'luoyang']
+          route: ['taiyuan', 'hedong', 'luoyang'],
+          formation: 'wedge',
+          tactics: ['charge'],
+          duel: true,
+          siegeOnFailure: true
         }
       }
     };
@@ -223,6 +227,10 @@ describe('save 序列化与反序列化（纯函数）', () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.state.armies['army-route']?.route).toEqual(['taiyuan', 'hedong', 'luoyang']);
+      expect(result.state.armies['army-route']?.formation).toBe('wedge');
+      expect(result.state.armies['army-route']?.tactics).toEqual(['charge']);
+      expect(result.state.armies['army-route']?.duel).toBe(true);
+      expect(result.state.armies['army-route']?.siegeOnFailure).toBe(true);
     }
   });
 

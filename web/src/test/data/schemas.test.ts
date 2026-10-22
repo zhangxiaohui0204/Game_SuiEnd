@@ -154,4 +154,14 @@ describe('BalanceSchema', () => {
     }
     expect(BalanceSchema.safeParse(broken).success).toBe(false);
   });
+
+  it('战斗配置缺失阵法表时校验失败', () => {
+    const broken = structuredClone(validBalance) as unknown as {
+      combat?: { formations?: unknown };
+    };
+    if (broken.combat !== undefined) {
+      delete broken.combat.formations;
+    }
+    expect(BalanceSchema.safeParse(broken).success).toBe(false);
+  });
 });

@@ -11,8 +11,10 @@ import {
   planCreateArmy,
   planDisband,
   planMarch,
+  planOrders,
   planResupply,
   planRetreat,
+  orders,
   resupply,
   retreat
 } from '../military';
@@ -123,6 +125,10 @@ register('army.retreat', (state, command, ctx) =>
 
 register('army.resupply', (state, command, ctx) =>
   resupply(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('army.orders', (state, command, ctx) =>
+  orders(state, ctx.actorFactionId, command, ctx.balance)
 );
 
 // ---------- turn.end（P1-03 流水线接线） ----------
@@ -262,6 +268,10 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
     }
     case 'army.resupply': {
       const plan = planResupply(state, ctx.actorFactionId, command, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'army.orders': {
+      const plan = planOrders(state, ctx.actorFactionId, command, ctx.balance);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
     }
     default: {

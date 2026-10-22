@@ -185,6 +185,7 @@ function rollCaptures(report: BattleReport, ctx: CommandContext): Officer[];
 - 纯函数，输入输出明确，不直接改 `GameState`；由 `military`/`turn` 落盘。
 - 战斗报告包含逐回合摘要、伤亡、俘获、缴获。
 - 战法次数、阵法系数来自 `balance.json`。
+- P2-04 已实现 `battlePowers` 统一战力入口、阵法/战法/单挑/俘获/围攻；`military.estimateBattle` 与 `resolveBattle` 共用同一公式，单挑/俘获使用独立 fork。
 
 ### 2.12 `diplomacy`
 

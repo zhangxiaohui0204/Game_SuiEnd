@@ -10,9 +10,10 @@
  * battle 保持纯函数；本模块负责把战报结果落盘为新的 GameState。
  */
 import type { Balance } from '../data/schemas';
-import { resolveBattle, scaleTroops, troopTotal } from './battle';
+import { battlePowers, resolveBattle, scaleTroops, troopTotal, type BattleContext } from './battle';
 import { troopFoodCost } from './economy';
 import { appendLog } from './log';
+import { takeCaptive } from './personnelCommands';
 import type {
   Army,
   BattleReport,
@@ -65,6 +66,9 @@ export function routeOf(army: Army): string[] {
 
 /** 军团当前所在城：驻防取出发城，行军按剩余跳数推导已走到的城。 */
 export function currentCityOf(army: Army): string {
+  if (army.stance === 'siege' && army.toCityId !== null) {
+    return army.toCityId;
+  }
   if (army.stance !== 'march' || army.toCityId === null) {
     return army.fromCityId;
   }
@@ -270,7 +274,11 @@ export function createArmy(
     toCityId: null,
     daysLeft: 0,
     stance: 'defend',
-    route: []
+    route: [],
+    formation: 'fish_scale',
+    tactics: [],
+    duel: false,
+    siegeOnFailure: false
   };
 
   return {
@@ -456,7 +464,7 @@ export function planRetreat(
   if (army.factionId !== actorFactionId) {
     return fail('E_NOT_OWNER', '不能指挥其他势力的军团');
   }
-  if (army.stance !== 'march') {
+  if (army.stance !== 'march' && army.stance !== 'siege') {
     return fail('E_PREREQUISITE', '当前没有可撤回的行军');
   }
   const origin = state.cities[army.fromCityId];
@@ -573,6 +581,189 @@ export function resupply(
       )
     },
     events: []
+  };
+}
+
+// ---------- 战前指令与战力预估（P2-04） ----------
+
+const TACTIC_TRAITS: Record<string, string[]> = {
+  fire: ['谋略', '兵法', '权谋'],
+  charge: ['骁勇', '天策'],
+  hold: ['仁德', '雄才']
+};
+
+/** 按主将/副将的特技与弓兵适性返回已解锁战法，顺序固定为 balance 配置顺序。 */
+export function availableTactics(state: GameState, army: Army, balance: Balance): string[] {
+  const officers = [army.leaderId, ...army.deputyIds]
+    .map((id) => state.officers[id])
+    .filter((officer): officer is Officer => officer !== undefined && officer.alive);
+
+  const unlocked = new Set<string>();
+  for (const officer of officers) {
+    for (const [tacticId, traits] of Object.entries(TACTIC_TRAITS)) {
+      if (officer.traits.some((trait) => traits.includes(trait))) {
+        unlocked.add(tacticId);
+      }
+    }
+    if (officer.troopApt.archer === 'S' || officer.troopApt.archer === 'A') {
+      unlocked.add('arrow_rain');
+    }
+  }
+  return Object.keys(balance.combat.tactics).filter((id) => unlocked.has(id));
+}
+
+interface OrdersPlan {
+  ok: true;
+  army: Army;
+}
+
+/** 战前军令校验：阵法存在、战法已解锁/不重复/不超上限。 */
+export function planOrders(
+  state: GameState,
+  actorFactionId: string,
+  request: {
+    armyId: string;
+    formation: string;
+    tactics: string[];
+    duel: boolean;
+    siegeOnFailure: boolean;
+  },
+  balance: Balance
+): OrdersPlan | MilitaryFailure {
+  const army = state.armies[request.armyId];
+  if (army === undefined) {
+    return fail('E_INVALID_TARGET', `军团不存在：${request.armyId}`);
+  }
+  if (army.factionId !== actorFactionId) {
+    return fail('E_NOT_OWNER', '不能指挥其他势力的军团');
+  }
+  if (army.stance === 'retreat') {
+    return fail('E_PREREQUISITE', '撤退中的军团无法下达军令');
+  }
+  if (balance.combat.formations[request.formation] === undefined) {
+    return fail('E_INVALID_TARGET', `未知阵法：${request.formation}`);
+  }
+  if (typeof request.duel !== 'boolean' || typeof request.siegeOnFailure !== 'boolean') {
+    return fail('E_INVALID_TARGET', '单挑/围城开关必须是布尔值');
+  }
+  if (!Array.isArray(request.tactics)) {
+    return fail('E_INVALID_TARGET', '战法必须是数组');
+  }
+  if (new Set(request.tactics).size !== request.tactics.length) {
+    return fail('E_PREREQUISITE', '战法不能重复选择');
+  }
+  if (request.tactics.length > balance.combat.maxTactics) {
+    return fail('E_PREREQUISITE', `战法最多 ${balance.combat.maxTactics} 个`);
+  }
+  const available = availableTactics(state, army, balance);
+  for (const tactic of request.tactics) {
+    if (balance.combat.tactics[tactic] === undefined) {
+      return fail('E_INVALID_TARGET', `未知战法：${tactic}`);
+    }
+    if (!available.includes(tactic)) {
+      return fail('E_PREREQUISITE', `战法未解锁：${tactic}`);
+    }
+  }
+  return { ok: true, army };
+}
+
+export function orders(
+  state: GameState,
+  actorFactionId: string,
+  request: {
+    armyId: string;
+    formation: string;
+    tactics: string[];
+    duel: boolean;
+    siegeOnFailure: boolean;
+  },
+  balance: Balance
+): CommandResult {
+  const plan = planOrders(state, actorFactionId, request, balance);
+  if (!plan.ok) {
+    return plan;
+  }
+  const { army } = plan;
+  const leader = state.officers[army.leaderId];
+  const formation = balance.combat.formations[request.formation];
+  const tacticNames = request.tactics
+    .map((id) => balance.combat.tactics[id]?.name ?? id)
+    .join('、');
+  return {
+    ok: true,
+    state: {
+      ...state,
+      armies: {
+        ...state.armies,
+        [army.id]: {
+          ...army,
+          formation: request.formation,
+          tactics: [...request.tactics],
+          duel: request.duel,
+          siegeOnFailure: request.siegeOnFailure
+        }
+      },
+      log: appendLog(
+        state,
+        `${leader?.name ?? army.leaderId}军令：${formation?.name ?? request.formation}${
+          tacticNames === '' ? '' : `，战法 ${tacticNames}`
+        }`,
+        state.date
+      )
+    },
+    events: []
+  };
+}
+
+export interface BattleEstimate {
+  attackerPower: number;
+  defenderPower: number;
+  attackerMin: number;
+  attackerMax: number;
+  formation: string;
+  tactics: string[];
+  duel: boolean;
+  siegeLevel: number;
+}
+
+/** 战力预估：与 resolveBattle 共用 battlePowers，roll=0/0.5/1 给出区间。 */
+export function estimateBattle(
+  state: GameState,
+  armyId: string,
+  targetCityId: string,
+  balance: Balance
+): BattleEstimate | null {
+  const army = state.armies[armyId];
+  const city = state.cities[targetCityId];
+  const leader = army === undefined ? undefined : state.officers[army.leaderId];
+  if (army === undefined || city === undefined || leader === undefined) {
+    return null;
+  }
+  const defenderLeader =
+    city.governorId === null ? null : (state.officers[city.governorId] ?? null);
+  const context: BattleContext = {
+    balance,
+    rng: state.rng,
+    date: state.date,
+    army,
+    city,
+    attackerLeader: leader,
+    defenderLeader,
+    attackerFactionName: state.factions[army.factionId]?.name ?? army.factionId,
+    defenderFactionName: state.factions[city.factionId]?.name ?? city.factionId
+  };
+  const mid = battlePowers(context, 0.5);
+  const min = battlePowers(context, 0);
+  const max = battlePowers(context, 1);
+  return {
+    attackerPower: mid.attackerPower,
+    defenderPower: mid.defenderPower,
+    attackerMin: min.attackerPower,
+    attackerMax: max.attackerPower,
+    formation: army.formation ?? 'fish_scale',
+    tactics: [...(army.tactics ?? [])],
+    duel: army.duel === true,
+    siegeLevel: city.siege
   };
 }
 
@@ -711,15 +902,21 @@ export function supplyOpenOf(state: GameState, army: Army): boolean {
   if (origin === undefined || origin.factionId !== army.factionId) {
     return false;
   }
-  if (army.stance !== 'march' || army.toCityId === null) {
+  if (army.stance !== 'march' && army.stance !== 'siege') {
     return true;
+  }
+  if (army.toCityId === null) {
+    return false;
   }
 
   const route = routeOf(army);
   if (route.length < 2) {
     return false;
   }
-  const index = Math.min(route.length - 1, Math.max(0, route.length - 1 - army.daysLeft));
+  const index =
+    army.stance === 'siege'
+      ? route.length - 2
+      : Math.min(route.length - 1, Math.max(0, route.length - 1 - army.daysLeft));
   const finalCity = state.cities[route[route.length - 1]];
   const lastSupplyIndex =
     finalCity !== undefined && finalCity.factionId === army.factionId
@@ -832,9 +1029,171 @@ function stationArmy(state: GameState, army: Army, city: City, leaderName: strin
   };
 }
 
+/** 可俘获的守城武将：存活、属守方、在本城，排除君主/军团任职/既有俘虏。 */
+function capturableDefenders(state: GameState, city: City): Officer[] {
+  const rulers = new Set(Object.values(state.factions).map((faction) => faction.rulerId));
+  const armyIds = new Set(
+    Object.values(state.armies).flatMap((army) => [army.leaderId, ...army.deputyIds])
+  );
+  const captiveIds = new Set(state.personnel.captives.map((captive) => captive.officerId));
+  return Object.values(state.officers)
+    .filter(
+      (officer) =>
+        officer.alive &&
+        officer.factionId === city.factionId &&
+        officer.cityId === city.id &&
+        !rulers.has(officer.id) &&
+        !armyIds.has(officer.id) &&
+        !captiveIds.has(officer.id)
+    )
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** 补给/扣粮：行军与围城共用。 */
+function consumeArmySupply(
+  state: GameState,
+  army: Army,
+  leaderName: string,
+  balance: Balance
+): { state: GameState; army: Army } {
+  let current = state;
+  let moving = army;
+  if (supplyOpenOf(current, moving)) {
+    current = refillFromOrigin(current, moving, balance);
+    moving = current.armies[army.id] ?? moving;
+  } else {
+    moving = {
+      ...moving,
+      morale: clampStat(moving.morale - balance.logistics.supplyCutMoralePenalty)
+    };
+    current = {
+      ...current,
+      armies: { ...current.armies, [army.id]: moving },
+      log: appendLog(current, `${leaderName}军补给线被切断，士气下降`, current.date)
+    };
+  }
+
+  const foodCost = troopFoodCost(troopTotal(moving.troops));
+  if (moving.food >= foodCost) {
+    moving = { ...moving, food: moving.food - foodCost };
+  } else {
+    moving = { ...moving, food: 0, morale: clampStat(moving.morale - 10) };
+    current = {
+      ...current,
+      log: appendLog(current, `${leaderName}军粮不足，士气下降`, current.date)
+    };
+  }
+  current = { ...current, armies: { ...current.armies, [army.id]: moving } };
+  return { state: current, army: moving };
+}
+
+/** 抵达敌城：战斗 → 俘获/占城；战败时按军令转入围城或退回。 */
+function resolveArrival(
+  state: GameState,
+  army: Army,
+  city: City,
+  leader: Officer,
+  balance: Balance
+): { state: GameState; report: BattleReport; eliminatedFactionId: string | null } {
+  const defenderLeader =
+    city.governorId === null ? null : (state.officers[city.governorId] ?? null);
+  const outcome = resolveBattle({
+    balance,
+    rng: state.rng,
+    date: state.date,
+    army: { ...army, daysLeft: 0 },
+    city,
+    attackerLeader: leader,
+    defenderLeader,
+    defenderOfficers: capturableDefenders(state, city),
+    attackerFactionName: state.factions[army.factionId]?.name ?? army.factionId,
+    defenderFactionName: state.factions[city.factionId]?.name ?? city.factionId
+  });
+
+  const postArmy: Army = { ...army, morale: outcome.report.attackerMorale };
+  const postCity: City = { ...city, morale: outcome.report.defenderMorale };
+  let next: GameState = {
+    ...state,
+    cities: { ...state.cities, [city.id]: postCity },
+    rng: outcome.rng,
+    log: appendLog(
+      state,
+      `${leader.name}进攻${city.name}：${outcome.report.winner === 'attacker' ? '攻方胜' : '守方胜'}`,
+      state.date
+    )
+  };
+
+  if (outcome.report.winner === 'attacker') {
+    const oldFactionId = city.factionId;
+    next = applyCapture(next, postArmy, postCity, outcome.report);
+    for (const officerId of outcome.report.capturedOfficerIds) {
+      next = takeCaptive(next, officerId, army.factionId, city.id);
+    }
+    if (outcome.report.capturedOfficerIds.length > 0) {
+      const names = outcome.report.capturedOfficerIds
+        .map((id) => next.officers[id]?.name ?? id)
+        .join('、');
+      next = { ...next, log: appendLog(next, `${names}被俘`, next.date) };
+    }
+    return { state: next, report: outcome.report, eliminatedFactionId: oldFactionId };
+  }
+
+  const siegeLevel = Math.min(balance.combat.siegeMaxLevel, postCity.siege + 1);
+  const canSiege =
+    postArmy.siegeOnFailure === true &&
+    outcome.report.attackerSurvivors > 0 &&
+    postArmy.food > 0 &&
+    postArmy.morale >= balance.combat.siegeRetreatMorale;
+  if (canSiege) {
+    next = {
+      ...next,
+      cities: {
+        ...next.cities,
+        [city.id]: {
+          ...postCity,
+          garrison: outcome.report.defenderSurvivors,
+          siege: siegeLevel
+        }
+      },
+      armies: {
+        ...next.armies,
+        [army.id]: {
+          ...postArmy,
+          troops: scaleTroops(postArmy.troops, outcome.report.attackerSurvivors),
+          stance: 'siege',
+          toCityId: city.id,
+          daysLeft: 0,
+          route: routeOf(postArmy)
+        }
+      },
+      log: appendLog(
+        next,
+        `${leader.name}攻${city.name}不下，就地围城（等级 ${siegeLevel}）`,
+        next.date
+      )
+    };
+    return { state: next, report: outcome.report, eliminatedFactionId: null };
+  }
+
+  next = applyDefense(next, postArmy, postCity, outcome.report);
+  return { state: next, report: outcome.report, eliminatedFactionId: null };
+}
+
+function applyElimination(state: GameState, factionId: string, eliminated: Set<string>): GameState {
+  const stillAlive = Object.values(state.cities).some((city) => city.factionId === factionId);
+  if (stillAlive) {
+    return state;
+  }
+  eliminated.add(factionId);
+  return {
+    ...state,
+    log: appendLog(state, `${state.factions[factionId]?.name ?? factionId}已被灭国`, state.date)
+  };
+}
+
 /**
- * 月底行军结算：按 armyId 排序，逐支处理行军中的军团。
- * 顺序为 补给/扣粮 → 走一跳 → 抵达结算；仅剩 0 跳时战斗或驻防。
+ * 月底行军/围城结算：按 armyId 排序，逐支处理。
+ * 行军：补给/扣粮 → 走一跳 → 抵达战斗/驻防；围城：补给/扣粮 → 再战或撤退。
  */
 export function resolveMovement(state: GameState, balance: Balance): MovementResolution {
   let current = state;
@@ -843,11 +1202,42 @@ export function resolveMovement(state: GameState, balance: Balance): MovementRes
 
   for (const armyId of Object.keys(state.armies).sort()) {
     const army = current.armies[armyId];
-    if (army === undefined || army.stance !== 'march' || army.toCityId === null) {
+    if (army === undefined || army.toCityId === null) {
       continue;
     }
-    const route = routeOf(army);
     const leader = current.officers[army.leaderId];
+
+    if (army.stance === 'siege') {
+      const target = current.cities[army.toCityId];
+      if (target === undefined || leader === undefined) {
+        current = retreatOrDisband(current, army, leader?.name ?? army.leaderId, '围攻目标丢失');
+        continue;
+      }
+      const consumed = consumeArmySupply(current, army, leader.name, balance);
+      current = consumed.state;
+      const besieging = consumed.army;
+      if (target.factionId === besieging.factionId) {
+        current = stationArmy(current, besieging, target, leader.name);
+        continue;
+      }
+      if (besieging.food <= 0 && besieging.morale < balance.combat.siegeRetreatMorale) {
+        current = retreatOrDisband(current, besieging, leader.name, '围城粮尽');
+        continue;
+      }
+      const arrival = resolveArrival(current, besieging, target, leader, balance);
+      current = arrival.state;
+      reports.push(arrival.report);
+      if (arrival.eliminatedFactionId !== null) {
+        current = applyElimination(current, arrival.eliminatedFactionId, eliminated);
+      }
+      continue;
+    }
+
+    if (army.stance !== 'march') {
+      continue;
+    }
+
+    const route = routeOf(army);
     const target = current.cities[army.toCityId];
     if (route.length < 2 || target === undefined || leader === undefined) {
       current = retreatOrDisband(current, army, leader?.name ?? army.leaderId, '路线丢失');
@@ -862,33 +1252,9 @@ export function resolveMovement(state: GameState, balance: Balance): MovementRes
       continue;
     }
 
-    let moving = army;
-    if (supplyOpenOf(current, moving)) {
-      current = refillFromOrigin(current, moving, balance);
-      moving = current.armies[armyId] ?? moving;
-    } else {
-      moving = {
-        ...moving,
-        morale: clampStat(moving.morale - balance.logistics.supplyCutMoralePenalty)
-      };
-      current = {
-        ...current,
-        armies: { ...current.armies, [armyId]: moving },
-        log: appendLog(current, `${leader.name}军补给线被切断，士气下降`, current.date)
-      };
-    }
-
-    const foodCost = troopFoodCost(troopTotal(moving.troops));
-    if (moving.food >= foodCost) {
-      moving = { ...moving, food: moving.food - foodCost };
-    } else {
-      moving = { ...moving, food: 0, morale: clampStat(moving.morale - 10) };
-      current = {
-        ...current,
-        log: appendLog(current, `${leader.name}军粮不足，士气下降`, current.date)
-      };
-    }
-    current = { ...current, armies: { ...current.armies, [armyId]: moving } };
+    const consumed = consumeArmySupply(current, army, leader.name, balance);
+    current = consumed.state;
+    const moving = consumed.army;
 
     const remaining = Math.max(0, moving.daysLeft - 1);
     if (remaining > 0) {
@@ -908,51 +1274,11 @@ export function resolveMovement(state: GameState, balance: Balance): MovementRes
       continue;
     }
 
-    const defenderLeader =
-      nextCity.governorId === null ? null : (current.officers[nextCity.governorId] ?? null);
-    const outcome = resolveBattle({
-      balance,
-      rng: current.rng,
-      date: current.date,
-      army: { ...moving, daysLeft: 0 },
-      city: nextCity,
-      attackerLeader: leader,
-      defenderLeader,
-      attackerFactionName: current.factions[moving.factionId]?.name ?? moving.factionId,
-      defenderFactionName: current.factions[nextCity.factionId]?.name ?? nextCity.factionId
-    });
-    reports.push(outcome.report);
-    current = {
-      ...current,
-      rng: outcome.rng,
-      log: appendLog(
-        current,
-        `${leader.name}进攻${nextCity.name}：${
-          outcome.report.winner === 'attacker' ? '攻方胜' : '守方胜'
-        }`,
-        current.date
-      )
-    };
-
-    if (outcome.report.winner === 'attacker') {
-      const oldFactionId = nextCity.factionId;
-      current = applyCapture(current, moving, nextCity, outcome.report);
-      const stillAlive = Object.values(current.cities).some(
-        (city) => city.factionId === oldFactionId
-      );
-      if (!stillAlive) {
-        eliminated.add(oldFactionId);
-        current = {
-          ...current,
-          log: appendLog(
-            current,
-            `${current.factions[oldFactionId]?.name ?? oldFactionId}已被灭国`,
-            current.date
-          )
-        };
-      }
-    } else {
-      current = applyDefense(current, moving, nextCity, outcome.report);
+    const arrival = resolveArrival(current, moving, nextCity, leader, balance);
+    current = arrival.state;
+    reports.push(arrival.report);
+    if (arrival.eliminatedFactionId !== null) {
+      current = applyElimination(current, arrival.eliminatedFactionId, eliminated);
     }
   }
 

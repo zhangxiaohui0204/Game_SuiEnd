@@ -321,4 +321,33 @@ describe('assertValid', () => {
     });
     expect(() => assertValid(broken)).toThrow(/驻防|route/);
   });
+
+  it('拒绝非法战前指令字段类型', () => {
+    const state = initGame(data, scenario, 42);
+    const badFormation = withTestArmy(state, {
+      formation: 1 as unknown as string
+    });
+    expect(() => assertValid(badFormation)).toThrow(/formation/);
+
+    const badTactics = withTestArmy(state, {
+      tactics: [1 as unknown as string]
+    });
+    expect(() => assertValid(badTactics)).toThrow(/tactics/);
+
+    const badDuel = withTestArmy(state, {
+      duel: 1 as unknown as boolean
+    });
+    expect(() => assertValid(badDuel)).toThrow(/duel/);
+  });
+
+  it('拒绝围城军团缺少目标城池', () => {
+    const state = initGame(data, scenario, 42);
+    const broken = withTestArmy(state, {
+      stance: 'siege',
+      toCityId: null,
+      daysLeft: 0,
+      route: []
+    });
+    expect(() => assertValid(broken)).toThrow(/围城/);
+  });
 });

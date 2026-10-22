@@ -153,6 +153,24 @@ export function assertValid(state: GameState): void {
     if (army.stance === 'march' && army.toCityId === null) {
       errors.push(`军团 "${armyId}" 行军中缺少目标城池`);
     }
+    if (army.stance === 'siege' && army.toCityId === null) {
+      errors.push(`军团 "${armyId}" 围城中缺少目标城池`);
+    }
+    if (army.formation !== undefined && typeof army.formation !== 'string') {
+      errors.push(`军团 "${armyId}" 的 formation 必须是字符串`);
+    }
+    if (
+      army.tactics !== undefined &&
+      (!Array.isArray(army.tactics) || army.tactics.some((id) => typeof id !== 'string'))
+    ) {
+      errors.push(`军团 "${armyId}" 的 tactics 必须是字符串数组`);
+    }
+    if (army.duel !== undefined && typeof army.duel !== 'boolean') {
+      errors.push(`军团 "${armyId}" 的 duel 必须是布尔值`);
+    }
+    if (army.siegeOnFailure !== undefined && typeof army.siegeOnFailure !== 'boolean') {
+      errors.push(`军团 "${armyId}" 的 siegeOnFailure 必须是布尔值`);
+    }
     if (army.route !== undefined) {
       if (!Array.isArray(army.route) || army.route.some((id) => typeof id !== 'string')) {
         errors.push(`军团 "${armyId}" 的 route 必须是字符串数组`);

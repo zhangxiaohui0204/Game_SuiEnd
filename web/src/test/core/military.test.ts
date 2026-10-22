@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { execute, type CommandContext } from '../../core/commands';
 import { resolveTurn } from '../../core/turn';
 import {
+  availableTactics,
   currentCityOf,
+  estimateBattle,
   findMarchRoute,
   resolveMovement,
   supplyOpenOf,
@@ -179,6 +181,160 @@ describe('military 编成', () => {
     expect(Object.values(result.state.armies)).toHaveLength(0);
     expect(result.state.cities.taiyuan.garrison).toBe(8000);
     expect(result.state.cities.taiyuan.food).toBe(60000);
+  });
+});
+
+describe('military 战前指令与预估', () => {
+  it('可选战法由主将/副将特技与适性解锁', () => {
+    const withArmy = createTaiyuanArmy(base);
+    const army = Object.values(withArmy.armies)[0];
+    expect(army).toBeTruthy();
+    if (army === undefined) {
+      return;
+    }
+
+    const tactics = availableTactics(withArmy, army, data.balance);
+    expect(tactics).toContain('charge');
+    expect(tactics).toContain('arrow_rain');
+    expect(tactics).not.toContain('fire');
+  });
+
+  it('战前指令写入阵法/战法/单挑/围城开关', () => {
+    const withArmy = createTaiyuanArmy(base);
+    const army = Object.values(withArmy.armies)[0];
+    expect(army).toBeTruthy();
+    if (army === undefined) {
+      return;
+    }
+    const result = execute(
+      withArmy,
+      {
+        type: 'army.orders',
+        armyId: army.id,
+        formation: 'wedge',
+        tactics: ['charge'],
+        duel: true,
+        siegeOnFailure: true
+      },
+      ctx()
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.armies[army.id]?.formation).toBe('wedge');
+      expect(result.state.armies[army.id]?.tactics).toEqual(['charge']);
+      expect(result.state.armies[army.id]?.duel).toBe(true);
+      expect(result.state.armies[army.id]?.siegeOnFailure).toBe(true);
+    }
+  });
+
+  it('未知阵法/未解锁战法/超数量被拒绝', () => {
+    const withArmy = createTaiyuanArmy(base);
+    const army = Object.values(withArmy.armies)[0];
+    expect(army).toBeTruthy();
+    if (army === undefined) {
+      return;
+    }
+    const unknown = execute(
+      withArmy,
+      {
+        type: 'army.orders',
+        armyId: army.id,
+        formation: 'ghost',
+        tactics: [],
+        duel: false,
+        siegeOnFailure: false
+      },
+      ctx()
+    );
+    expect(unknown.ok).toBe(false);
+    if (!unknown.ok) {
+      expect(unknown.code).toBe('E_INVALID_TARGET');
+    }
+
+    const locked = execute(
+      withArmy,
+      {
+        type: 'army.orders',
+        armyId: army.id,
+        formation: 'fish_scale',
+        tactics: ['fire'],
+        duel: false,
+        siegeOnFailure: false
+      },
+      ctx()
+    );
+    expect(locked.ok).toBe(false);
+    if (!locked.ok) {
+      expect(locked.code).toBe('E_PREREQUISITE');
+    }
+
+    const tooMany = execute(
+      withArmy,
+      {
+        type: 'army.orders',
+        armyId: army.id,
+        formation: 'fish_scale',
+        tactics: ['charge', 'arrow_rain', 'hold'],
+        duel: false,
+        siegeOnFailure: false
+      },
+      ctx()
+    );
+    expect(tooMany.ok).toBe(false);
+    if (!tooMany.ok) {
+      expect(tooMany.code).toBe('E_PREREQUISITE');
+    }
+  });
+
+  it('战力预估区间包含实际结算战力', () => {
+    const withArmy = createTaiyuanArmy(base);
+    const army = Object.values(withArmy.armies)[0];
+    expect(army).toBeTruthy();
+    if (army === undefined) {
+      return;
+    }
+    const ordered = execute(
+      withArmy,
+      {
+        type: 'army.orders',
+        armyId: army.id,
+        formation: 'wedge',
+        tactics: ['charge'],
+        duel: false,
+        siegeOnFailure: false
+      },
+      ctx()
+    );
+    expect(ordered.ok).toBe(true);
+    if (!ordered.ok) {
+      return;
+    }
+    const estimate = estimateBattle(ordered.state, army.id, 'mingzhou', data.balance);
+    expect(estimate).not.toBeNull();
+    if (estimate === null) {
+      return;
+    }
+
+    const marched = execute(
+      ordered.state,
+      { type: 'army.march', armyId: army.id, targetCityId: 'mingzhou' },
+      ctx()
+    );
+    expect(marched.ok).toBe(true);
+    if (!marched.ok) {
+      return;
+    }
+    const turn = resolveTurn(marched.state, data.balance);
+    const report = turn.reports[0];
+    expect(report).toBeTruthy();
+    if (report === undefined) {
+      return;
+    }
+    expect(report.attackerPower).toBeGreaterThanOrEqual(estimate.attackerMin);
+    expect(report.attackerPower).toBeLessThanOrEqual(estimate.attackerMax);
+    expect(report.defenderPower).toBe(estimate.defenderPower);
+    expect(report.formation).toBe('wedge');
+    expect(report.tactics).toEqual(['charge']);
   });
 });
 
@@ -673,6 +829,281 @@ describe('military 与官职的交互', () => {
       expect(turn.state.cities.mingzhou.governorId).toBe('li_shimin');
       expect(turn.state.personnel.officers['li_shimin']?.officeId).toBeNull();
     }
+  });
+});
+
+describe('military 围攻', () => {
+  function siegeState() {
+    const withArmy = createTaiyuanArmy(base, 1000, 500);
+    const army = Object.values(withArmy.armies)[0];
+    if (army === undefined) {
+      throw new Error('编成失败');
+    }
+    const ordered = execute(
+      withArmy,
+      {
+        type: 'army.orders',
+        armyId: army.id,
+        formation: 'fish_scale',
+        tactics: [],
+        duel: false,
+        siegeOnFailure: true
+      },
+      ctx()
+    );
+    if (!ordered.ok) {
+      throw new Error(ordered.message);
+    }
+    const marched = execute(
+      ordered.state,
+      { type: 'army.march', armyId: army.id, targetCityId: 'mingzhou' },
+      ctx()
+    );
+    if (!marched.ok) {
+      throw new Error(marched.message);
+    }
+    const turn = execute(marched.state, { type: 'turn.end' }, ctx());
+    return { armyId: army.id, turn };
+  }
+
+  it('开启围城后战败转入围攻并提升 siege', () => {
+    const { armyId, turn } = siegeState();
+    expect(turn.ok).toBe(true);
+    if (!turn.ok) {
+      return;
+    }
+    const siege = turn.state.armies[armyId];
+    expect(siege?.stance).toBe('siege');
+    expect(siege?.toCityId).toBe('mingzhou');
+    expect(turn.state.cities.mingzhou?.siege).toBe(1);
+    expect(turn.state.cities.mingzhou?.factionId).toBe('xia');
+  });
+
+  it('围攻中可撤回', () => {
+    const { armyId, turn } = siegeState();
+    expect(turn.ok).toBe(true);
+    if (!turn.ok) {
+      return;
+    }
+    const result = execute(turn.state, { type: 'army.retreat', armyId }, ctx());
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.armies[armyId]?.stance).toBe('defend');
+      expect(result.state.armies[armyId]?.toCityId).toBeNull();
+      expect(result.state.armies[armyId]?.route).toEqual([]);
+    }
+  });
+
+  it('围攻粮尽时撤回出发城', () => {
+    const { armyId, turn } = siegeState();
+    expect(turn.ok).toBe(true);
+    if (!turn.ok) {
+      return;
+    }
+    const siege = turn.state.armies[armyId];
+    expect(siege).toBeTruthy();
+    if (siege === undefined) {
+      return;
+    }
+    const starving = {
+      ...turn.state,
+      armies: {
+        ...turn.state.armies,
+        [armyId]: { ...siege, food: 0, morale: 20 }
+      }
+    };
+    const resolved = resolveMovement(starving, data.balance);
+    const returned = resolved.state.armies[armyId];
+    expect(returned?.stance).toBe('defend');
+    expect(returned?.fromCityId).toBe('taiyuan');
+    expect(returned?.route).toEqual([]);
+  });
+
+  it('围攻胜利后占城', () => {
+    const { armyId, turn } = siegeState();
+    expect(turn.ok).toBe(true);
+    if (!turn.ok) {
+      return;
+    }
+    const siege = turn.state.armies[armyId];
+    expect(siege).toBeTruthy();
+    if (siege === undefined) {
+      return;
+    }
+    const strong = {
+      ...turn.state,
+      cities: {
+        ...turn.state.cities,
+        mingzhou: { ...turn.state.cities.mingzhou, garrison: 100 }
+      },
+      armies: {
+        ...turn.state.armies,
+        [armyId]: {
+          ...siege,
+          troops: { infantry: 3000, cavalry: 1000, archer: 1000, navy: 0 },
+          food: 3000,
+          morale: 80
+        }
+      }
+    };
+    const resolved = resolveMovement(strong, data.balance);
+    expect(resolved.state.cities.mingzhou?.factionId).toBe('tang');
+    expect(resolved.state.cities.mingzhou?.governorId).toBe('li_shimin');
+    expect(resolved.state.armies[armyId]).toBeUndefined();
+  });
+});
+
+describe('military 单挑与俘获', () => {
+  it('单挑结果写入战报且同 seed 可复现', () => {
+    const withArmy = createTaiyuanArmy(base);
+    const army = Object.values(withArmy.armies)[0];
+    expect(army).toBeTruthy();
+    if (army === undefined) {
+      return;
+    }
+    const ordered = execute(
+      withArmy,
+      {
+        type: 'army.orders',
+        armyId: army.id,
+        formation: 'fish_scale',
+        tactics: [],
+        duel: true,
+        siegeOnFailure: false
+      },
+      ctx()
+    );
+    expect(ordered.ok).toBe(true);
+    if (!ordered.ok) {
+      return;
+    }
+    const marched = execute(
+      ordered.state,
+      { type: 'army.march', armyId: army.id, targetCityId: 'mingzhou' },
+      ctx()
+    );
+    expect(marched.ok).toBe(true);
+    if (!marched.ok) {
+      return;
+    }
+
+    const first = resolveTurn(marched.state, data.balance);
+    const second = resolveTurn(marched.state, data.balance);
+    const report = first.reports[0];
+    expect(report?.duel).not.toBeNull();
+    expect(report?.lines.some((line) => line.includes('单挑'))).toBe(true);
+    expect(JSON.stringify(first)).toBe(JSON.stringify(second));
+  });
+
+  it('单挑后的士气变化会落盘到军团与城池', () => {
+    const strongBase = {
+      ...base,
+      officers: {
+        ...base.officers,
+        li_shimin: {
+          ...base.officers['li_shimin']!,
+          stats: { ...base.officers['li_shimin']!.stats, might: 100 }
+        }
+      }
+    };
+    const withArmy = createTaiyuanArmy(strongBase, 1000, 500);
+    const army = Object.values(withArmy.armies)[0];
+    expect(army).toBeTruthy();
+    if (army === undefined) {
+      return;
+    }
+    const ordered = execute(
+      withArmy,
+      {
+        type: 'army.orders',
+        armyId: army.id,
+        formation: 'fish_scale',
+        tactics: [],
+        duel: true,
+        siegeOnFailure: true
+      },
+      ctx()
+    );
+    expect(ordered.ok).toBe(true);
+    if (!ordered.ok) {
+      return;
+    }
+    const marched = execute(
+      ordered.state,
+      { type: 'army.march', armyId: army.id, targetCityId: 'mingzhou' },
+      ctx()
+    );
+    expect(marched.ok).toBe(true);
+    if (!marched.ok) {
+      return;
+    }
+
+    const turn = execute(marched.state, { type: 'turn.end' }, ctx());
+    expect(turn.ok).toBe(true);
+    if (!turn.ok) {
+      return;
+    }
+    const battle = turn.events.find((event) => event.type === 'battle.finished');
+    expect(battle?.type).toBe('battle.finished');
+    if (battle?.type !== 'battle.finished') {
+      return;
+    }
+    expect(battle.report.duel?.winner).toBe('attacker');
+    expect(battle.report.attackerMorale).toBe(88);
+    expect(battle.report.defenderMorale).toBe(67);
+    expect(turn.state.armies[army.id]?.morale).toBe(88);
+    expect(turn.state.cities.mingzhou?.morale).toBe(67);
+  });
+
+  it('攻方获胜后弱守将被俘，君主不被俘', () => {
+    const captureBalance = {
+      ...data.balance,
+      combat: { ...data.balance.combat, captureBase: 1, captureMax: 1 }
+    };
+    const weakened = {
+      ...base,
+      cities: {
+        ...base.cities,
+        mingzhou: { ...base.cities.mingzhou, garrison: 100 }
+      }
+    };
+    const withArmy = createTaiyuanArmy(weakened);
+    const army = Object.values(withArmy.armies)[0];
+    expect(army).toBeTruthy();
+    if (army === undefined) {
+      return;
+    }
+    const marched = execute(
+      withArmy,
+      { type: 'army.march', armyId: army.id, targetCityId: 'mingzhou' },
+      ctx()
+    );
+    expect(marched.ok).toBe(true);
+    if (!marched.ok) {
+      return;
+    }
+
+    const turn = execute(
+      marched.state,
+      { type: 'turn.end' },
+      { actorFactionId: 'tang', balance: captureBalance }
+    );
+    expect(turn.ok).toBe(true);
+    if (!turn.ok) {
+      return;
+    }
+    const battle = turn.events.find((event) => event.type === 'battle.finished');
+    expect(battle).toBeTruthy();
+    if (battle?.type !== 'battle.finished') {
+      return;
+    }
+    expect(battle.report.capturedOfficerIds).toContain('liu_heita');
+    expect(battle.report.capturedOfficerIds).not.toContain('dou_jiande');
+    expect(turn.state.officers['liu_heita']?.factionId).toBeNull();
+    expect(turn.state.officers['dou_jiande']?.factionId).toBe('xia');
+    expect(turn.state.personnel.captives.some((captive) => captive.officerId === 'liu_heita')).toBe(
+      true
+    );
   });
 });
 

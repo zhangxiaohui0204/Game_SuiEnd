@@ -163,6 +163,11 @@ function isArmy(value: unknown): value is Army {
     value.daysLeft >= 0 &&
     (value.route === undefined ||
       (Array.isArray(value.route) && value.route.every((item) => typeof item === 'string'))) &&
+    (value.formation === undefined || typeof value.formation === 'string') &&
+    (value.tactics === undefined ||
+      (Array.isArray(value.tactics) && value.tactics.every((item) => typeof item === 'string'))) &&
+    (value.duel === undefined || typeof value.duel === 'boolean') &&
+    (value.siegeOnFailure === undefined || typeof value.siegeOnFailure === 'boolean') &&
     (value.stance === 'march' ||
       value.stance === 'siege' ||
       value.stance === 'defend' ||

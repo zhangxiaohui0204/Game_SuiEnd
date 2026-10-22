@@ -221,7 +221,34 @@ export const BalanceSchema = z.object({
     casualtyExponent: z.number().positive(),
     minCasualty: z.number().min(0).max(1),
     maxCasualty: z.number().min(0).max(1),
-    siegeDefenseDivisor: z.number().positive()
+    siegeDefenseDivisor: z.number().positive(),
+    siegePenaltyPerLevel: z.number().min(0).max(1),
+    siegeMaxLevel: z.number().int().min(0),
+    siegeRetreatMorale: z.number().min(0).max(100),
+    duelMinMight: z.number().min(0).max(100),
+    duelMoraleWin: z.number().min(0).max(100),
+    duelMoraleLoss: z.number().min(0).max(100),
+    captureBase: z.number().min(0).max(1),
+    captureMightWeight: z.number().min(0),
+    captureMax: z.number().min(0).max(1),
+    captureSiegeBonus: z.number().min(0),
+    maxTactics: z.number().int().positive(),
+    formations: z.record(
+      z.string().min(1),
+      z.object({
+        name: z.string().min(1),
+        attack: z.number().positive(),
+        defense: z.number().positive()
+      })
+    ),
+    tactics: z.record(
+      z.string().min(1),
+      z.object({
+        name: z.string().min(1),
+        attack: z.number().positive(),
+        defense: z.number().positive()
+      })
+    )
   }),
   loyalty: z.object({
     regressionBase: z.number().min(0).max(100),

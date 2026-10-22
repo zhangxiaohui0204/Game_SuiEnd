@@ -162,7 +162,9 @@ export default function MilitaryPanel({ city, readOnly }: MilitaryPanelProps) {
     }
     const result = dispatch(marchCommand);
     setNotice(
-      result.ok ? { text: '军团已出征，将在月底抵达', ok: true } : { text: result.message, ok: false }
+      result.ok
+        ? { text: '军团已出征，将在月底抵达', ok: true }
+        : { text: result.message, ok: false }
     );
     if (result.ok) {
       setTargetId(null);
@@ -331,7 +333,7 @@ export default function MilitaryPanel({ city, readOnly }: MilitaryPanelProps) {
               <strong>{game.officers[army.leaderId]?.name ?? army.leaderId}</strong>
             </div>
             <span className={`army-status army-status-${army.stance}`}>
-              {army.stance === 'march' ? '行军中' : '驻守'}
+              {army.stance === 'march' ? '行军中' : army.stance === 'siege' ? '围城中' : '驻守'}
             </span>
           </header>
 
@@ -363,7 +365,9 @@ export default function MilitaryPanel({ city, readOnly }: MilitaryPanelProps) {
                   ? `行军中 → ${game.cities[army.toCityId]?.name ?? army.toCityId}（剩余 ${
                       army.daysLeft
                     } 月）`
-                  : city.name}
+                  : army.stance === 'siege' && army.toCityId !== null
+                    ? `围攻 ${game.cities[army.toCityId]?.name ?? army.toCityId}`
+                    : city.name}
               </dd>
             </div>
           </dl>

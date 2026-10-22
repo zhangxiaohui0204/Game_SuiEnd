@@ -48,6 +48,14 @@ export interface Army {
   stance: ArmyStance;
   /** 完整行军路线（含出发城与目标城）；驻防为空/缺省。旧档缺省时按出发城→目标城兜底。 */
   route?: string[];
+  /** 战前阵法；缺省按 fish_scale。 */
+  formation?: string;
+  /** 已选战法，最多 maxTactics 个；缺省为空。 */
+  tactics?: string[];
+  /** 是否发起单挑；缺省 false。 */
+  duel?: boolean;
+  /** 战败后是否转入围城；缺省 false。 */
+  siegeOnFailure?: boolean;
 }
 
 /** 战报是瞬时领域事件，不写存档；字段足够 UI 独立渲染。 */
@@ -75,6 +83,18 @@ export interface BattleReport {
   randomRoll: number;
   winner: 'attacker' | 'defender';
   cityCaptured: boolean;
+  formation: string;
+  tactics: string[];
+  duel: {
+    winner: 'attacker' | 'defender';
+    attackerScore: number;
+    defenderScore: number;
+  } | null;
+  /** 单挑后的士气，供落盘更新军团/城池。 */
+  attackerMorale: number;
+  defenderMorale: number;
+  capturedOfficerIds: string[];
+  siegeLevel: number;
   lines: string[];
 }
 
@@ -246,6 +266,14 @@ export type Command =
   | { type: 'army.march'; armyId: string; targetCityId: string }
   | { type: 'army.retreat'; armyId: string }
   | { type: 'army.resupply'; armyId: string; cityId: string; food: number }
+  | {
+      type: 'army.orders';
+      armyId: string;
+      formation: string;
+      tactics: string[];
+      duel: boolean;
+      siegeOnFailure: boolean;
+    }
   | { type: 'army.disband'; armyId: string }
   | { type: 'personnel.recruit'; officerId: string; cityId: string; gold: number }
   | { type: 'personnel.reward'; officerId: string; cityId: string }

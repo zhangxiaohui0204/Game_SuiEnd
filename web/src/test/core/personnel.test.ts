@@ -32,8 +32,10 @@ describe('personnel 忠诚拆解（纯函数）', () => {
     expect(breakdown.factors.find((factor) => factor.key === 'affinity')?.value).toBe(3.7);
     expect(breakdown.factors.find((factor) => factor.key === 'prestige')?.value).toBe(1.8);
     expect(breakdown.factors.find((factor) => factor.key === 'idle')?.value).toBe(0);
-    expect(breakdown.availableTotal).toBe(7.1);
-    expect(breakdown.pendingCount).toBe(3);
+    expect(breakdown.factors.find((factor) => factor.key === 'office')?.value).toBe(3);
+    expect(breakdown.factors.find((factor) => factor.key === 'salary')?.value).toBe(0);
+    expect(breakdown.availableTotal).toBe(10.1);
+    expect(breakdown.pendingCount).toBe(1);
   });
 
   it('闲置月数会计入拆解', () => {
@@ -51,7 +53,7 @@ describe('personnel 忠诚拆解（纯函数）', () => {
     expect(breakdown?.factors.find((factor) => factor.key === 'idle')?.value).toBe(-3);
   });
 
-  it('未接入的分项明确标记为 P2 待补', () => {
+  it('只剩战败/离间分项待 P2-04 接入', () => {
     const breakdown = explainLoyalty(state, 'li_shimin', data.balance);
     expect(breakdown).not.toBeNull();
     if (breakdown === null) {
@@ -59,7 +61,59 @@ describe('personnel 忠诚拆解（纯函数）', () => {
     }
 
     const pending = breakdown.factors.filter((factor) => !factor.available);
-    expect(pending.map((factor) => factor.key)).toEqual(['office', 'salary', 'battle']);
+    expect(pending.map((factor) => factor.key)).toEqual(['battle']);
+  });
+
+  it('中央官职按配置给忠诚加成，欠薪时俸禄为负', () => {
+    const freed = {
+      ...state,
+      cities: {
+        ...state.cities,
+        taiyuan: { ...state.cities['taiyuan']!, governorId: null }
+      }
+    };
+    const appointed = {
+      ...freed,
+      personnel: {
+        ...freed.personnel,
+        officers: {
+          ...freed.personnel.officers,
+          li_shimin: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' }
+        }
+      }
+    };
+
+    const breakdown = explainLoyalty(appointed, 'li_shimin', data.balance);
+    expect(breakdown?.factors.find((factor) => factor.key === 'office')?.value).toBe(6);
+    expect(breakdown?.factors.find((factor) => factor.key === 'salary')?.value).toBe(0);
+
+    const poor = {
+      ...appointed,
+      cities: {
+        ...appointed.cities,
+        taiyuan: { ...appointed.cities['taiyuan']!, gold: 0 }
+      }
+    };
+    expect(
+      explainLoyalty(poor, 'li_shimin', data.balance)?.factors.find(
+        (factor) => factor.key === 'salary'
+      )?.value
+    ).toBe(-5);
+  });
+
+  it('无职务武将的官职与俸禄分项为 0 且可用', () => {
+    const breakdown = explainLoyalty(state, 'li_yuan', data.balance);
+    expect(breakdown).not.toBeNull();
+    if (breakdown === null) {
+      return;
+    }
+
+    const office = breakdown.factors.find((factor) => factor.key === 'office');
+    const salary = breakdown.factors.find((factor) => factor.key === 'salary');
+    expect(office?.available).toBe(true);
+    expect(office?.value).toBe(0);
+    expect(salary?.available).toBe(true);
+    expect(salary?.value).toBe(0);
   });
 
   it('未知武将返回 null', () => {

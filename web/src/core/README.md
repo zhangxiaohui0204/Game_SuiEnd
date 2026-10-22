@@ -9,7 +9,7 @@
 3. `commands/` 注册表与校验
 4. `turn.ts` 固定流水线
 5. `economy.ts`、`city.ts`
-6. `personnel.ts`、`policy.ts`
+6. `personnel.ts`、`offices.ts`、`policy.ts`
 7. `military.ts`、`battle.ts`
 8. `diplomacy.ts`、`events.ts`
 9. `ai/`、`selectors/`

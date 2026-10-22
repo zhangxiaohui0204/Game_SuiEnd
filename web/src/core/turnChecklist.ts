@@ -11,7 +11,7 @@
  * 预测与结算共用 economy.forecastCityMonth / garrisonFoodCost，不复制公式。
  */
 import type { Balance, City } from '../data/schemas';
-import { hasActedThisMonth } from './city';
+import { hasActedThisMonth, validGovernorOf } from './city';
 import { forecastCityMonth, garrisonFoodCost, seasonOfMonth } from './economy';
 import type { GameState } from './types';
 
@@ -32,18 +32,9 @@ export interface TurnChecklist {
   optional: TurnChecklistItem[];
 }
 
-/** 太守必须属于本城且存活，判定口径与 city.resolveOfficer 一致。 */
+/** 太守必须属于本城且存活；判定复用 city.validGovernorOf，避免两处口径漂移。 */
 function hasValidGovernor(state: GameState, city: City): boolean {
-  if (city.governorId === null) {
-    return false;
-  }
-  const governor = state.officers[city.governorId];
-  return (
-    governor !== undefined &&
-    governor.alive &&
-    governor.factionId === city.factionId &&
-    governor.cityId === city.id
-  );
+  return validGovernorOf(state, city) !== null;
 }
 
 export function buildTurnChecklist(state: GameState, balance: Balance): TurnChecklist {

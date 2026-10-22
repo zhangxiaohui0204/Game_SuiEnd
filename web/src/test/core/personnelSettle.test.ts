@@ -16,17 +16,55 @@ const data = validateGameData({
 });
 
 describe('personnel.settle', () => {
-  it('太守忠诚按公式变化', () => {
+  it('太守忠诚含官职加成，俸禄从所治城池扣除', () => {
     const state = initGame(data, SUI_617_SCENARIO, 42);
     const result = settlePersonnel(state, data.balance);
 
-    expect(result.state.officers['liu_wenjing']?.loyalty).toBe(97);
+    expect(result.state.officers['liu_wenjing']?.loyalty).toBe(100);
     expect(result.state.personnel.officers['liu_wenjing']).toEqual({
       idleMonths: 0,
       rewardCount: 0,
       officeId: null
     });
+    expect(result.state.cities['hedong']?.gold).toBe(15000 - data.balance.office.governor.salary);
     expect(result.events).toEqual([]);
+  });
+
+  it('城池金不足时欠薪，不扣金且俸禄分项为负', () => {
+    const state = initGame(data, SUI_617_SCENARIO, 42);
+    const poor = {
+      ...state,
+      cities: {
+        ...state.cities,
+        hedong: { ...state.cities['hedong']!, gold: 50 }
+      }
+    };
+    const result = settlePersonnel(poor, data.balance);
+
+    expect(result.state.cities['hedong']?.gold).toBe(50);
+    expect(result.state.officers['liu_wenjing']?.loyalty).toBe(95);
+    expect(result.state.log[result.state.log.length - 1]?.text).toContain('欠薪');
+  });
+
+  it('中央官职俸禄从武将所在城扣除', () => {
+    const state = initGame(data, SUI_617_SCENARIO, 42);
+    const appointed = {
+      ...state,
+      cities: {
+        ...state.cities,
+        taiyuan: { ...state.cities['taiyuan']!, governorId: null }
+      },
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          li_shimin: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' }
+        }
+      }
+    };
+    const result = settlePersonnel(appointed, data.balance);
+
+    expect(result.state.cities['taiyuan']?.gold).toBe(22000 - 300);
   });
 
   it('闲置月数累计并产生惩罚', () => {
@@ -86,9 +124,13 @@ describe('personnel.settle', () => {
     const base = initGame(data, SUI_617_SCENARIO, 42);
     const low = {
       ...base,
+      cities: {
+        ...base.cities,
+        mingzhou: { ...base.cities['mingzhou']!, governorId: null }
+      },
       officers: {
         ...base.officers,
-        liu_heita: { ...base.officers['liu_heita']!, loyalty: 20 }
+        liu_heita: { ...base.officers['liu_heita']!, loyalty: 15 }
       }
     };
     const result = settlePersonnel(

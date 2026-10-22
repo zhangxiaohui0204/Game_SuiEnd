@@ -59,6 +59,18 @@
     "releasePrestige": 3,
     "executePrestige": -5
   },
+  "office": {
+    "governor": {
+      "name": "太守",
+      "loyaltyBonus": 3,
+      "salary": 100,
+      "efficiencyBonus": 0.15
+    },
+    "central": {
+      "chancellor": { "name": "丞相", "loyaltyBonus": 6, "salary": 300 },
+      "grand_general": { "name": "大将军", "loyaltyBonus": 8, "salary": 300 }
+    }
+  },
   "cityAction": {
     "efficiencyBase": 0.5,
     "politicsDivisor": 150,

@@ -88,8 +88,19 @@ export function assertValid(state: GameState): void {
     if (!factionIds.has(city.factionId)) {
       errors.push(`孤立城池 "${cityId}"：factionId "${city.factionId}" 不存在`);
     }
-    if (city.governorId !== null && !officerIds.has(city.governorId)) {
-      errors.push(`城池 "${cityId}" 的 governorId "${city.governorId}" 不存在（字段 governorId）`);
+    if (city.governorId !== null) {
+      const governor = state.officers[city.governorId];
+      if (governor === undefined) {
+        errors.push(
+          `城池 "${cityId}" 的 governorId "${city.governorId}" 不存在（字段 governorId）`
+        );
+      } else if (
+        !governor.alive ||
+        governor.factionId !== city.factionId ||
+        governor.cityId !== city.id
+      ) {
+        errors.push(`城池 "${cityId}" 的太守 "${city.governorId}" 不在本城或不属于本势力`);
+      }
     }
   }
 
@@ -157,6 +168,7 @@ export function assertValid(state: GameState): void {
   if (personnel === undefined || personnel === null) {
     errors.push('personnel 缺失');
   } else {
+    const officeHolders = new Map<string, string>();
     for (const [officerId, career] of Object.entries(personnel.officers)) {
       if (typeof career !== 'object' || career === null) {
         errors.push(`武将 "${officerId}" 的 career 必须是对象`);
@@ -173,6 +185,29 @@ export function assertValid(state: GameState): void {
       }
       if (career.officeId !== null && typeof career.officeId !== 'string') {
         errors.push(`武将 "${officerId}" 的 officeId 必须是字符串或 null`);
+      }
+
+      if (career.officeId !== null) {
+        const holder = state.officers[officerId];
+        if (holder === undefined || !holder.alive) {
+          errors.push(`武将 "${officerId}" 的官职缺少合法持有人`);
+        } else if (holder.factionId === null) {
+          errors.push(`武将 "${officerId}" 无势力却持有官职`);
+        } else {
+          if (state.factions[holder.factionId]?.rulerId === officerId) {
+            errors.push(`君主 "${officerId}" 不能持有官职`);
+          }
+          const key = `${holder.factionId}:${career.officeId}`;
+          if (officeHolders.has(key)) {
+            errors.push(`势力 "${holder.factionId}" 的官职 "${career.officeId}" 重复任命`);
+          }
+          officeHolders.set(key, officerId);
+        }
+        for (const city of Object.values(state.cities)) {
+          if (city.governorId === officerId) {
+            errors.push(`武将 "${officerId}" 同时担任太守与中央官职`);
+          }
+        }
       }
     }
 

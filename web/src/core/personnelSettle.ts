@@ -4,7 +4,7 @@
  */
 import type { Balance } from '../data/schemas';
 import { appendLog } from './log';
-import { affinityGap, careerOf, rollFork } from './personnel';
+import { affinityGap, assignmentOf, careerOf, rollFork } from './personnel';
 import type { DomainEvent, GameDate, GameState } from './types';
 
 export interface PersonnelSettlement {
@@ -59,13 +59,37 @@ export function settlePersonnel(
         ? 0
         : Math.min(career.idleMonths + 1, balance.loyalty.idleMonthsMax);
 
+    // 俸禄先扣款再算忠诚：金不足视为欠薪，不扣金并计入 negative 分项。
+    const assignment = assignmentOf(state, officerId, balance, cities);
+    const officeBonus =
+      assignment === null ? 0 : Math.min(assignment.loyaltyBonus, balance.loyalty.officeBonusMax);
+    let salaryDelta = 0;
+    if (assignment !== null && assignment.salary > 0) {
+      const payer = assignment.cityId === null ? undefined : cities[assignment.cityId];
+      if (
+        payer !== undefined &&
+        payer.factionId === faction.id &&
+        payer.gold >= assignment.salary
+      ) {
+        cities = {
+          ...cities,
+          [payer.id]: { ...payer, gold: payer.gold - assignment.salary }
+        };
+      } else {
+        salaryDelta = -balance.loyalty.salaryPenalty;
+        log = appendLog({ ...state, log }, `${officer.name}欠薪`, date);
+      }
+    }
+
     const gap = affinityGap(officer.affinity, ruler.affinity);
     const delta = round1(
       (balance.loyalty.regressionBase - officer.loyalty) * balance.loyalty.regressionRate +
         ruler.stats.charm / balance.loyalty.charmDivisor +
         balance.loyalty.affinityRange * (1 - (2 * gap) / balance.loyalty.affinityGapMax) +
         faction.prestige / balance.loyalty.prestigeDivisor -
-        Math.min(idleMonths, balance.loyalty.idlePenaltyMax)
+        Math.min(idleMonths, balance.loyalty.idlePenaltyMax) +
+        officeBonus +
+        salaryDelta
     );
     const loyalty = clamp(Math.round(officer.loyalty + delta), 0, 100);
     changed = changed || loyalty !== officer.loyalty;

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { execute } from '../../core/commands';
+import { listVacantPosts } from '../../core/offices';
 import { recruitChance, takeCaptive } from '../../core/personnelCommands';
 import { initGame } from '../../core/state';
+import type { GameState } from '../../core/types';
 import { validateGameData } from '../../data/loader';
 import { SUI_617_SCENARIO } from '../../data/scenario';
 import balanceJson from '../../../public/data/balance.json';
@@ -210,6 +212,73 @@ describe('俘虏处理', () => {
     return takeCaptive(state, 'duan_da', 'tang', 'luoyang', 'zheng');
   }
 
+  it('登记俘虏会清空中央官职并释放槽位', () => {
+    const base = initGame(data, SUI_617_SCENARIO, 42);
+    const prepared: GameState = {
+      ...base,
+      cities: {
+        ...base.cities,
+        luoyang: { ...base.cities['luoyang']!, governorId: null }
+      },
+      personnel: {
+        ...base.personnel,
+        officers: {
+          ...base.personnel.officers,
+          duan_da: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' }
+        }
+      }
+    };
+
+    const captive = takeCaptive(prepared, 'duan_da', 'tang', 'luoyang', 'zheng');
+
+    expect(captive.personnel.officers['duan_da']?.officeId).toBeNull();
+    expect(listVacantPosts(captive, 'zheng', data.balance)).toContainEqual({
+      kind: 'office',
+      officeId: 'chancellor'
+    });
+  });
+
+  it('处决持有官职的俘虏会释放槽位并通过不变式校验', () => {
+    const base = initGame(data, SUI_617_SCENARIO, 42);
+    const prepared: GameState = {
+      ...base,
+      cities: {
+        ...base.cities,
+        luoyang: { ...base.cities['luoyang']!, governorId: null }
+      },
+      officers: {
+        ...base.officers,
+        duan_da: { ...base.officers['duan_da']!, factionId: null, cityId: 'luoyang' }
+      },
+      personnel: {
+        officers: {
+          ...base.personnel.officers,
+          duan_da: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' }
+        },
+        captives: [
+          {
+            officerId: 'duan_da',
+            holderFactionId: 'tang',
+            cityId: 'luoyang',
+            originalFactionId: 'zheng',
+            capturedAt: { year: 617, month: 1 }
+          }
+        ]
+      }
+    };
+
+    const result = execute(prepared, { type: 'personnel.execute', officerId: 'duan_da' }, ctx());
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.personnel.officers['duan_da']?.officeId).toBeNull();
+      expect(listVacantPosts(result.state, 'zheng', data.balance)).toContainEqual({
+        kind: 'office',
+        officeId: 'chancellor'
+      });
+    }
+  });
+
   it('登记俘虏会清空势力与太守', () => {
     const state = captiveState();
     expect(state.officers['duan_da']?.factionId).toBeNull();
@@ -302,7 +371,10 @@ describe('俘虏处理', () => {
   it('原势力灭亡后释放为在野，留在扣留城', () => {
     const state = captiveState();
     const cities = Object.fromEntries(
-      Object.entries(state.cities).map(([id, city]) => [id, { ...city, factionId: 'tang' }])
+      Object.entries(state.cities).map(([id, city]) => [
+        id,
+        { ...city, factionId: 'tang', governorId: null }
+      ])
     );
     const result = execute(
       { ...state, cities },

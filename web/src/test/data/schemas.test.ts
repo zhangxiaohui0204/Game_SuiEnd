@@ -134,4 +134,14 @@ describe('BalanceSchema', () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it('官职缺失俸禄字段时校验失败', () => {
+    const broken = structuredClone(validBalance) as unknown as {
+      office?: { governor?: { salary?: number } };
+    };
+    if (broken.office?.governor !== undefined) {
+      delete broken.office.governor.salary;
+    }
+    expect(BalanceSchema.safeParse(broken).success).toBe(false);
+  });
 });

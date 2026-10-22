@@ -186,4 +186,90 @@ describe('assertValid', () => {
     };
     expect(() => assertValid(negative)).toThrow(/idleMonths/);
   });
+
+  it('拒绝同势力重复任命同一官职', () => {
+    const state = initGame(data, scenario, 42);
+    const broken: GameState = {
+      ...state,
+      cities: {
+        ...state.cities,
+        taiyuan: { ...state.cities['taiyuan']!, governorId: null },
+        hedong: { ...state.cities['hedong']!, governorId: null }
+      },
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          li_shimin: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' },
+          liu_wenjing: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' }
+        }
+      }
+    };
+    expect(() => assertValid(broken)).toThrow(/chancellor/);
+  });
+
+  it('拒绝无势力武将持有官职', () => {
+    const state = initGame(data, scenario, 42);
+    const broken: GameState = {
+      ...state,
+      cities: {
+        ...state.cities,
+        taiyuan: { ...state.cities['taiyuan']!, governorId: null }
+      },
+      officers: {
+        ...state.officers,
+        li_shimin: { ...state.officers['li_shimin']!, factionId: null }
+      },
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          li_shimin: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' }
+        }
+      }
+    };
+    expect(() => assertValid(broken)).toThrow(/官职/);
+  });
+
+  it('拒绝君主持有官职', () => {
+    const state = initGame(data, scenario, 42);
+    const broken: GameState = {
+      ...state,
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          li_yuan: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' }
+        }
+      }
+    };
+    expect(() => assertValid(broken)).toThrow(/君主/);
+  });
+
+  it('拒绝中央官职与太守兼任', () => {
+    const state = initGame(data, scenario, 42);
+    const broken: GameState = {
+      ...state,
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          li_shimin: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' }
+        }
+      }
+    };
+    expect(() => assertValid(broken)).toThrow(/太守/);
+  });
+
+  it('拒绝太守不在本城或不属于本势力', () => {
+    const state = initGame(data, scenario, 42);
+    const broken: GameState = {
+      ...state,
+      cities: {
+        ...state.cities,
+        taiyuan: { ...state.cities['taiyuan']!, governorId: 'liu_wenjing' }
+      }
+    };
+    expect(() => assertValid(broken)).toThrow(/太守/);
+  });
 });

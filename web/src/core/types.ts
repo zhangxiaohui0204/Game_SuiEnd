@@ -205,6 +205,12 @@ export type ErrorCode =
   | 'E_UNKNOWN_COMMAND'
   | 'E_INTERNAL';
 
+/**
+ * 职务引用（P2-02）：中央官职槽由势力持有，太守槽由城池持有。
+ * 只描述“哪个槽”，不携带持有人，避免与 officer.cityId 双写。
+ */
+export type PostRef = { kind: 'office'; officeId: string } | { kind: 'governor'; cityId: string };
+
 /** 瞬时领域事件（02-module-spec §5.2）：只读、不写存档。 */
 export type DomainEvent =
   | { type: 'city.developed'; cityId: string; action: DevelopAction; delta: number }
@@ -216,7 +222,9 @@ export type DomainEvent =
   | { type: 'officer.left'; officerId: string; factionId: string }
   | { type: 'officer.betrayed'; officerId: string; factionId: string }
   | { type: 'officer.released'; officerId: string; factionId: string }
-  | { type: 'officer.executed'; officerId: string; factionId: string };
+  | { type: 'officer.executed'; officerId: string; factionId: string }
+  | { type: 'officer.appointed'; officerId: string; factionId: string; post: PostRef }
+  | { type: 'officer.dismissed'; officerId: string; factionId: string; post: PostRef };
 
 /** 历史惯性档位（P1-10c）：关闭 / 弱 / 中 / 强，默认中，写入 flags。 */
 export type HistoryInertiaLevel = 'off' | 'weak' | 'medium' | 'strong';
@@ -239,7 +247,9 @@ export type Command =
   | { type: 'personnel.reward'; officerId: string; cityId: string }
   | { type: 'personnel.persuade'; officerId: string; cityId: string; gold: number }
   | { type: 'personnel.release'; officerId: string }
-  | { type: 'personnel.execute'; officerId: string };
+  | { type: 'personnel.execute'; officerId: string }
+  | { type: 'personnel.appoint'; officerId: string; post: PostRef }
+  | { type: 'personnel.dismiss'; officerId: string };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: DomainEvent[] }

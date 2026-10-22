@@ -62,7 +62,7 @@ describe('endTurn', () => {
 
   it('月度结算会执行人事忠诚变化', () => {
     const next = endTurn(initGame(data, scenario, 42), data.balance);
-    expect(next.officers['liu_wenjing']?.loyalty).toBe(97);
+    expect(next.officers['liu_wenjing']?.loyalty).toBe(100);
   });
 
   it('同 seed 两次 endTurn 结果一致（确定性）', () => {

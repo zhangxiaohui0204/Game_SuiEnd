@@ -6,8 +6,12 @@
 import { develop, planDevelop } from '../city';
 import { createArmy, disband, march, planCreateArmy, planDisband, planMarch } from '../military';
 import {
+  appoint,
+  dismiss,
   executeOfficer,
   persuade,
+  planAppoint,
+  planDismiss,
   planExecute,
   planPersuade,
   planRecruit,
@@ -168,6 +172,14 @@ register('personnel.execute', (state, command, ctx) =>
   executeOfficer(state, ctx.actorFactionId, command.officerId, ctx.balance)
 );
 
+register('personnel.appoint', (state, command, ctx) =>
+  appoint(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('personnel.dismiss', (state, command, ctx) =>
+  dismiss(state, ctx.actorFactionId, command.officerId, ctx.balance)
+);
+
 // ---------- 分发 ----------
 
 /** 只校验不执行：成功返回 ok，失败返回第一个阻塞原因（可直接用于按钮禁用提示）。 */
@@ -203,6 +215,14 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
     }
     case 'personnel.execute': {
       const plan = planExecute(state, ctx.actorFactionId, command.officerId);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'personnel.appoint': {
+      const plan = planAppoint(state, ctx.actorFactionId, command, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'personnel.dismiss': {
+      const plan = planDismiss(state, ctx.actorFactionId, command.officerId);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
     }
     case 'army.create': {

@@ -4,8 +4,9 @@
  */
 import type { Balance } from '../data/schemas';
 import { appendLog } from './log';
+import { heldPostOf, officeHolderOf, postLabel } from './offices';
 import { affinityGap, careerOf, monthStamp, rollFork } from './personnel';
-import type { Captive, City, CommandResult, ErrorCode, GameState, Officer } from './types';
+import type { Captive, City, CommandResult, ErrorCode, GameState, Officer, PostRef } from './types';
 
 type Failure = { ok: false; code: ErrorCode; message: string };
 
@@ -151,6 +152,15 @@ export function recruit(
       ...state,
       rng,
       officers,
+      personnel: success
+        ? {
+            ...state.personnel,
+            officers: {
+              ...state.personnel.officers,
+              [officer.id]: { ...careerOf(state, officer.id), officeId: null }
+            }
+          }
+        : state.personnel,
       cities: {
         ...state.cities,
         [city.id]: { ...city, gold: city.gold - request.gold }
@@ -313,6 +323,10 @@ export function takeCaptive(
     },
     personnel: {
       ...state.personnel,
+      officers: {
+        ...state.personnel.officers,
+        [officerId]: { ...careerOf(state, officerId), officeId: null }
+      },
       captives: [...state.personnel.captives, captive]
     }
   };
@@ -427,7 +441,16 @@ export function persuade(
               loyalty: Math.max(0, officer.loyalty - balance.loyalty.persuadeFailLoyalty)
             }
       },
-      personnel: { ...state.personnel, captives: nextCaptives },
+      personnel: {
+        ...state.personnel,
+        officers: success
+          ? {
+              ...state.personnel.officers,
+              [officer.id]: { ...careerOf(state, officer.id), officeId: null }
+            }
+          : state.personnel.officers,
+        captives: nextCaptives
+      },
       flags: {
         ...state.flags,
         [`personnel.persuaded.${officer.id}`]: monthStamp(state.date)
@@ -509,6 +532,10 @@ export function release(
       },
       personnel: {
         ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          [officer.id]: { ...careerOf(state, officer.id), officeId: null }
+        },
         captives: state.personnel.captives.filter((item) => item.officerId !== officer.id)
       },
       log: appendLog(state, `${officer.name}被释放`, state.date)
@@ -557,10 +584,203 @@ export function executeOfficer(
       },
       personnel: {
         ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          [officer.id]: { ...careerOf(state, officer.id), officeId: null }
+        },
         captives: state.personnel.captives.filter((item) => item.officerId !== officer.id)
       },
       log: appendLog(state, `${officer.name}被处决`, state.date)
     },
     events: [{ type: 'officer.executed', officerId: officer.id, factionId: actorFactionId }]
+  };
+}
+
+// ---------- P2-02 官职任命与罢免 ----------
+
+interface AppointPlan {
+  ok: true;
+  officer: Officer;
+  post: PostRef;
+}
+
+/**
+ * 任命校验：武将归属 → 官职存在 → 无在任职务 → 槽位为空 → 驻城/俸禄来源合法。
+ * 顺序固定，保证同一非法请求总是返回同一个错误码。
+ */
+export function planAppoint(
+  state: GameState,
+  actorFactionId: string,
+  request: { officerId: string; post: PostRef },
+  balance: Balance
+): AppointPlan | Failure {
+  const officer = state.officers[request.officerId];
+  if (officer === undefined || !officer.alive) {
+    return fail('E_INVALID_TARGET', '目标武将不存在或已阵亡');
+  }
+  if (officer.factionId !== actorFactionId) {
+    return fail('E_NOT_OWNER', `${officer.name}不属于当前势力`);
+  }
+  if (state.personnel.captives.some((captive) => captive.officerId === officer.id)) {
+    return fail('E_PREREQUISITE', '俘虏不能任命官职');
+  }
+  if (state.factions[actorFactionId]?.rulerId === officer.id) {
+    return fail('E_PREREQUISITE', '君主已居其位，不能另授官职');
+  }
+
+  const post = request.post;
+  if (post.kind === 'office' && balance.office.central[post.officeId] === undefined) {
+    return fail('E_INVALID_TARGET', `未知官职：${post.officeId}`);
+  }
+
+  if (heldPostOf(state, officer.id, actorFactionId) !== null) {
+    return fail('E_PREREQUISITE', `${officer.name}已有职务，需先罢免`);
+  }
+
+  if (post.kind === 'office') {
+    if (officer.cityId === null) {
+      return fail('E_PREREQUISITE', `${officer.name}不在任何城池，无法发放俸禄`);
+    }
+    const city = state.cities[officer.cityId];
+    if (city === undefined || city.factionId !== actorFactionId) {
+      return fail('E_PREREQUISITE', `${officer.name}不在本势力城池`);
+    }
+    if (officeHolderOf(state, actorFactionId, post.officeId) !== null) {
+      return fail('E_SLOT_OCCUPIED', `${balance.office.central[post.officeId].name}已有任职者`);
+    }
+    return { ok: true, officer, post };
+  }
+
+  const city = state.cities[post.cityId];
+  if (city === undefined) {
+    return fail('E_INVALID_TARGET', `城池不存在：${post.cityId}`);
+  }
+  if (city.factionId !== actorFactionId) {
+    return fail('E_NOT_OWNER', `${city.name}不属于当前势力`);
+  }
+  if (city.governorId !== null) {
+    return fail('E_SLOT_OCCUPIED', `${city.name}太守已有任职者`);
+  }
+  if (officer.cityId !== city.id) {
+    return fail('E_PREREQUISITE', `${officer.name}不在${city.name}，无法就任太守`);
+  }
+  return { ok: true, officer, post };
+}
+
+/** 执行任命：中央官职写 career.officeId，太守写 city.governorId。 */
+export function appoint(
+  state: GameState,
+  actorFactionId: string,
+  request: { officerId: string; post: PostRef },
+  balance: Balance
+): CommandResult {
+  const plan = planAppoint(state, actorFactionId, request, balance);
+  if (!plan.ok) {
+    return plan;
+  }
+  const { officer, post } = plan;
+
+  let next: GameState;
+  if (post.kind === 'office') {
+    const career = careerOf(state, officer.id);
+    next = {
+      ...state,
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          [officer.id]: { ...career, officeId: post.officeId }
+        }
+      }
+    };
+  } else {
+    next = {
+      ...state,
+      cities: {
+        ...state.cities,
+        [post.cityId]: { ...state.cities[post.cityId], governorId: officer.id }
+      }
+    };
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...next,
+      log: appendLog(next, `${officer.name}被任命为${postLabel(post, state, balance)}`, state.date)
+    },
+    events: [{ type: 'officer.appointed', officerId: officer.id, factionId: actorFactionId, post }]
+  };
+}
+
+interface DismissPlan {
+  ok: true;
+  officer: Officer;
+  post: PostRef;
+}
+
+/** 罢免校验：武将归属 → 是否存在可罢免的职务。 */
+export function planDismiss(
+  state: GameState,
+  actorFactionId: string,
+  officerId: string
+): DismissPlan | Failure {
+  const officer = state.officers[officerId];
+  if (officer === undefined || !officer.alive) {
+    return fail('E_INVALID_TARGET', '目标武将不存在或已阵亡');
+  }
+  if (officer.factionId !== actorFactionId) {
+    return fail('E_NOT_OWNER', `${officer.name}不属于当前势力`);
+  }
+  const post = heldPostOf(state, officerId, actorFactionId);
+  if (post === null) {
+    return fail('E_PREREQUISITE', `${officer.name}没有可罢免的职务`);
+  }
+  return { ok: true, officer, post };
+}
+
+/** 执行罢免：清空对应槽位，不改变武将所在城。 */
+export function dismiss(
+  state: GameState,
+  actorFactionId: string,
+  officerId: string,
+  balance: Balance
+): CommandResult {
+  const plan = planDismiss(state, actorFactionId, officerId);
+  if (!plan.ok) {
+    return plan;
+  }
+  const { officer, post } = plan;
+
+  let next: GameState;
+  if (post.kind === 'office') {
+    const career = careerOf(state, officer.id);
+    next = {
+      ...state,
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          [officer.id]: { ...career, officeId: null }
+        }
+      }
+    };
+  } else {
+    next = {
+      ...state,
+      cities: {
+        ...state.cities,
+        [post.cityId]: { ...state.cities[post.cityId], governorId: null }
+      }
+    };
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...next,
+      log: appendLog(next, `${officer.name}被罢免${postLabel(post, state, balance)}`, state.date)
+    },
+    events: [{ type: 'officer.dismissed', officerId: officer.id, factionId: actorFactionId, post }]
   };
 }

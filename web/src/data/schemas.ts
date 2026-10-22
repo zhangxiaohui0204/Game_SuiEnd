@@ -274,6 +274,22 @@ export const BalanceSchema = z.object({
     releasePrestige: z.number().min(-100).max(100),
     executePrestige: z.number().min(-100).max(100)
   }),
+  office: z.object({
+    governor: z.object({
+      name: z.string().min(1),
+      loyaltyBonus: z.number().int().min(0),
+      salary: z.number().int().min(0),
+      efficiencyBonus: z.number().min(0).max(1)
+    }),
+    central: z.record(
+      z.string().min(1),
+      z.object({
+        name: z.string().min(1),
+        loyaltyBonus: z.number().int().min(0),
+        salary: z.number().int().min(0)
+      })
+    )
+  }),
   cityAction: z
     .object({
       /** 无官员时的最低执行效率（GAME_DESIGN §4.2）。 */

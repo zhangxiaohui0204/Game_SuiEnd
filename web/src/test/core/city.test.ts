@@ -192,6 +192,55 @@ function peoplePlan(officerId: string) {
   );
 }
 
+describe('太守加成（P2-02）', () => {
+  it('有效太守让同一执行人的效率提升 governor.efficiencyBonus', () => {
+    const withoutGovernor = withCity(base, 'taiyuan', { governorId: null });
+    const withGovernor = planDevelop(
+      base,
+      'tang',
+      { cityId: 'taiyuan', action: 'reclaim', officerId: 'li_yuan' },
+      data.balance
+    );
+    const without = planDevelop(
+      withoutGovernor,
+      'tang',
+      { cityId: 'taiyuan', action: 'reclaim', officerId: 'li_yuan' },
+      data.balance
+    );
+
+    expect(withGovernor.ok && without.ok).toBe(true);
+    if (withGovernor.ok && without.ok) {
+      expect(withGovernor.preview.efficiency - without.preview.efficiency).toBeCloseTo(
+        data.balance.office.governor.efficiencyBonus,
+        10
+      );
+      expect(withGovernor.preview.delta).toBeGreaterThanOrEqual(without.preview.delta);
+    }
+  });
+
+  it('太守不在本城时不提供加成', () => {
+    const invalid = withCity(base, 'taiyuan', { governorId: 'liu_wenjing' });
+    const withoutGovernor = withCity(base, 'taiyuan', { governorId: null });
+    const invalidPlan = planDevelop(
+      invalid,
+      'tang',
+      { cityId: 'taiyuan', action: 'reclaim', officerId: 'li_yuan' },
+      data.balance
+    );
+    const withoutPlan = planDevelop(
+      withoutGovernor,
+      'tang',
+      { cityId: 'taiyuan', action: 'reclaim', officerId: 'li_yuan' },
+      data.balance
+    );
+
+    expect(invalidPlan.ok && withoutPlan.ok).toBe(true);
+    if (invalidPlan.ok && withoutPlan.ok) {
+      expect(invalidPlan.preview.efficiency).toBeCloseTo(withoutPlan.preview.efficiency, 10);
+    }
+  });
+});
+
 describe('城池指令：其余指令', () => {
   it('征兵：驻军增加、民心下降、扣粮', () => {
     const result = developAt(base, 'recruit');

@@ -137,6 +137,7 @@ function releaseOrExecute(state, officerId, action, ctx): CommandResult;
 
 - 忠诚拆解返回分项，UI 的“为何”按钮直接渲染。
 - 招降成功率只给区间，不给精确值。
+- P2-02 已实现 `appoint` / `dismiss`；槽位查询在 `offices.ts`（`listVacantPosts`、`heldPostOf`），太守加成在 `city.validGovernorOf` / `governorEfficiencyBonus`，俸禄由 `personnelSettle` 月度扣除。
 
 ### 2.9 `policy`
 

@@ -165,6 +165,32 @@ describe('save 序列化与反序列化（纯函数）', () => {
     expect(fnv1a('')).toBe('811c9dc5');
   });
 
+  it('官职与太守随存档往返', () => {
+    const appointed: GameState = {
+      ...state,
+      cities: {
+        ...state.cities,
+        taiyuan: { ...state.cities['taiyuan']!, governorId: null }
+      },
+      personnel: {
+        ...state.personnel,
+        officers: {
+          ...state.personnel.officers,
+          li_shimin: { idleMonths: 0, rewardCount: 0, officeId: 'chancellor' }
+        }
+      }
+    };
+    const meta = buildSaveMeta(appointed, SUI_617_SCENARIO.id, 60, '');
+    const file = serializeSave(appointed, meta, '2026-10-22T08:00:00.000Z');
+    const result = deserializeSave(JSON.parse(JSON.stringify(file)));
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.personnel.officers['li_shimin']?.officeId).toBe('chancellor');
+      expect(result.state.cities['taiyuan']?.governorId).toBeNull();
+    }
+  });
+
   it('旧档缺少 personnel 时补空切片并可读', () => {
     const file = JSON.parse(serializeDefault()) as {
       meta: SaveMeta;

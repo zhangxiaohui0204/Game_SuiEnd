@@ -101,11 +101,37 @@ export function cityScale(city: City, balance: Balance): number {
   return Math.min(config.scaleMax, config.scaleBase + perMillion * config.scalePerMillionPop);
 }
 
-/** 执行效率 = 基础效率 + 执行人政治 / 除数；无官员按最低效率（GAME_DESIGN §4.2）。 */
-export function developEfficiency(officer: Officer | null, balance: Balance): number {
+/** 有效太守：存活、属本势力、且在本城；口径与结束回合检查清单一致。 */
+export function validGovernorOf(state: GameState, city: City): Officer | null {
+  if (city.governorId === null) {
+    return null;
+  }
+  const governor = state.officers[city.governorId];
+  if (
+    governor === undefined ||
+    !governor.alive ||
+    governor.factionId !== city.factionId ||
+    governor.cityId !== city.id
+  ) {
+    return null;
+  }
+  return governor;
+}
+
+/** 太守常驻加成：任命即改变该城内政效率，不要求执行人是太守本人（P2-02）。 */
+export function governorEfficiencyBonus(state: GameState, city: City, balance: Balance): number {
+  return validGovernorOf(state, city) === null ? 0 : balance.office.governor.efficiencyBonus;
+}
+
+/** 执行效率 = 基础效率 + 执行人政治 / 除数 + 太守加成；无官员按最低效率（GAME_DESIGN §4.2）。 */
+export function developEfficiency(
+  officer: Officer | null,
+  balance: Balance,
+  extraEfficiency = 0
+): number {
   const config = balance.cityAction;
   const politics = officer?.stats.politics ?? 0;
-  return config.efficiencyBase + politics / config.politicsDivisor;
+  return config.efficiencyBase + politics / config.politicsDivisor + extraEfficiency;
 }
 
 /** 兵役上限 = 人口(万) × 系数 × (0.5 + 民心 / 除数)（GAME_DESIGN §5.1）。 */
@@ -273,7 +299,11 @@ export function planDevelop(
   const actionConfig = balance.cityAction;
   const jitter =
     actionConfig.jitterMin + (actionConfig.jitterMax - actionConfig.jitterMin) * jitterRoll;
-  const efficiency = developEfficiency(officerResult.officer, balance);
+  const efficiency = developEfficiency(
+    officerResult.officer,
+    balance,
+    governorEfficiencyBonus(state, city, balance)
+  );
   const scale = cityScale(city, balance);
   const rawDelta = Math.floor(base * efficiency * scale * jitter);
 

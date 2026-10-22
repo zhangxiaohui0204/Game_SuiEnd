@@ -1,7 +1,148 @@
-/** 主菜单（P1）：显示宿主与数据状态，固定种子开新局或继续当前对局。 */
+/** 主菜单（P1-10c）：宿主与数据状态 + 3 个存档槽位（有档续玩 / 空槽开新局 / 删除）。 */
+import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_SEED, useGameStore } from '../store/gameStore';
+import { SAVE_SLOTS, type SaveSlot, type SlotEntry } from '../save/saveApi';
 import { useHostHealth } from '../hooks/useHostHealth';
 import { navigate } from '../router';
+
+const SLOT_LABELS: Record<SaveSlot, string> = {
+  slot1: '槽位 1',
+  slot2: '槽位 2',
+  slot3: '槽位 3'
+};
+
+function formatPlaytime(seconds: number): string {
+  const minutes = Math.floor(Math.max(0, seconds) / 60);
+  if (minutes < 60) {
+    return `${minutes} 分钟`;
+  }
+  const hours = Math.floor(minutes / 60);
+  return `${hours} 小时 ${minutes % 60} 分`;
+}
+
+function SlotCard({
+  entry,
+  index,
+  factionColor,
+  busy,
+  disabled,
+  confirming,
+  onEnter,
+  onDelete,
+  onCancelDelete
+}: {
+  entry: SlotEntry;
+  index: number;
+  factionColor: string;
+  busy: boolean;
+  disabled: boolean;
+  confirming: boolean;
+  onEnter: () => void;
+  onDelete: () => void;
+  onCancelDelete: () => void;
+}) {
+  const label = SLOT_LABELS[entry.slot];
+  const occupied = entry.exists;
+  const summary = entry.exists && 'summary' in entry ? entry.summary : null;
+  const summaryMissing = entry.exists && 'summaryMissing' in entry;
+
+  return (
+    <article className={occupied ? 'slot-card occupied' : 'slot-card'}>
+      <p className="slot-index">
+        {String(index + 1).padStart(2, '0')} · {label}
+      </p>
+
+      {summary !== null && (
+        <>
+          <h3>{summary.meta.factionName}</h3>
+          <p className="slot-date">
+            {summary.meta.date.year} 年 {summary.meta.date.month} 月 · 第 {summary.meta.turnCount}{' '}
+            回合
+          </p>
+          <p className="muted">已游玩 {formatPlaytime(summary.meta.playtimeSec)}</p>
+          <div className="slot-thumb" style={{ borderColor: factionColor }}>
+            {summary.meta.thumbnail !== '' ? (
+              <img
+                src={summary.meta.thumbnail}
+                alt={`${summary.meta.factionName} 存档截图`}
+                width="240"
+                height="135"
+              />
+            ) : (
+              <span style={{ color: factionColor }}>{summary.meta.factionName}</span>
+            )}
+          </div>
+        </>
+      )}
+
+      {summaryMissing && (
+        <>
+          <h3>摘要缺失</h3>
+          <p className="slot-warning">存档本体存在，但摘要文件损坏；可删除后重新开新局。</p>
+        </>
+      )}
+
+      {!occupied && (
+        <>
+          <h3>空槽位</h3>
+          <p className="muted">选择此槽位从 617 年正月开新局。</p>
+        </>
+      )}
+
+      <div className="slot-actions">
+        {summary !== null && (
+          <button
+            type="button"
+            className="primary"
+            aria-label={`继续槽位 ${index + 1}`}
+            disabled={busy || disabled}
+            onClick={onEnter}
+          >
+            {busy ? '读取中…' : '继续'}
+          </button>
+        )}
+        {!occupied && (
+          <button
+            type="button"
+            className="primary"
+            aria-label={`在槽位 ${index + 1} 开新局`}
+            disabled={busy || disabled}
+            onClick={onEnter}
+          >
+            {busy ? '创建中…' : '开新局'}
+          </button>
+        )}
+        {occupied &&
+          (confirming ? (
+            <>
+              <button
+                type="button"
+                className="ghost"
+                aria-label={`确认删除槽位 ${index + 1}`}
+                disabled={busy || disabled}
+                onClick={onDelete}
+              >
+                {busy ? '删除中…' : '确认删除'}
+              </button>
+              <button type="button" className="ghost" onClick={onCancelDelete}>
+                取消
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="ghost"
+              aria-label={`删除槽位 ${index + 1}`}
+              disabled={busy || disabled}
+              onClick={onDelete}
+            >
+              删除
+            </button>
+          ))}
+      </div>
+    </article>
+  );
+}
 
 export default function MainMenu() {
   const { probe, check } = useHostHealth();
@@ -10,17 +151,73 @@ export default function MainMenu() {
   const data = useGameStore((state) => state.data);
   const map = useGameStore((state) => state.map);
   const game = useGameStore((state) => state.game);
+  const saveSlots = useGameStore((state) => state.saveSlots);
+  const savesStatus = useGameStore((state) => state.savesStatus);
+  const saveError = useGameStore((state) => state.saveError);
   const bootstrap = useGameStore((state) => state.bootstrap);
-  const startNewGame = useGameStore((state) => state.startNewGame);
+  const refreshSaves = useGameStore((state) => state.refreshSaves);
+  const enterSlot = useGameStore((state) => state.enterSlot);
+  const deleteSaveSlot = useGameStore((state) => state.deleteSaveSlot);
+
+  const [busySlot, setBusySlot] = useState<SaveSlot | null>(null);
+  const [confirmSlot, setConfirmSlot] = useState<SaveSlot | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  // ref 防止双击在第一帧禁用生效前重复进入槽位 / 重复删除。
+  const actionBusyRef = useRef(false);
 
   const ready = status === 'ready' && data !== null;
   const mapNodeCount = map ? Object.keys(map.cities).length : 0;
 
-  const handleStart = (): void => {
-    if (startNewGame({ seed: DEFAULT_SEED })) {
+  useEffect(() => {
+    void refreshSaves();
+  }, [refreshSaves]);
+
+  const handleEnter = async (slot: SaveSlot): Promise<void> => {
+    if (actionBusyRef.current) {
+      return;
+    }
+    actionBusyRef.current = true;
+    setActionError(null);
+    setConfirmSlot(null);
+    setBusySlot(slot);
+    try {
+      const result = await enterSlot(slot, { seed: DEFAULT_SEED });
+      if (!result.ok) {
+        setActionError(result.message);
+        return;
+      }
       navigate({ name: 'game' });
+    } finally {
+      actionBusyRef.current = false;
+      setBusySlot(null);
     }
   };
+
+  const handleDelete = async (slot: SaveSlot): Promise<void> => {
+    if (confirmSlot !== slot) {
+      setConfirmSlot(slot);
+      setActionError(null);
+      return;
+    }
+    if (actionBusyRef.current) {
+      return;
+    }
+    actionBusyRef.current = true;
+    setBusySlot(slot);
+    try {
+      const result = await deleteSaveSlot(slot);
+      setConfirmSlot(null);
+      if (!result.ok) {
+        setActionError(result.message);
+      }
+    } finally {
+      actionBusyRef.current = false;
+      setBusySlot(null);
+    }
+  };
+
+  const factionColorOf = (factionId: string): string =>
+    data?.factions.find((faction) => faction.id === factionId)?.color ?? '#c8a86a';
 
   return (
     <>
@@ -43,22 +240,13 @@ export default function MainMenu() {
             <p className="eyebrow">P1 垂直切片</p>
             <h2>五城起家，先跑通内政与回合。</h2>
             <p className="lede">
-              以太原为起点，管理五座城池的粮草、金钱与民心。当前版本已接入城池内政指令与回合结算，
-              主地图与城池面板将在后续步骤接入。
+              以太原为起点，管理五座城池的粮草、金钱与民心。选择一个存档槽位开始新局，
+              或读取已有存档继续；结束回合后会自动写回活跃槽位。
             </p>
             <div className="actions">
-              <button
-                type="button"
-                className="primary"
-                onClick={handleStart}
-                disabled={!ready}
-                title={ready ? undefined : '数据尚未加载完成'}
-              >
-                开始新游戏
-              </button>
               {game && (
                 <button type="button" className="ghost" onClick={() => navigate({ name: 'game' })}>
-                  继续游戏
+                  继续当前对局
                 </button>
               )}
               <button type="button" className="ghost" onClick={check}>
@@ -108,6 +296,55 @@ export default function MainMenu() {
               {probe.state === 'error' && `（${probe.message}）`}
             </p>
           </aside>
+        </section>
+
+        <section className="save-slots" aria-label="存档槽位">
+          <div className="save-slots-head">
+            <div>
+              <p className="eyebrow">存档</p>
+              <h2>选择槽位</h2>
+            </div>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => void refreshSaves()}
+              disabled={savesStatus === 'loading'}
+            >
+              {savesStatus === 'loading' ? '刷新中…' : '刷新存档'}
+            </button>
+          </div>
+
+          {savesStatus === 'loading' && saveSlots === null && (
+            <p className="muted">正在读取存档槽位…</p>
+          )}
+          {savesStatus === 'error' && <p className="error">{saveError ?? '读取存档列表失败'}</p>}
+          {actionError !== null && <p className="error">{actionError}</p>}
+
+          {saveSlots !== null && (
+            <div className="slot-grid">
+              {saveSlots.map((entry, index) => (
+                <SlotCard
+                  key={entry.slot}
+                  entry={entry}
+                  index={index}
+                  factionColor={
+                    entry.exists && 'summary' in entry
+                      ? factionColorOf(entry.summary.meta.factionId)
+                      : '#c8a86a'
+                  }
+                  busy={busySlot === entry.slot}
+                  disabled={!ready}
+                  confirming={confirmSlot === entry.slot}
+                  onEnter={() => void handleEnter(entry.slot)}
+                  onDelete={() => void handleDelete(entry.slot)}
+                  onCancelDelete={() => setConfirmSlot(null)}
+                />
+              ))}
+            </div>
+          )}
+          <p className="muted">
+            固定 3 个槽位（{SAVE_SLOTS.join(' / ')}）。删除需要二次确认，仅主菜单可用。
+          </p>
         </section>
 
         <section className="cards" aria-label="当前范围">

@@ -13,8 +13,40 @@ import type {
   CommandResult,
   DomainEvent,
   ErrorCode,
-  GameState
+  GameState,
+  HistoryInertiaLevel
 } from '../types';
+
+/** 历史惯性设置（P1-10c）：数值写入 state.flags，随存档持久化。 */
+export const HISTORY_INERTIA_FLAG = 'settings.historyInertia';
+export const DEFAULT_HISTORY_INERTIA: HistoryInertiaLevel = 'medium';
+export const HISTORY_INERTIA_VALUES: Record<HistoryInertiaLevel, number> = {
+  off: 0,
+  weak: 1,
+  medium: 2,
+  strong: 3
+};
+export const HISTORY_INERTIA_ORDER: readonly HistoryInertiaLevel[] = [
+  'off',
+  'weak',
+  'medium',
+  'strong'
+];
+
+/** 读取档位；缺失或非法值回退到默认“中”，保证旧档可直接续玩。 */
+export function historyInertiaOf(state: GameState): HistoryInertiaLevel {
+  const raw = state.flags[HISTORY_INERTIA_FLAG];
+  if (raw === HISTORY_INERTIA_VALUES.off) {
+    return 'off';
+  }
+  if (raw === HISTORY_INERTIA_VALUES.weak) {
+    return 'weak';
+  }
+  if (raw === HISTORY_INERTIA_VALUES.strong) {
+    return 'strong';
+  }
+  return DEFAULT_HISTORY_INERTIA;
+}
 
 export type { Command, CommandContext, CommandResult, ErrorCode } from '../types';
 
@@ -52,9 +84,7 @@ register('city.develop', (state, command, ctx) =>
 
 register('army.create', (state, command, ctx) => createArmy(state, ctx.actorFactionId, command));
 
-register('army.march', (state, command, ctx) =>
-  march(state, ctx.actorFactionId, command)
-);
+register('army.march', (state, command, ctx) => march(state, ctx.actorFactionId, command));
 
 register('army.disband', (state, command, ctx) =>
   disband(state, ctx.actorFactionId, command.armyId)
@@ -85,6 +115,25 @@ register('turn.end', (state, _command, ctx) => {
   return { ok: true, state: turn.state, events };
 });
 
+// ---------- settings.historyInertia（P1-10c） ----------
+
+register('settings.historyInertia', (state, command, ctx) => {
+  if (ctx.actorFactionId !== state.playerFactionId) {
+    return fail('E_NOT_OWNER', '只有玩家势力可以修改历史惯性');
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      flags: {
+        ...state.flags,
+        [HISTORY_INERTIA_FLAG]: HISTORY_INERTIA_VALUES[command.level]
+      }
+    },
+    events: []
+  };
+});
+
 // ---------- 分发 ----------
 
 /** 只校验不执行：成功返回 ok，失败返回第一个阻塞原因（可直接用于按钮禁用提示）。 */
@@ -98,21 +147,21 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
       return ctx.actorFactionId === state.playerFactionId
         ? { ok: true }
         : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以结束回合' };
+    case 'settings.historyInertia':
+      return ctx.actorFactionId === state.playerFactionId
+        ? { ok: true }
+        : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以修改历史惯性' };
     case 'army.create': {
       const plan = planCreateArmy(state, ctx.actorFactionId, command);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
     }
     case 'army.march': {
       const plan = planMarch(state, ctx.actorFactionId, command);
-      return plan.ok
-        ? { ok: true }
-        : { ok: false, code: plan.code, message: plan.message };
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
     }
     case 'army.disband': {
       const plan = planDisband(state, ctx.actorFactionId, command.armyId);
-      return plan.ok
-        ? { ok: true }
-        : { ok: false, code: plan.code, message: plan.message };
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
     }
     default: {
       const unknown = command as { type: string };

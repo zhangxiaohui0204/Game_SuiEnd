@@ -191,9 +191,13 @@ export type DomainEvent =
   | { type: 'city.captured'; cityId: string; fromFactionId: string; toFactionId: string }
   | { type: 'faction.eliminated'; factionId: string };
 
+/** 历史惯性档位（P1-10c）：关闭 / 弱 / 中 / 强，默认中，写入 flags。 */
+export type HistoryInertiaLevel = 'off' | 'weak' | 'medium' | 'strong';
+
 export type Command =
   | { type: 'city.develop'; cityId: string; action: DevelopAction; officerId?: string }
   | { type: 'turn.end' }
+  | { type: 'settings.historyInertia'; level: HistoryInertiaLevel }
   | {
       type: 'army.create';
       cityId: string;

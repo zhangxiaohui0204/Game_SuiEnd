@@ -27,6 +27,28 @@ function ctx(actorFactionId = 'tang'): CommandContext {
   return { actorFactionId, balance: data.balance };
 }
 
+describe('历史惯性命令', () => {
+  it('写入 flags 且不改动其他字段', () => {
+    const result = execute(state, { type: 'settings.historyInertia', level: 'strong' }, ctx());
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.flags['settings.historyInertia']).toBe(3);
+      expect(result.state.date).toEqual(state.date);
+      expect(result.events).toEqual([]);
+    }
+  });
+
+  it('非玩家势力修改返回 E_NOT_OWNER，状态不变', () => {
+    const before = JSON.stringify(state);
+    const result = execute(state, { type: 'settings.historyInertia', level: 'off' }, ctx('xia'));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe('E_NOT_OWNER');
+    }
+    expect(JSON.stringify(state)).toBe(before);
+  });
+});
+
 describe('命令总线', () => {
   it('未注册命令：返回 E_UNKNOWN_COMMAND 且状态不变', () => {
     const before = JSON.stringify(state);

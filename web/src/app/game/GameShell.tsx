@@ -3,11 +3,12 @@
  * P1-07 补齐：资源栏（含声望/民心）、结算警告、检查清单、toast 与可展开日志条。
  */
 import { useEffect, useMemo, useState } from 'react';
+import { HISTORY_INERTIA_ORDER, historyInertiaOf } from '../../core/commands';
 import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
 import { advanceDate } from '../../core/turn';
 import { buildTurnChecklist } from '../../core/turnChecklist';
-import type { BattleReport, GameState } from '../../core/types';
+import type { BattleReport, GameState, HistoryInertiaLevel } from '../../core/types';
 import { formatNumber, formatWan } from '../format';
 import GameMap from '../map/GameMap';
 import CityDrawer from '../city/CityDrawer';
@@ -17,6 +18,26 @@ import { useGameStore } from '../store/gameStore';
 import TurnChecklistDialog from './TurnChecklistDialog';
 
 const NAV_ITEMS = ['地图', '内政', '人事', '军务', '外交', '朝政', '图鉴'] as const;
+
+const INERTIA_LABELS: Record<HistoryInertiaLevel, string> = {
+  off: '关闭',
+  weak: '弱',
+  medium: '中',
+  strong: '强'
+};
+
+const INERTIA_HINTS: Record<HistoryInertiaLevel, string> = {
+  off: 'AI 不偏好史实目标',
+  weak: '史实目标权重较低',
+  medium: '史实目标权重适中（默认）',
+  strong: '史实目标权重较高'
+};
+
+const SLOT_LABELS: Record<string, string> = {
+  slot1: '槽位 1',
+  slot2: '槽位 2',
+  slot3: '槽位 3'
+};
 
 const SEASON_LABELS: Record<Season, string> = {
   spring: '春',
@@ -72,11 +93,14 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const selectCity = useGameStore((state) => state.selectCity);
   const closeCityPanel = useGameStore((state) => state.closeCityPanel);
   const leaveGame = useGameStore((state) => state.leaveGame);
+  const activeSlot = useGameStore((state) => state.activeSlot);
+  const saveActiveSlot = useGameStore((state) => state.saveActiveSlot);
 
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
+  const [saving, setSaving] = useState(false);
 
   const checklist = useMemo(
     () => (game && data ? buildTurnChecklist(game, data.balance) : null),
@@ -108,7 +132,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       <section className="panel">
         <p className="panel-label">尚未开始</p>
         <h2>还没有进行中的对局</h2>
-        <p className="muted">请先回到主菜单开始新游戏；P1-10c 接入选槽后可直接读档。</p>
+        <p className="muted">请先回到主菜单，选择一个存档槽位开始新局或继续已有存档。</p>
         <button type="button" className="primary" onClick={() => navigate({ name: 'menu' })}>
           返回主菜单
         </button>
@@ -144,6 +168,25 @@ export default function GameShell({ initialCityId }: GameShellProps) {
 
   const lastLog = game.log.length > 0 ? game.log[game.log.length - 1] : undefined;
   const nextDate = advanceDate(game.date.year, game.date.month);
+  const historyInertia = historyInertiaOf(game);
+
+  const handleSave = async (): Promise<void> => {
+    setSaving(true);
+    const result = await saveActiveSlot();
+    setSaving(false);
+    setToast(
+      result.ok
+        ? { tone: 'success', text: `已保存到 ${activeSlot ? SLOT_LABELS[activeSlot] : '活跃槽位'}` }
+        : { tone: 'error', text: `保存失败：${result.message}` }
+    );
+  };
+
+  const handleInertia = (level: HistoryInertiaLevel): void => {
+    const result = dispatch({ type: 'settings.historyInertia', level });
+    if (!result.ok) {
+      setToast({ tone: 'error', text: `${result.code} · ${result.message}` });
+    }
+  };
 
   const handleLeave = (): void => {
     leaveGame();
@@ -181,6 +224,15 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         `金 ${signedNumber(after.gold - before.gold)} · 粮 ${signedNumber(after.food - before.food)}` +
         reportSuffix
     });
+
+    // 自动存档只发生在 turn.end 成功后；失败不打断结算，只提示。
+    if (activeSlot !== null) {
+      void saveActiveSlot().then((saved) => {
+        if (!saved.ok) {
+          setToast({ tone: 'error', text: `结算完成，但自动存档失败：${saved.message}` });
+        }
+      });
+    }
   };
 
   return (
@@ -226,6 +278,23 @@ export default function GameShell({ initialCityId }: GameShellProps) {
             <dd>{morale}</dd>
           </div>
         </dl>
+        <div className="hud-block hud-settings">
+          <span className="hud-label">历史惯性</span>
+          <div className="chips" role="group" aria-label="历史惯性档位">
+            {HISTORY_INERTIA_ORDER.map((level) => (
+              <button
+                key={level}
+                type="button"
+                className={historyInertia === level ? 'chip-button active' : 'chip-button'}
+                aria-pressed={historyInertia === level}
+                title={INERTIA_HINTS[level]}
+                onClick={() => handleInertia(level)}
+              >
+                {INERTIA_LABELS[level]}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="hud-actions">
           {warningLabel !== '' && (
             <button
@@ -238,6 +307,15 @@ export default function GameShell({ initialCityId }: GameShellProps) {
               ⚠ {warningLabel}
             </button>
           )}
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => void handleSave()}
+            disabled={saving || activeSlot === null}
+            title={activeSlot === null ? '未选择存档槽位' : '写入活跃槽位'}
+          >
+            {saving ? '保存中…' : '保存'}
+          </button>
           <button type="button" className="ghost" onClick={handleLeave}>
             返回主菜单
           </button>

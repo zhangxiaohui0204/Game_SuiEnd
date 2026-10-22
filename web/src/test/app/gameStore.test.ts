@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HISTORY_INERTIA_FLAG, historyInertiaOf } from '../../core/commands';
+import { buildSaveMeta, serializeSave } from '../../core/save';
 import { createUiState, useGameStore } from '../../app/store/gameStore';
 import { validateGameData } from '../../data/loader';
 import { validateMapData } from '../../data/mapLoader';
@@ -24,8 +26,78 @@ function resetStore(): void {
     data: null,
     map: null,
     game: null,
-    ui: createUiState()
+    ui: createUiState(),
+    saveSlots: null,
+    savesStatus: 'idle',
+    saveError: null,
+    activeSlot: null,
+    scenarioId: SUI_617_SCENARIO.id,
+    playtimeBase: 0,
+    sessionStartedAt: null,
+    saveCreatedAt: null
   });
+}
+
+interface SaveFetchOptions {
+  slots?: unknown[];
+  full?: unknown;
+  listStatus?: number;
+  putStatus?: number;
+  deleteStatus?: number;
+}
+
+/** 只实现存档端点；调用记录留在返回值里，便于断言方法与请求体。 */
+function stubSaveFetch(options: SaveFetchOptions = {}) {
+  let slots = options.slots ?? [];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? 'GET';
+    if (url === '/api/saves' && method === 'GET') {
+      if (options.listStatus !== undefined) {
+        return new Response('{}', { status: options.listStatus });
+      }
+      return new Response(JSON.stringify({ slots }), { status: 200 });
+    }
+    if (url.startsWith('/api/saves/') && method === 'GET') {
+      if (options.full === undefined) {
+        return new Response('{}', { status: 404 });
+      }
+      return new Response(JSON.stringify(options.full), { status: 200 });
+    }
+    if (method === 'PUT') {
+      return new Response(null, { status: options.putStatus ?? 204 });
+    }
+    if (method === 'DELETE') {
+      const slot = url.slice('/api/saves/'.length);
+      slots = (slots as Array<{ slot: string }>).map((item) =>
+        item.slot === slot ? { slot, exists: false } : item
+      );
+      return new Response(null, { status: options.deleteStatus ?? 204 });
+    }
+    return new Response('{}', { status: 404 });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+function emptySlots(): unknown[] {
+  return [
+    { slot: 'slot1', exists: false },
+    { slot: 'slot2', exists: false },
+    { slot: 'slot3', exists: false }
+  ];
+}
+
+function saveFile(playtimeSec = 300) {
+  const state = useGameStore.getState().game;
+  if (state === null) {
+    throw new Error('测试前必须先开局');
+  }
+  return serializeSave(
+    state,
+    buildSaveMeta(state, SUI_617_SCENARIO.id, playtimeSec, ''),
+    '2026-10-22T08:00:00.000Z'
+  );
 }
 
 function readyStore(): void {
@@ -192,9 +264,223 @@ describe('UI 状态', () => {
     expect(useGameStore.getState().ui).toEqual(createUiState());
   });
 
-  it('leaveGame 清空对局但保留已加载数据', () => {
+  it('leaveGame 清空对局与活跃槽但保留已加载数据', () => {
+    useGameStore.setState({ activeSlot: 'slot1' });
     useGameStore.getState().leaveGame();
     expect(useGameStore.getState().game).toBeNull();
+    expect(useGameStore.getState().activeSlot).toBeNull();
     expect(useGameStore.getState().data).not.toBeNull();
+  });
+});
+
+describe('历史惯性设置', () => {
+  it('新局默认写入“中”，可改为“强”并随状态保存', () => {
+    readyStore();
+    useGameStore.getState().startNewGame({ seed: 42 });
+
+    expect(useGameStore.getState().game?.flags[HISTORY_INERTIA_FLAG]).toBe(2);
+
+    const result = useGameStore.getState().dispatch({
+      type: 'settings.historyInertia',
+      level: 'strong'
+    });
+    expect(result.ok).toBe(true);
+    const game = useGameStore.getState().game;
+    expect(game?.flags[HISTORY_INERTIA_FLAG]).toBe(3);
+    expect(game ? historyInertiaOf(game) : null).toBe('strong');
+    expect(useGameStore.getState().can({ type: 'settings.historyInertia', level: 'off' })).toEqual({
+      ok: true
+    });
+  });
+});
+
+describe('选槽与存读档', () => {
+  it('空槽开新局并立即写入活跃槽', async () => {
+    readyStore();
+    const fetchMock = stubSaveFetch({ slots: emptySlots() });
+    await useGameStore.getState().refreshSaves();
+
+    const result = await useGameStore.getState().enterSlot('slot1', { seed: 42 });
+    expect(result.ok).toBe(true);
+
+    const state = useGameStore.getState();
+    expect(state.game).not.toBeNull();
+    expect(state.activeSlot).toBe('slot1');
+    expect(state.game?.date).toEqual({ year: 617, month: 1 });
+    expect(state.game?.flags[HISTORY_INERTIA_FLAG]).toBe(2);
+
+    const puts = fetchMock.mock.calls.filter(
+      ([, init]) => (init as RequestInit | undefined)?.method === 'PUT'
+    );
+    expect(puts).toHaveLength(1);
+    const body = JSON.parse(String((puts[0][1] as RequestInit).body)) as {
+      meta: { factionId: string; playtimeSec: number };
+      checksum: string;
+      state: { date: { year: number; month: number } };
+    };
+    expect(body.meta.factionId).toBe('tang');
+    expect(body.meta.playtimeSec).toBeLessThan(5);
+    expect(body.checksum).toMatch(/^[0-9a-f]{8}$/);
+    expect(body.state.date).toEqual({ year: 617, month: 1 });
+  });
+
+  it('有档槽读档后恢复状态、重置 UI 并沿用游玩时长', async () => {
+    readyStore();
+    useGameStore.getState().startNewGame({ seed: 42 });
+    useGameStore.getState().dispatch({ type: 'turn.end' });
+    const file = saveFile(300);
+
+    stubSaveFetch({
+      slots: [
+        {
+          slot: 'slot1',
+          exists: true,
+          summary: {
+            format: file.format,
+            version: file.version,
+            updatedAt: file.updatedAt,
+            meta: file.meta
+          }
+        },
+        { slot: 'slot2', exists: false },
+        { slot: 'slot3', exists: false }
+      ],
+      full: file
+    });
+    await useGameStore.getState().refreshSaves();
+    useGameStore.setState({ ui: { activePanel: 'city', selectedCityId: 'taiyuan' } });
+
+    const result = await useGameStore.getState().enterSlot('slot1');
+    expect(result.ok).toBe(true);
+
+    const state = useGameStore.getState();
+    expect(state.game?.date).toEqual({ year: 617, month: 2 });
+    expect(state.ui).toEqual(createUiState());
+    expect(state.activeSlot).toBe('slot1');
+    expect(state.playtimeBase).toBe(300);
+    expect(Object.isFrozen(state.game)).toBe(true);
+  });
+
+  it('损坏存档 fail-closed，不留下半初始化对局', async () => {
+    readyStore();
+    useGameStore.getState().startNewGame({ seed: 42 });
+    const file = saveFile();
+    stubSaveFetch({
+      slots: [
+        {
+          slot: 'slot1',
+          exists: true,
+          summary: {
+            format: file.format,
+            version: file.version,
+            updatedAt: file.updatedAt,
+            meta: file.meta
+          }
+        }
+      ],
+      full: { ...file, checksum: '00000000' }
+    });
+    await useGameStore.getState().refreshSaves();
+    useGameStore.getState().leaveGame();
+
+    const result = await useGameStore.getState().enterSlot('slot1');
+    expect(result.ok).toBe(false);
+    expect(useGameStore.getState().game).toBeNull();
+  });
+
+  it('摘要缺失时拒绝进入，提示删除后重开', async () => {
+    readyStore();
+    stubSaveFetch({
+      slots: [
+        { slot: 'slot1', exists: true, summaryMissing: true },
+        { slot: 'slot2', exists: false },
+        { slot: 'slot3', exists: false }
+      ]
+    });
+    await useGameStore.getState().refreshSaves();
+
+    const result = await useGameStore.getState().enterSlot('slot1');
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.message).toContain('摘要');
+    }
+    expect(useGameStore.getState().game).toBeNull();
+  });
+
+  it('未选活跃槽时手动存档返回失败；选中后写入并保留 createdAt', async () => {
+    readyStore();
+    useGameStore.getState().startNewGame({ seed: 42 });
+
+    expect(await useGameStore.getState().saveActiveSlot()).toEqual({
+      ok: false,
+      message: '未选择存档槽位'
+    });
+
+    const fetchMock = stubSaveFetch({ slots: emptySlots() });
+    await useGameStore.getState().refreshSaves();
+    await useGameStore.getState().enterSlot('slot1', { seed: 42 });
+    expect(await useGameStore.getState().saveActiveSlot()).toEqual({ ok: true });
+
+    const puts = fetchMock.mock.calls.filter(
+      ([, init]) => (init as RequestInit | undefined)?.method === 'PUT'
+    );
+    expect(puts).toHaveLength(2);
+    const first = JSON.parse(String((puts[0][1] as RequestInit).body)) as { createdAt: string };
+    const second = JSON.parse(String((puts[1][1] as RequestInit).body)) as { createdAt: string };
+    expect(first.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(second.createdAt).toBe(first.createdAt);
+  });
+
+  it('写入失败时保留对局并回到 saveError', async () => {
+    readyStore();
+    useGameStore.getState().startNewGame({ seed: 42 });
+    useGameStore.setState({ activeSlot: 'slot1' });
+    stubSaveFetch({ putStatus: 500 });
+
+    const result = await useGameStore.getState().saveActiveSlot();
+    expect(result.ok).toBe(false);
+    expect(useGameStore.getState().game).not.toBeNull();
+    expect(useGameStore.getState().saveError).toContain('HTTP 500');
+  });
+
+  it('删除槽位仅主菜单可用，二次确认后刷新列表', async () => {
+    readyStore();
+    useGameStore.getState().startNewGame({ seed: 42 });
+    expect(await useGameStore.getState().deleteSaveSlot('slot1')).toEqual({
+      ok: false,
+      message: '对局进行中不能删除存档，请先返回主菜单'
+    });
+
+    useGameStore.getState().leaveGame();
+    const fetchMock = stubSaveFetch({
+      slots: [
+        { slot: 'slot1', exists: true, summaryMissing: true },
+        { slot: 'slot2', exists: false },
+        { slot: 'slot3', exists: false }
+      ]
+    });
+    await useGameStore.getState().refreshSaves();
+
+    expect(await useGameStore.getState().deleteSaveSlot('slot1')).toEqual({ ok: true });
+    const methods = fetchMock.mock.calls.map(([input, init]) => ({
+      url: String(input),
+      method: (init as RequestInit | undefined)?.method ?? 'GET'
+    }));
+    expect(methods).toContainEqual({ url: '/api/saves/slot1', method: 'DELETE' });
+    expect(
+      methods.filter((item) => item.url === '/api/saves' && item.method === 'GET').length
+    ).toBe(2);
+    expect(useGameStore.getState().saveSlots?.[0].exists).toBe(false);
+  });
+
+  it('列表读取失败只影响存档区', async () => {
+    readyStore();
+    stubSaveFetch({ listStatus: 500 });
+    await useGameStore.getState().refreshSaves();
+
+    const state = useGameStore.getState();
+    expect(state.savesStatus).toBe('error');
+    expect(state.saveError).toContain('HTTP 500');
+    expect(state.data).not.toBeNull();
   });
 });

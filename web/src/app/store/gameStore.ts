@@ -4,13 +4,27 @@
  * 这里不实现任何游戏规则；所有修改都必须经过 commands.execute。
  */
 import { create } from 'zustand';
-import { can as canCommand, execute, type Availability } from '../../core/commands';
+import {
+  can as canCommand,
+  DEFAULT_HISTORY_INERTIA,
+  execute,
+  type Availability
+} from '../../core/commands';
+import { buildSaveMeta, deserializeSave, serializeSave, type SaveMeta } from '../../core/save';
 import { initGame } from '../../core/state';
 import type { Command, CommandResult, GameState, Scenario } from '../../core/types';
 import type { GameData, MapData } from '../../data/schemas';
 import { loadGameData } from '../../data/loader';
 import { loadMapData } from '../../data/mapLoader';
 import { SUI_617_SCENARIO } from '../../data/scenario';
+import {
+  deleteSlot,
+  listSlots,
+  readSlot,
+  writeSlot,
+  type SaveSlot,
+  type SlotEntry
+} from '../save/saveApi';
 
 export const DEFAULT_SEED = 42;
 
@@ -27,9 +41,21 @@ export interface StartOptions {
   scenario?: Scenario;
 }
 
+/** 选槽/存读档结果。 */
+export type SlotActionResult = { ok: true } | { ok: false; message: string };
+
 export function createUiState(): UiState {
   return { activePanel: 'map', selectedCityId: null };
 }
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+/** 存档写入串行化：自动存档与手动存档并发时，避免旧状态后落盘覆盖新状态。 */
+let saveChain: Promise<unknown> = Promise.resolve();
+/** 列表请求序号：只接受最后一次发出的响应，避免旧列表覆盖删除后的新列表。 */
+let saveListSeq = 0;
 
 export interface GameStore {
   status: LoadStatus;
@@ -38,6 +64,17 @@ export interface GameStore {
   map: MapData | null;
   game: GameState | null;
   ui: UiState;
+  /** 存档槽位列表与加载状态（主菜单使用）。 */
+  saveSlots: SlotEntry[] | null;
+  savesStatus: LoadStatus;
+  saveError: string | null;
+  /** 活跃槽只存在内存中，不写 GameState。 */
+  activeSlot: SaveSlot | null;
+  scenarioId: string;
+  /** 已游玩时长基线（读档携带）与会话起点。 */
+  playtimeBase: number;
+  sessionStartedAt: number | null;
+  saveCreatedAt: string | null;
   /** 加载数据与地图；StrictMode 下重复调用只执行一次。 */
   bootstrap: () => Promise<void>;
   /** 用当前数据开新局；数据未就绪时返回 false。 */
@@ -50,6 +87,14 @@ export interface GameStore {
   closeCityPanel: () => void;
   /** 返回主菜单：清空进行中的对局，保留已加载的数据。 */
   leaveGame: () => void;
+  /** 拉取 3 槽位摘要；失败只影响主菜单，不清空已加载数据。 */
+  refreshSaves: () => Promise<void>;
+  /** 进入槽位：有档读档，空槽开新局并立即写入。 */
+  enterSlot: (slot: SaveSlot, options?: StartOptions) => Promise<SlotActionResult>;
+  /** 手动/自动存档：始终写活跃槽。 */
+  saveActiveSlot: () => Promise<SlotActionResult>;
+  /** 删除槽位；仅主菜单（未开局）允许。 */
+  deleteSaveSlot: (slot: SaveSlot) => Promise<SlotActionResult>;
 }
 
 export const useGameStore = create<GameStore>((set, get) => ({
@@ -59,6 +104,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
   map: null,
   game: null,
   ui: createUiState(),
+  saveSlots: null,
+  savesStatus: 'idle',
+  saveError: null,
+  activeSlot: null,
+  scenarioId: SUI_617_SCENARIO.id,
+  playtimeBase: 0,
+  sessionStartedAt: null,
+  saveCreatedAt: null,
 
   bootstrap: async () => {
     const { status } = get();
@@ -87,8 +140,24 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
     try {
       const scenario = options.scenario ?? SUI_617_SCENARIO;
-      const game = initGame(data, scenario, options.seed ?? DEFAULT_SEED);
-      set({ game, ui: createUiState() });
+      const initial = initGame(data, scenario, options.seed ?? DEFAULT_SEED);
+      // 默认档位写入 flags，保证新局存档也携带设置；失败时保留初始状态。
+      const configured = execute(
+        initial,
+        { type: 'settings.historyInertia', level: DEFAULT_HISTORY_INERTIA },
+        { actorFactionId: initial.playerFactionId, balance: data.balance }
+      );
+      const game = configured.ok ? configured.state : initial;
+      set({
+        game,
+        ui: createUiState(),
+        activeSlot: null,
+        scenarioId: scenario.id,
+        playtimeBase: 0,
+        sessionStartedAt: Date.now(),
+        saveCreatedAt: null,
+        saveError: null
+      });
       return true;
     } catch (error) {
       // 数据与剧本不匹配时 fail-closed：不留下半初始化状态。
@@ -96,7 +165,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         status: 'error',
         error: error instanceof Error ? error.message : '开局初始化失败',
         game: null,
-        ui: createUiState()
+        ui: createUiState(),
+        activeSlot: null
       });
       return false;
     }
@@ -158,5 +228,144 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   closeCityPanel: () => set({ ui: createUiState() }),
 
-  leaveGame: () => set({ game: null, ui: createUiState() })
+  leaveGame: () =>
+    set({
+      game: null,
+      ui: createUiState(),
+      activeSlot: null,
+      playtimeBase: 0,
+      sessionStartedAt: null,
+      saveCreatedAt: null
+    }),
+
+  refreshSaves: async () => {
+    saveListSeq += 1;
+    const seq = saveListSeq;
+    set({ savesStatus: 'loading', saveError: null });
+    try {
+      const saveSlots = await listSlots();
+      if (seq !== saveListSeq) {
+        return;
+      }
+      set({ saveSlots, savesStatus: 'ready', saveError: null });
+    } catch (error) {
+      if (seq !== saveListSeq) {
+        return;
+      }
+      set({ savesStatus: 'error', saveError: errorMessage(error, '读取存档列表失败') });
+    }
+  },
+
+  enterSlot: async (slot, options = {}) => {
+    const { data, saveSlots } = get();
+    if (!data) {
+      return { ok: false, message: '数据尚未加载完成' };
+    }
+    const entry = saveSlots?.find((item) => item.slot === slot);
+    if (entry === undefined) {
+      return { ok: false, message: '存档列表尚未加载，请刷新后重试' };
+    }
+    if (entry.exists && 'summaryMissing' in entry) {
+      return { ok: false, message: '该槽位的摘要文件损坏，请删除后重开新局' };
+    }
+
+    if (entry.exists) {
+      try {
+        const raw = await readSlot(slot);
+        const result = deserializeSave(raw);
+        if (!result.ok) {
+          return { ok: false, message: `${result.code} · ${result.message}` };
+        }
+        const envelope = raw as { meta?: SaveMeta; createdAt?: string };
+        set({
+          game: result.state,
+          ui: createUiState(),
+          activeSlot: slot,
+          scenarioId: envelope.meta?.scenarioId ?? SUI_617_SCENARIO.id,
+          playtimeBase: envelope.meta?.playtimeSec ?? 0,
+          sessionStartedAt: Date.now(),
+          saveCreatedAt: typeof envelope.createdAt === 'string' ? envelope.createdAt : null,
+          saveError: null
+        });
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, message: errorMessage(error, '读取存档失败') };
+      }
+    }
+
+    // 空槽：先开新局，再立即写入，避免玩家开局后崩溃时丢档。
+    if (!get().startNewGame(options)) {
+      return { ok: false, message: get().error ?? '开局初始化失败' };
+    }
+    set({ activeSlot: slot });
+    const saved = await get().saveActiveSlot();
+    if (!saved.ok) {
+      // 初始档写不进去就不进入对局，避免玩家玩了一局却无法落盘。
+      get().leaveGame();
+      return { ok: false, message: `初始存档写入失败：${saved.message}` };
+    }
+    return { ok: true };
+  },
+
+  saveActiveSlot: () => {
+    const run = async (): Promise<SlotActionResult> => {
+      const { game, activeSlot, scenarioId, playtimeBase, sessionStartedAt, saveCreatedAt } = get();
+      if (!game) {
+        return { ok: false, message: '当前没有进行中的对局' };
+      }
+      if (activeSlot === null) {
+        return { ok: false, message: '未选择存档槽位' };
+      }
+
+      const now = Date.now();
+      const elapsed = sessionStartedAt === null ? 0 : Math.max(0, (now - sessionStartedAt) / 1000);
+      const playtimeSec = Math.max(0, Math.round(playtimeBase + elapsed));
+      const timestamp = new Date(now).toISOString();
+      const file = serializeSave(game, buildSaveMeta(game, scenarioId, playtimeSec, ''), timestamp);
+      if (saveCreatedAt !== null) {
+        file.createdAt = saveCreatedAt;
+      }
+
+      try {
+        await writeSlot(activeSlot, file);
+        set({
+          playtimeBase: playtimeSec,
+          sessionStartedAt: now,
+          saveCreatedAt: file.createdAt,
+          saveError: null
+        });
+        return { ok: true };
+      } catch (error) {
+        const message = errorMessage(error, '写入存档失败');
+        set({ saveError: message });
+        return { ok: false, message };
+      }
+    };
+
+    // 串行执行：即使上一次失败也不阻塞后续写入。
+    const task = saveChain.then(run, run);
+    saveChain = task.then(
+      () => undefined,
+      () => undefined
+    );
+    return task;
+  },
+
+  deleteSaveSlot: async (slot) => {
+    if (get().game !== null) {
+      return { ok: false, message: '对局进行中不能删除存档，请先返回主菜单' };
+    }
+    try {
+      await deleteSlot(slot);
+      if (get().activeSlot === slot) {
+        set({ activeSlot: null });
+      }
+      await get().refreshSaves();
+      return { ok: true };
+    } catch (error) {
+      const message = errorMessage(error, '删除存档失败');
+      set({ saveError: message });
+      return { ok: false, message };
+    }
+  }
 }));

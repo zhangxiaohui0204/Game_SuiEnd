@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import GameShell from '../../app/game/GameShell';
+import { HISTORY_INERTIA_FLAG } from '../../core/commands';
 import { createUiState, useGameStore } from '../../app/store/gameStore';
 import { validateGameData } from '../../data/loader';
 import { validateMapData } from '../../data/mapLoader';
@@ -35,7 +36,19 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
+
+function stubSaveFetch() {
+  const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PUT') {
+      return new Response(null, { status: 204 });
+    }
+    return new Response('{}', { status: 404 });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
 
 describe('GameShell', () => {
   it('点击城池后打开详情并同步到 #/city/:id', async () => {
@@ -67,5 +80,58 @@ describe('GameShell', () => {
     useGameStore.getState().leaveGame();
     render(<GameShell />);
     expect(screen.getByText('还没有进行中的对局')).toBeTruthy();
+  });
+});
+
+describe('存档与历史惯性', () => {
+  it('结束回合成功后自动写入活跃槽', async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubSaveFetch();
+    useGameStore.setState({ activeSlot: 'slot2' });
+    render(<GameShell />);
+
+    await user.click(screen.getByRole('button', { name: '结束回合' }));
+    await user.click(screen.getByRole('button', { name: '确认结束' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/saves/slot2');
+    expect(init.method).toBe('PUT');
+    const body = JSON.parse(String(init.body)) as {
+      state: { date: { year: number; month: number } };
+      meta: { turnCount: number };
+    };
+    expect(body.state.date).toEqual({ year: 617, month: 2 });
+    expect(body.meta.turnCount).toBe(2);
+  });
+
+  it('手动保存写入活跃槽并提示槽位', async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubSaveFetch();
+    useGameStore.setState({ activeSlot: 'slot1' });
+    render(<GameShell />);
+
+    await user.click(screen.getByRole('button', { name: '保存' }));
+
+    await waitFor(() => expect(screen.getByText('已保存到 槽位 1')).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('未选槽位时保存按钮禁用', () => {
+    render(<GameShell />);
+    expect(screen.getByRole('button', { name: '保存' })).toHaveProperty('disabled', true);
+  });
+
+  it('历史惯性默认“中”，点击“强”写入 flags', async () => {
+    const user = userEvent.setup();
+    render(<GameShell />);
+
+    expect(screen.getByRole('button', { name: '中' }).getAttribute('aria-pressed')).toBe('true');
+    expect(useGameStore.getState().game?.flags[HISTORY_INERTIA_FLAG]).toBe(2);
+
+    await user.click(screen.getByRole('button', { name: '强' }));
+
+    expect(useGameStore.getState().game?.flags[HISTORY_INERTIA_FLAG]).toBe(3);
+    expect(screen.getByRole('button', { name: '强' }).getAttribute('aria-pressed')).toBe('true');
   });
 });

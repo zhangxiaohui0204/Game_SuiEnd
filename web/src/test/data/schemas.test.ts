@@ -144,4 +144,14 @@ describe('BalanceSchema', () => {
     }
     expect(BalanceSchema.safeParse(broken).success).toBe(false);
   });
+
+  it('后勤缺失补给保留月数时校验失败', () => {
+    const broken = structuredClone(validBalance) as unknown as {
+      logistics?: { supplyReserveMonths?: number };
+    };
+    if (broken.logistics !== undefined) {
+      delete broken.logistics.supplyReserveMonths;
+    }
+    expect(BalanceSchema.safeParse(broken).success).toBe(false);
+  });
 });

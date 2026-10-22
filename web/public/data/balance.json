@@ -71,6 +71,11 @@
       "grand_general": { "name": "大将军", "loyaltyBonus": 8, "salary": 300 }
     }
   },
+  "logistics": {
+    "transportLossPerHop": 0.1,
+    "supplyReserveMonths": 1,
+    "supplyCutMoralePenalty": 5
+  },
   "cityAction": {
     "efficiencyBase": 0.5,
     "politicsDivisor": 150,

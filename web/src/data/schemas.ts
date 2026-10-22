@@ -290,6 +290,11 @@ export const BalanceSchema = z.object({
       })
     )
   }),
+  logistics: z.object({
+    transportLossPerHop: z.number().min(0).max(1),
+    supplyReserveMonths: z.number().min(0),
+    supplyCutMoralePenalty: z.number().min(0).max(100)
+  }),
   cityAction: z
     .object({
       /** 无官员时的最低执行效率（GAME_DESIGN §4.2）。 */

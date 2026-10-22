@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '../../core/types';
+import type { Army, GameState } from '../../core/types';
 import { assertValid, initGame } from '../../core/state';
 import { validateGameData } from '../../data/loader';
 import type { GameData } from '../../data/schemas';
@@ -77,6 +77,26 @@ describe('initGame', () => {
     expect(state.personnel.captives).toEqual([]);
   });
 });
+
+function withTestArmy(state: GameState, patch: Partial<Army> = {}): GameState {
+  const army: Army = {
+    id: 'army-test',
+    factionId: 'tang',
+    leaderId: 'li_shimin',
+    deputyIds: [],
+    troops: { infantry: 1000, cavalry: 0, archer: 0, navy: 0 },
+    food: 1000,
+    morale: 80,
+    training: 60,
+    fromCityId: 'taiyuan',
+    toCityId: 'luoyang',
+    daysLeft: 2,
+    stance: 'march',
+    route: ['taiyuan', 'hedong', 'luoyang'],
+    ...patch
+  };
+  return { ...state, armies: { ...state.armies, [army.id]: army } };
+}
 
 describe('assertValid', () => {
   it('拒绝不存在的玩家势力', () => {
@@ -271,5 +291,34 @@ describe('assertValid', () => {
       }
     };
     expect(() => assertValid(broken)).toThrow(/太守/);
+  });
+
+  it('拒绝路线首城与出发城不一致', () => {
+    const state = initGame(data, scenario, 42);
+    const broken = withTestArmy(state, { route: ['hedong', 'luoyang'] });
+    expect(() => assertValid(broken)).toThrow(/route|路线/);
+  });
+
+  it('拒绝路线中不相邻的城池', () => {
+    const state = initGame(data, scenario, 42);
+    const broken = withTestArmy(state, { route: ['taiyuan', 'luoyang'], daysLeft: 1 });
+    expect(() => assertValid(broken)).toThrow(/不连通|相邻/);
+  });
+
+  it('拒绝行军目标与路线终点不一致', () => {
+    const state = initGame(data, scenario, 42);
+    const broken = withTestArmy(state, { route: ['taiyuan', 'hedong'], daysLeft: 1 });
+    expect(() => assertValid(broken)).toThrow(/终点|toCityId/);
+  });
+
+  it('拒绝驻防军团保留行军路线', () => {
+    const state = initGame(data, scenario, 42);
+    const broken = withTestArmy(state, {
+      stance: 'defend',
+      toCityId: null,
+      daysLeft: 0,
+      route: ['taiyuan', 'hedong']
+    });
+    expect(() => assertValid(broken)).toThrow(/驻防|route/);
   });
 });

@@ -43,6 +43,86 @@ interface MarchPlan {
   ok: true;
   army: Army;
   target: City;
+  route: MarchRoute;
+}
+
+/** 行军路线（P2-03）：含出发城与目标城，ETA 以跳数计。 */
+export interface MarchRoute {
+  path: string[];
+  etaMonths: number;
+}
+
+/** 取军团路线；旧档没有 route 时按出发城→目标城兜底。 */
+export function routeOf(army: Army): string[] {
+  if (army.route !== undefined && army.route.length > 0) {
+    return army.route;
+  }
+  if (army.toCityId !== null) {
+    return [army.fromCityId, army.toCityId];
+  }
+  return [];
+}
+
+/** 军团当前所在城：驻防取出发城，行军按剩余跳数推导已走到的城。 */
+export function currentCityOf(army: Army): string {
+  if (army.stance !== 'march' || army.toCityId === null) {
+    return army.fromCityId;
+  }
+  const route = routeOf(army);
+  if (route.length < 2) {
+    return army.fromCityId;
+  }
+  const index = Math.min(route.length - 1, Math.max(0, route.length - 1 - army.daysLeft));
+  return route[index] ?? army.fromCityId;
+}
+
+/**
+ * BFS 求安全路线：中间城必须归本势力，目标城可敌可友。
+ * 邻接按字典序展开，保证同跳数路线可复现。
+ */
+export function findMarchRoute(
+  state: GameState,
+  army: Army,
+  targetCityId: string
+): MarchRoute | null {
+  if (targetCityId === army.fromCityId || state.cities[army.fromCityId] === undefined) {
+    return null;
+  }
+  if (state.cities[targetCityId] === undefined) {
+    return null;
+  }
+
+  const queue: string[][] = [[army.fromCityId]];
+  const visited = new Set<string>([army.fromCityId]);
+  while (queue.length > 0) {
+    const path = queue.shift();
+    if (path === undefined) {
+      break;
+    }
+    const last = path[path.length - 1];
+    if (last === targetCityId) {
+      return { path, etaMonths: path.length - 1 };
+    }
+    const city = state.cities[last];
+    if (city === undefined) {
+      continue;
+    }
+    for (const nextId of [...city.adjacent].sort()) {
+      if (visited.has(nextId)) {
+        continue;
+      }
+      const next = state.cities[nextId];
+      if (next === undefined) {
+        continue;
+      }
+      if (next.factionId !== army.factionId && nextId !== targetCityId) {
+        continue;
+      }
+      visited.add(nextId);
+      queue.push([...path, nextId]);
+    }
+  }
+  return null;
 }
 
 function fail(code: ErrorCode, message: string): MilitaryFailure {
@@ -189,7 +269,8 @@ export function createArmy(
     fromCityId: city.id,
     toCityId: null,
     daysLeft: 0,
-    stance: 'defend'
+    stance: 'defend',
+    route: []
   };
 
   return {
@@ -234,15 +315,18 @@ export function planMarch(
   if (target === undefined) {
     return fail('E_INVALID_TARGET', `目标城池不存在：${request.targetCityId}`);
   }
-  if (target.factionId === army.factionId) {
-    return fail('E_INVALID_TARGET', `不能出征己方城池：${target.name}`);
+  if (target.id === army.fromCityId) {
+    return fail('E_INVALID_TARGET', `军团已在${target.name}`);
   }
   const origin = state.cities[army.fromCityId];
   if (origin === undefined) {
     return fail('E_INVALID_TARGET', `军团出发城池不存在：${army.fromCityId}`);
   }
-  if (!origin.adjacent.includes(target.id)) {
-    return fail('E_CITY_NOT_ADJACENT', `${target.name}与${origin.name}不相邻`);
+  if (
+    target.factionId === army.factionId &&
+    Object.values(state.armies).some((item) => item.id !== army.id && item.fromCityId === target.id)
+  ) {
+    return fail('E_PREREQUISITE', `${target.name}已有军团驻防`);
   }
   if (troopTotal(army.troops) <= 0) {
     return fail('E_ARMY_EMPTY', '军团没有可战之兵');
@@ -250,7 +334,11 @@ export function planMarch(
   if (army.food <= 0) {
     return fail('E_NO_RESOURCE', '粮草耗尽，无法出征');
   }
-  return { ok: true, army, target };
+  const route = findMarchRoute(state, army, target.id);
+  if (route === null) {
+    return fail('E_CITY_NOT_ADJACENT', `${target.name}没有可通行的友军路线`);
+  }
+  return { ok: true, army, target, route };
 }
 
 export function march(
@@ -263,9 +351,10 @@ export function march(
     return plan;
   }
 
-  const { army, target } = plan;
+  const { army, target, route } = plan;
   const origin = state.cities[army.fromCityId];
   const leader = state.officers[army.leaderId];
+  const friendly = target.factionId === army.factionId;
   return {
     ok: true,
     state: {
@@ -275,13 +364,16 @@ export function march(
         [army.id]: {
           ...army,
           toCityId: target.id,
-          daysLeft: 1,
-          stance: 'march'
+          daysLeft: route.etaMonths,
+          stance: 'march',
+          route: route.path
         }
       },
       log: appendLog(
         state,
-        `${leader?.name ?? army.leaderId}自${origin?.name ?? army.fromCityId}出征${target.name}`
+        `${leader?.name ?? army.leaderId}自${origin?.name ?? army.fromCityId}${
+          friendly ? '开赴' : '出征'
+        }${target.name}（${route.etaMonths} 个月）`
       )
     },
     events: []
@@ -313,11 +405,7 @@ export function planDisband(
   return { ok: true, army };
 }
 
-export function disband(
-  state: GameState,
-  actorFactionId: string,
-  armyId: string
-): CommandResult {
+export function disband(state: GameState, actorFactionId: string, armyId: string): CommandResult {
   const plan = planDisband(state, actorFactionId, armyId);
   if (!plan.ok) {
     return plan;
@@ -353,6 +441,141 @@ export function disband(
   };
 }
 
+// ---------- 撤回与运粮（P2-03） ----------
+
+/** 撤回国：行军中的军团可立即回到出发城，出发城必须仍属本势力。 */
+export function planRetreat(
+  state: GameState,
+  actorFactionId: string,
+  armyId: string
+): { ok: true; army: Army; origin: City } | MilitaryFailure {
+  const army = state.armies[armyId];
+  if (army === undefined) {
+    return fail('E_INVALID_TARGET', `军团不存在：${armyId}`);
+  }
+  if (army.factionId !== actorFactionId) {
+    return fail('E_NOT_OWNER', '不能指挥其他势力的军团');
+  }
+  if (army.stance !== 'march') {
+    return fail('E_PREREQUISITE', '当前没有可撤回的行军');
+  }
+  const origin = state.cities[army.fromCityId];
+  if (origin === undefined || origin.factionId !== actorFactionId) {
+    return fail('E_PREREQUISITE', '退路已断，无法撤回');
+  }
+  return { ok: true, army, origin };
+}
+
+export function retreat(state: GameState, actorFactionId: string, armyId: string): CommandResult {
+  const plan = planRetreat(state, actorFactionId, armyId);
+  if (!plan.ok) {
+    return plan;
+  }
+  const { army, origin } = plan;
+  const leader = state.officers[army.leaderId];
+  return {
+    ok: true,
+    state: {
+      ...state,
+      armies: {
+        ...state.armies,
+        [army.id]: { ...army, stance: 'defend', toCityId: null, daysLeft: 0, route: [] }
+      },
+      log: appendLog(state, `${leader?.name ?? army.leaderId}所部撤回${origin.name}`, state.date)
+    },
+    events: []
+  };
+}
+
+interface ResupplyPlan {
+  ok: true;
+  army: Army;
+  city: City;
+  delivered: number;
+  loss: number;
+}
+
+/** 运粮：来源城须为军团当前城或相邻友城；相邻运输按跳数损耗。 */
+export function planResupply(
+  state: GameState,
+  actorFactionId: string,
+  request: { armyId: string; cityId: string; food: number },
+  balance: Balance
+): ResupplyPlan | MilitaryFailure {
+  const army = state.armies[request.armyId];
+  if (army === undefined) {
+    return fail('E_INVALID_TARGET', `军团不存在：${request.armyId}`);
+  }
+  if (army.factionId !== actorFactionId) {
+    return fail('E_NOT_OWNER', '不能指挥其他势力的军团');
+  }
+  if (!Number.isInteger(request.food) || request.food <= 0) {
+    return fail('E_NO_RESOURCE', '运粮数量必须是正整数');
+  }
+  const city = state.cities[request.cityId];
+  if (city === undefined) {
+    return fail('E_INVALID_TARGET', `城池不存在：${request.cityId}`);
+  }
+  if (city.factionId !== actorFactionId) {
+    return fail('E_NOT_OWNER', `${city.name}不属于当前势力`);
+  }
+  if (city.food < request.food) {
+    return fail('E_NO_RESOURCE', `${city.name}粮草不足`);
+  }
+
+  const currentCityId = currentCityOf(army);
+  const currentCity = state.cities[currentCityId];
+  if (currentCity === undefined || currentCity.factionId !== actorFactionId) {
+    return fail('E_PREREQUISITE', '军团当前不在本势力城池');
+  }
+  if (currentCityId !== city.id && !currentCity.adjacent.includes(city.id)) {
+    return fail('E_PREREQUISITE', `${city.name}与军团当前位置不相邻`);
+  }
+
+  const loss = currentCityId === city.id ? 0 : balance.logistics.transportLossPerHop;
+  const delivered = Math.floor(request.food * (1 - loss));
+  if (delivered <= 0) {
+    return fail('E_NO_RESOURCE', '运粮数量过小，全部在途中损耗');
+  }
+  return { ok: true, army, city, delivered, loss };
+}
+
+export function resupply(
+  state: GameState,
+  actorFactionId: string,
+  request: { armyId: string; cityId: string; food: number },
+  balance: Balance
+): CommandResult {
+  const plan = planResupply(state, actorFactionId, request, balance);
+  if (!plan.ok) {
+    return plan;
+  }
+  const { army, city, delivered, loss } = plan;
+  const leader = state.officers[army.leaderId];
+  return {
+    ok: true,
+    state: {
+      ...state,
+      cities: {
+        ...state.cities,
+        [city.id]: { ...city, food: city.food - request.food }
+      },
+      armies: {
+        ...state.armies,
+        [army.id]: { ...army, food: army.food + delivered }
+      },
+      log: appendLog(
+        state,
+        `${city.name}向${leader?.name ?? army.leaderId}军运粮 ${request.food}（损耗 ${Math.round(
+          loss * 100
+        )}%）`,
+        state.date
+      )
+    },
+    events: []
+  };
+}
+
 function withoutArmy(armies: Record<string, Army>, armyId: string): Record<string, Army> {
   const next = { ...armies };
   delete next[armyId];
@@ -361,6 +584,37 @@ function withoutArmy(armies: Record<string, Army>, armyId: string): Record<strin
 
 function clampStat(value: number): number {
   return Math.min(100, Math.max(0, value));
+}
+
+/**
+ * 军团迁移：把主将/副将迁入目标城，并清空他们在其他城的太守位。
+ * exceptCityId 用于驻防：目标城若本就把该武将列为太守，应保留。
+ */
+function moveArmyOfficers(
+  state: GameState,
+  army: Army,
+  cityId: string,
+  exceptCityId?: string
+): { cities: GameState['cities']; officers: GameState['officers'] } {
+  const movingIds = new Set([army.leaderId, ...army.deputyIds]);
+  const cities = { ...state.cities };
+  for (const [id, city] of Object.entries(cities)) {
+    if (id === exceptCityId) {
+      continue;
+    }
+    if (city.governorId !== null && movingIds.has(city.governorId)) {
+      cities[id] = { ...city, governorId: null };
+    }
+  }
+
+  const officers = { ...state.officers };
+  for (const officerId of movingIds) {
+    const officer = officers[officerId];
+    if (officer !== undefined) {
+      officers[officerId] = { ...officer, cityId };
+    }
+  }
+  return { cities, officers };
 }
 
 /** 攻方获胜：城池易主、主将就任太守、残军转为守军。 */
@@ -378,29 +632,32 @@ function applyCapture(state: GameState, army: Army, target: City, report: Battle
     food: target.food + army.food
   };
 
-  const cities = { ...state.cities, [captured.id]: captured };
-  const origin = cities[army.fromCityId];
-  if (origin !== undefined && origin.governorId === army.leaderId) {
-    cities[origin.id] = { ...origin, governorId: null };
-  }
+  const moved = moveArmyOfficers(state, army, captured.id);
+  const cities = { ...moved.cities, [captured.id]: captured };
+  const officers = moved.officers;
 
-  const officers = { ...state.officers };
-  for (const officerId of [army.leaderId, ...army.deputyIds]) {
-    const officer = officers[officerId];
-    if (officer !== undefined) {
-      officers[officerId] = { ...officer, cityId: captured.id };
-    }
+  // 一人一职：主将就任太守时卸任中央官职，否则会违反“官职/太守互斥”不变式。
+  const careers = { ...state.personnel.officers };
+  const leaderCareer = careers[army.leaderId];
+  let log = appendLog(
+    state,
+    `${captured.name}易主：${report.defenderFactionName} → ${attackerName}，${report.attackerSurvivors} 人驻守`
+  );
+  if (leaderCareer !== undefined && leaderCareer.officeId !== null) {
+    careers[army.leaderId] = { ...leaderCareer, officeId: null };
+    log = appendLog(
+      { ...state, log },
+      `${officers[army.leaderId]?.name ?? army.leaderId}卸任中央官职，就任${captured.name}太守`
+    );
   }
 
   return {
     ...state,
     cities,
     officers,
+    personnel: { ...state.personnel, officers: careers },
     armies: withoutArmy(state.armies, army.id),
-    log: appendLog(
-      state,
-      `${captured.name}易主：${report.defenderFactionName} → ${attackerName}，${report.attackerSurvivors} 人驻守`
-    )
+    log
   };
 }
 
@@ -410,6 +667,18 @@ function applyDefense(state: GameState, army: Army, target: City, report: Battle
     ...state.cities,
     [target.id]: { ...target, garrison: report.defenderSurvivors, siege: 0 }
   };
+  const origin = state.cities[army.fromCityId];
+  if (origin === undefined || origin.factionId !== army.factionId) {
+    return {
+      ...state,
+      cities,
+      armies: withoutArmy(state.armies, army.id),
+      log: appendLog(
+        state,
+        `${state.officers[army.leaderId]?.name ?? army.leaderId}进攻${target.name}失败且退路已断，所部溃散`
+      )
+    };
+  }
 
   let armies = state.armies;
   if (report.attackerSurvivors > 0) {
@@ -420,7 +689,8 @@ function applyDefense(state: GameState, army: Army, target: City, report: Battle
         troops: scaleTroops(army.troops, report.attackerSurvivors),
         toCityId: null,
         daysLeft: 0,
-        stance: 'defend'
+        stance: 'defend',
+        route: []
       }
     };
   } else {
@@ -435,27 +705,136 @@ function applyDefense(state: GameState, army: Army, target: City, report: Battle
   };
 }
 
-/** 目标已被友军先行占领：残军并入城池，避免同势力内战。 */
-function mergeIntoFriendlyCity(state: GameState, army: Army, target: City): GameState {
-  const total = troopTotal(army.troops);
+/** 补给线：出发城与已走过路段均归本势力；驻防军团看所在城。 */
+export function supplyOpenOf(state: GameState, army: Army): boolean {
+  const origin = state.cities[army.fromCityId];
+  if (origin === undefined || origin.factionId !== army.factionId) {
+    return false;
+  }
+  if (army.stance !== 'march' || army.toCityId === null) {
+    return true;
+  }
+
+  const route = routeOf(army);
+  if (route.length < 2) {
+    return false;
+  }
+  const index = Math.min(route.length - 1, Math.max(0, route.length - 1 - army.daysLeft));
+  const finalCity = state.cities[route[route.length - 1]];
+  const lastSupplyIndex =
+    finalCity !== undefined && finalCity.factionId === army.factionId
+      ? route.length - 1
+      : route.length - 2;
+  const end = Math.min(index, lastSupplyIndex);
+  for (let i = 0; i <= end; i += 1) {
+    const city = state.cities[route[i]];
+    if (city === undefined || city.factionId !== army.factionId) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** 补给线开启时，从出发城补到“月耗 × supplyReserveMonths”，损耗按已走跳数累计。 */
+function refillFromOrigin(state: GameState, army: Army, balance: Balance): GameState {
+  const origin = state.cities[army.fromCityId];
+  if (origin === undefined || origin.factionId !== army.factionId) {
+    return state;
+  }
+  const cost = troopFoodCost(troopTotal(army.troops));
+  const reserve = Math.floor(cost * balance.logistics.supplyReserveMonths);
+  if (reserve <= army.food) {
+    return state;
+  }
+
+  const route = routeOf(army);
+  const hops = Math.max(0, route.length - 1 - army.daysLeft);
+  const loss = Math.min(0.9, balance.logistics.transportLossPerHop * hops);
+  const need = reserve - army.food;
+  const draw = Math.min(origin.food, Math.ceil(need / (1 - loss)));
+  if (draw <= 0) {
+    return state;
+  }
+  const delivered = Math.floor(draw * (1 - loss));
+
   return {
     ...state,
-    cities: {
-      ...state.cities,
-      [target.id]: {
-        ...target,
-        garrison: target.garrison + total,
-        food: target.food + army.food
+    cities: { ...state.cities, [origin.id]: { ...origin, food: origin.food - draw } },
+    armies: { ...state.armies, [army.id]: { ...army, food: army.food + delivered } }
+  };
+}
+
+/** 路线中断/退路被断：能回出发城就回，否则军团溃散。 */
+function retreatOrDisband(
+  state: GameState,
+  army: Army,
+  leaderName: string,
+  reason: string
+): GameState {
+  const origin = state.cities[army.fromCityId];
+  if (origin !== undefined && origin.factionId === army.factionId) {
+    return {
+      ...state,
+      armies: {
+        ...state.armies,
+        [army.id]: { ...army, stance: 'defend', toCityId: null, daysLeft: 0, route: [] }
+      },
+      log: appendLog(state, `${leaderName}所部${reason}，退回${origin.name}`, state.date)
+    };
+  }
+  return {
+    ...state,
+    armies: withoutArmy(state.armies, army.id),
+    log: appendLog(state, `${leaderName}所部${reason}且退路已断，溃散`, state.date)
+  };
+}
+
+/** 抵达友城：就地驻防；若该城已有军团，则并入守军，保持一城一军。 */
+function stationArmy(state: GameState, army: Army, city: City, leaderName: string): GameState {
+  const moved = moveArmyOfficers(state, army, city.id, city.id);
+  const targetCity = moved.cities[city.id] ?? city;
+  const other = Object.values(state.armies).find(
+    (item) =>
+      item.id !== army.id && item.fromCityId === city.id && item.factionId === army.factionId
+  );
+  if (other !== undefined) {
+    return {
+      ...state,
+      cities: {
+        ...moved.cities,
+        [city.id]: {
+          ...targetCity,
+          garrison: targetCity.garrison + troopTotal(army.troops),
+          food: targetCity.food + army.food
+        }
+      },
+      officers: moved.officers,
+      armies: withoutArmy(state.armies, army.id),
+      log: appendLog(state, `${city.name}已有驻军，${leaderName}所部并入守军`, state.date)
+    };
+  }
+  return {
+    ...state,
+    cities: moved.cities,
+    officers: moved.officers,
+    armies: {
+      ...state.armies,
+      [army.id]: {
+        ...army,
+        fromCityId: city.id,
+        toCityId: null,
+        daysLeft: 0,
+        stance: 'defend',
+        route: []
       }
     },
-    armies: withoutArmy(state.armies, army.id),
-    log: appendLog(state, `${target.name}已属友军，${army.leaderId}所部并入守军`)
+    log: appendLog(state, `${leaderName}所部抵达${city.name}，就地驻防`, state.date)
   };
 }
 
 /**
  * 月底行军结算：按 armyId 排序，逐支处理行军中的军团。
- * 先扣粮（不足则士气 -10），再战斗；返回战报与被灭势力。
+ * 顺序为 补给/扣粮 → 走一跳 → 抵达结算；仅剩 0 跳时战斗或驻防。
  */
 export function resolveMovement(state: GameState, balance: Balance): MovementResolution {
   let current = state;
@@ -467,46 +846,80 @@ export function resolveMovement(state: GameState, balance: Balance): MovementRes
     if (army === undefined || army.stance !== 'march' || army.toCityId === null) {
       continue;
     }
-    const target = current.cities[army.toCityId];
+    const route = routeOf(army);
     const leader = current.officers[army.leaderId];
-    if (target === undefined || leader === undefined) {
-      current = { ...current, armies: withoutArmy(current.armies, armyId) };
+    const target = current.cities[army.toCityId];
+    if (route.length < 2 || target === undefined || leader === undefined) {
+      current = retreatOrDisband(current, army, leader?.name ?? army.leaderId, '路线丢失');
       continue;
     }
 
-    const total = troopTotal(army.troops);
-    const foodCost = troopFoodCost(total);
-    const fed = army.food >= foodCost;
-    const marching: Army = {
-      ...army,
-      food: Math.max(0, army.food - foodCost),
-      morale: fed ? army.morale : Math.max(0, army.morale - 10)
-    };
-    current = { ...current, armies: { ...current.armies, [armyId]: marching } };
-    if (!fed) {
+    const index = Math.min(route.length - 1, Math.max(0, route.length - 1 - army.daysLeft));
+    const nextCityId = route[index + 1];
+    const nextCity = nextCityId === undefined ? undefined : current.cities[nextCityId];
+    if (nextCity === undefined) {
+      current = retreatOrDisband(current, army, leader.name, '路线丢失');
+      continue;
+    }
+
+    let moving = army;
+    if (supplyOpenOf(current, moving)) {
+      current = refillFromOrigin(current, moving, balance);
+      moving = current.armies[armyId] ?? moving;
+    } else {
+      moving = {
+        ...moving,
+        morale: clampStat(moving.morale - balance.logistics.supplyCutMoralePenalty)
+      };
+      current = {
+        ...current,
+        armies: { ...current.armies, [armyId]: moving },
+        log: appendLog(current, `${leader.name}军补给线被切断，士气下降`, current.date)
+      };
+    }
+
+    const foodCost = troopFoodCost(troopTotal(moving.troops));
+    if (moving.food >= foodCost) {
+      moving = { ...moving, food: moving.food - foodCost };
+    } else {
+      moving = { ...moving, food: 0, morale: clampStat(moving.morale - 10) };
       current = {
         ...current,
         log: appendLog(current, `${leader.name}军粮不足，士气下降`, current.date)
       };
     }
+    current = { ...current, armies: { ...current.armies, [armyId]: moving } };
 
-    if (target.factionId === army.factionId) {
-      current = mergeIntoFriendlyCity(current, marching, target);
+    const remaining = Math.max(0, moving.daysLeft - 1);
+    if (remaining > 0) {
+      if (nextCity.factionId !== moving.factionId) {
+        current = retreatOrDisband(current, moving, leader.name, '路线中断');
+      } else {
+        current = {
+          ...current,
+          armies: { ...current.armies, [armyId]: { ...moving, daysLeft: remaining } }
+        };
+      }
+      continue;
+    }
+
+    if (nextCity.factionId === moving.factionId) {
+      current = stationArmy(current, moving, nextCity, leader.name);
       continue;
     }
 
     const defenderLeader =
-      target.governorId === null ? null : (current.officers[target.governorId] ?? null);
+      nextCity.governorId === null ? null : (current.officers[nextCity.governorId] ?? null);
     const outcome = resolveBattle({
       balance,
       rng: current.rng,
       date: current.date,
-      army: marching,
-      city: target,
+      army: { ...moving, daysLeft: 0 },
+      city: nextCity,
       attackerLeader: leader,
       defenderLeader,
-      attackerFactionName: current.factions[army.factionId]?.name ?? army.factionId,
-      defenderFactionName: current.factions[target.factionId]?.name ?? target.factionId
+      attackerFactionName: current.factions[moving.factionId]?.name ?? moving.factionId,
+      defenderFactionName: current.factions[nextCity.factionId]?.name ?? nextCity.factionId
     });
     reports.push(outcome.report);
     current = {
@@ -514,14 +927,16 @@ export function resolveMovement(state: GameState, balance: Balance): MovementRes
       rng: outcome.rng,
       log: appendLog(
         current,
-        `${leader.name}进攻${target.name}：${outcome.report.winner === 'attacker' ? '攻方胜' : '守方胜'}`,
+        `${leader.name}进攻${nextCity.name}：${
+          outcome.report.winner === 'attacker' ? '攻方胜' : '守方胜'
+        }`,
         current.date
       )
     };
 
     if (outcome.report.winner === 'attacker') {
-      const oldFactionId = target.factionId;
-      current = applyCapture(current, marching, target, outcome.report);
+      const oldFactionId = nextCity.factionId;
+      current = applyCapture(current, moving, nextCity, outcome.report);
       const stillAlive = Object.values(current.cities).some(
         (city) => city.factionId === oldFactionId
       );
@@ -537,7 +952,7 @@ export function resolveMovement(state: GameState, balance: Balance): MovementRes
         };
       }
     } else {
-      current = applyDefense(current, marching, target, outcome.report);
+      current = applyDefense(current, moving, nextCity, outcome.report);
     }
   }
 

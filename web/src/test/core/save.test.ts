@@ -165,6 +165,67 @@ describe('save 序列化与反序列化（纯函数）', () => {
     expect(fnv1a('')).toBe('811c9dc5');
   });
 
+  it('旧档行军军团缺少 route 仍可读', () => {
+    const withArmy: GameState = {
+      ...state,
+      armies: {
+        'army-old': {
+          id: 'army-old',
+          factionId: 'tang',
+          leaderId: 'li_shimin',
+          deputyIds: [],
+          troops: { infantry: 1000, cavalry: 0, archer: 0, navy: 0 },
+          food: 1000,
+          morale: 80,
+          training: 60,
+          fromCityId: 'taiyuan',
+          toCityId: 'mingzhou',
+          daysLeft: 1,
+          stance: 'march'
+        }
+      }
+    };
+    const meta = buildSaveMeta(withArmy, SUI_617_SCENARIO.id, 60, '');
+    const file = serializeSave(withArmy, meta, '2026-10-22T08:00:00.000Z');
+    const result = deserializeSave(JSON.parse(JSON.stringify(file)));
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.armies['army-old']?.route).toBeUndefined();
+    }
+  });
+
+  it('带 route 的行军状态可存档往返', () => {
+    const withArmy: GameState = {
+      ...state,
+      armies: {
+        'army-route': {
+          id: 'army-route',
+          factionId: 'tang',
+          leaderId: 'li_shimin',
+          deputyIds: [],
+          troops: { infantry: 1000, cavalry: 0, archer: 0, navy: 0 },
+          food: 1000,
+          morale: 80,
+          training: 60,
+          fromCityId: 'taiyuan',
+          toCityId: 'luoyang',
+          daysLeft: 2,
+          stance: 'march',
+          route: ['taiyuan', 'hedong', 'luoyang']
+        }
+      }
+    };
+    const meta = buildSaveMeta(withArmy, SUI_617_SCENARIO.id, 60, '');
+    const file = serializeSave(withArmy, meta, '2026-10-22T08:00:00.000Z');
+    const result = deserializeSave(JSON.parse(JSON.stringify(file)));
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.armies['army-route']?.route).toEqual(['taiyuan', 'hedong', 'luoyang']);
+    }
+  });
+
   it('官职与太守随存档往返', () => {
     const appointed: GameState = {
       ...state,

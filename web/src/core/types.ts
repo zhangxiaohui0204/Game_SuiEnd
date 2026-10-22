@@ -46,6 +46,8 @@ export interface Army {
   toCityId: string | null;
   daysLeft: number;
   stance: ArmyStance;
+  /** 完整行军路线（含出发城与目标城）；驻防为空/缺省。旧档缺省时按出发城→目标城兜底。 */
+  route?: string[];
 }
 
 /** 战报是瞬时领域事件，不写存档；字段足够 UI 独立渲染。 */
@@ -242,6 +244,8 @@ export type Command =
       food: number;
     }
   | { type: 'army.march'; armyId: string; targetCityId: string }
+  | { type: 'army.retreat'; armyId: string }
+  | { type: 'army.resupply'; armyId: string; cityId: string; food: number }
   | { type: 'army.disband'; armyId: string }
   | { type: 'personnel.recruit'; officerId: string; cityId: string; gold: number }
   | { type: 'personnel.reward'; officerId: string; cityId: string }

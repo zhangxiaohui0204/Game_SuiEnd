@@ -4,7 +4,18 @@
  * 随机数只从 state.rng 派生，CommandContext 不再携带第二个随机源。
  */
 import { develop, planDevelop } from '../city';
-import { createArmy, disband, march, planCreateArmy, planDisband, planMarch } from '../military';
+import {
+  createArmy,
+  disband,
+  march,
+  planCreateArmy,
+  planDisband,
+  planMarch,
+  planResupply,
+  planRetreat,
+  resupply,
+  retreat
+} from '../military';
 import {
   appoint,
   dismiss,
@@ -104,6 +115,14 @@ register('army.march', (state, command, ctx) => march(state, ctx.actorFactionId,
 
 register('army.disband', (state, command, ctx) =>
   disband(state, ctx.actorFactionId, command.armyId)
+);
+
+register('army.retreat', (state, command, ctx) =>
+  retreat(state, ctx.actorFactionId, command.armyId)
+);
+
+register('army.resupply', (state, command, ctx) =>
+  resupply(state, ctx.actorFactionId, command, ctx.balance)
 );
 
 // ---------- turn.end（P1-03 流水线接线） ----------
@@ -235,6 +254,14 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
     }
     case 'army.disband': {
       const plan = planDisband(state, ctx.actorFactionId, command.armyId);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'army.retreat': {
+      const plan = planRetreat(state, ctx.actorFactionId, command.armyId);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'army.resupply': {
+      const plan = planResupply(state, ctx.actorFactionId, command, ctx.balance);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
     }
     default: {

@@ -170,6 +170,7 @@ function disband(state, armyId, ctx): CommandResult;
 - 首版每月移动 1 跳；骑兵/水军可有不同速度，但仍在月底结算。
 - 粮草耗尽：士气每回合 −10，低于阈值溃退。
 - 统率上限：`lead * 100`，超出禁止编成。
+- P2-03 已实现 `findMarchRoute` / `routeOf` / `currentCityOf` / `supplyOpenOf`，以及 `army.retreat` / `army.resupply`；ETA 按跳数计，中间城必须是本势力，撤退为立即回城，运输损耗按跳数累计。
 
 ### 2.11 `battle`
 

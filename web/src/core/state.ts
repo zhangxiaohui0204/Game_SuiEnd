@@ -153,6 +153,37 @@ export function assertValid(state: GameState): void {
     if (army.stance === 'march' && army.toCityId === null) {
       errors.push(`军团 "${armyId}" 行军中缺少目标城池`);
     }
+    if (army.route !== undefined) {
+      if (!Array.isArray(army.route) || army.route.some((id) => typeof id !== 'string')) {
+        errors.push(`军团 "${armyId}" 的 route 必须是字符串数组`);
+      } else if (army.route.length > 0) {
+        if (army.route[0] !== army.fromCityId) {
+          errors.push(`军团 "${armyId}" 的 route 首城必须是出发城`);
+        }
+        for (let i = 1; i < army.route.length; i += 1) {
+          const from = state.cities[army.route[i - 1]];
+          const toId = army.route[i];
+          if (from === undefined || !cityIds.has(toId) || !from.adjacent.includes(toId)) {
+            errors.push(
+              `军团 "${armyId}" 的 route 相邻城池 "${army.route[i - 1]}" → "${toId}" 不连通`
+            );
+          }
+        }
+        if (
+          army.stance === 'march' &&
+          army.toCityId !== null &&
+          army.route[army.route.length - 1] !== army.toCityId
+        ) {
+          errors.push(`军团 "${armyId}" 的行军目标与 route 终点不一致`);
+        }
+        if (army.daysLeft > army.route.length - 1) {
+          errors.push(`军团 "${armyId}" 的 daysLeft 超过 route 跳数`);
+        }
+      }
+    }
+    if (army.stance === 'defend' && army.route !== undefined && army.route.length > 0) {
+      errors.push(`军团 "${armyId}" 驻防时 route 必须为空`);
+    }
   }
 
   for (const [factionId, faction] of Object.entries(state.factions)) {

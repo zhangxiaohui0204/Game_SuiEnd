@@ -161,6 +161,8 @@ function isArmy(value: unknown): value is Army {
     typeof value.daysLeft === 'number' &&
     Number.isInteger(value.daysLeft) &&
     value.daysLeft >= 0 &&
+    (value.route === undefined ||
+      (Array.isArray(value.route) && value.route.every((item) => typeof item === 'string'))) &&
     (value.stance === 'march' ||
       value.stance === 'siege' ||
       value.stance === 'defend' ||

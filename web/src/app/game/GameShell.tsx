@@ -7,10 +7,11 @@ import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
 import { advanceDate } from '../../core/turn';
 import { buildTurnChecklist } from '../../core/turnChecklist';
-import type { GameState } from '../../core/types';
+import type { BattleReport, GameState } from '../../core/types';
 import { formatNumber, formatWan } from '../format';
 import GameMap from '../map/GameMap';
 import CityDrawer from '../city/CityDrawer';
+import BattleReportDialog from '../military/BattleReportDialog';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
 import TurnChecklistDialog from './TurnChecklistDialog';
@@ -75,6 +76,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
 
   const checklist = useMemo(
     () => (game && data ? buildTurnChecklist(game, data.balance) : null),
@@ -165,12 +167,19 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       setToast({ tone: 'error', text: `${result.code} · ${result.message}` });
       return;
     }
+    const reports = result.events.flatMap((event) =>
+      event.type === 'battle.finished' ? [event.report] : []
+    );
+    setBattleReports(reports);
+
     const after = sumResources(result.state, result.state.playerFactionId);
+    const reportSuffix = reports.length > 0 ? ` · 战报 ${reports.length} 场` : '';
     setToast({
       tone: 'success',
       text:
         `${result.state.date.year}年${result.state.date.month}月结算完成 · ` +
-        `金 ${signedNumber(after.gold - before.gold)} · 粮 ${signedNumber(after.food - before.food)}`
+        `金 ${signedNumber(after.gold - before.gold)} · 粮 ${signedNumber(after.food - before.food)}` +
+        reportSuffix
     });
   };
 
@@ -296,6 +305,10 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           onOpenChange={setChecklistOpen}
           onConfirm={handleEndTurn}
         />
+      )}
+
+      {battleReports.length > 0 && (
+        <BattleReportDialog reports={battleReports} onClose={() => setBattleReports([])} />
       )}
 
       {toast !== null && (

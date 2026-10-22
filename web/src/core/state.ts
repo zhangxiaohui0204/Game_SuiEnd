@@ -93,6 +93,48 @@ export function assertValid(state: GameState): void {
     }
   }
 
+  for (const [armyId, army] of Object.entries(state.armies)) {
+    if (!factionIds.has(army.factionId)) {
+      errors.push(`军团 "${armyId}" 的 factionId "${army.factionId}" 不存在`);
+    }
+    const leader = state.officers[army.leaderId];
+    if (leader === undefined) {
+      errors.push(`军团 "${armyId}" 的 leaderId "${army.leaderId}" 不存在`);
+    } else if (leader.factionId !== army.factionId) {
+      errors.push(`军团 "${armyId}" 的主将不属于该势力`);
+    }
+    for (const deputyId of army.deputyIds) {
+      const deputy = state.officers[deputyId];
+      if (deputy === undefined || deputy.factionId !== army.factionId) {
+        errors.push(`军团 "${armyId}" 的副将 "${deputyId}" 不可用`);
+      }
+    }
+    if (!cityIds.has(army.fromCityId)) {
+      errors.push(`军团 "${armyId}" 的 fromCityId "${army.fromCityId}" 不存在`);
+    }
+    if (army.toCityId !== null && !cityIds.has(army.toCityId)) {
+      errors.push(`军团 "${armyId}" 的 toCityId "${army.toCityId}" 不存在`);
+    }
+    const troopValues = [
+      army.troops.infantry,
+      army.troops.cavalry,
+      army.troops.archer,
+      army.troops.navy
+    ];
+    if (troopValues.some((value) => !Number.isInteger(value) || value < 0)) {
+      errors.push(`军团 "${armyId}" 的兵力必须是非负整数`);
+    }
+    if (army.food < 0) {
+      errors.push(`军团 "${armyId}" 的粮草不能为负`);
+    }
+    if (army.daysLeft < 0) {
+      errors.push(`军团 "${armyId}" 的 daysLeft 不能为负`);
+    }
+    if (army.stance === 'march' && army.toCityId === null) {
+      errors.push(`军团 "${armyId}" 行军中缺少目标城池`);
+    }
+  }
+
   for (const [factionId, faction] of Object.entries(state.factions)) {
     const ruler = state.officers[faction.rulerId];
     if (!ruler || ruler.factionId !== factionId) {

@@ -26,12 +26,19 @@ export interface Rng {
 
 export type ArmyStance = 'march' | 'siege' | 'defend' | 'retreat';
 
+export interface TroopMix {
+  infantry: number;
+  cavalry: number;
+  archer: number;
+  navy: number;
+}
+
 export interface Army {
   id: string;
   factionId: string;
   leaderId: string;
   deputyIds: string[];
-  troops: { infantry: number; cavalry: number; archer: number; navy: number };
+  troops: TroopMix;
   food: number;
   morale: Stat;
   training: Stat;
@@ -39,6 +46,34 @@ export interface Army {
   toCityId: string | null;
   daysLeft: number;
   stance: ArmyStance;
+}
+
+/** 战报是瞬时领域事件，不写存档；字段足够 UI 独立渲染。 */
+export interface BattleReport {
+  id: string;
+  date: GameDate;
+  cityId: string;
+  cityName: string;
+  attackerFactionId: string;
+  attackerFactionName: string;
+  defenderFactionId: string;
+  defenderFactionName: string;
+  attackerLeaderId: string;
+  attackerLeaderName: string;
+  defenderLeaderId: string | null;
+  defenderLeaderName: string | null;
+  attackerTroops: number;
+  defenderTroops: number;
+  attackerPower: number;
+  defenderPower: number;
+  attackerLosses: number;
+  defenderLosses: number;
+  attackerSurvivors: number;
+  defenderSurvivors: number;
+  randomRoll: number;
+  winner: 'attacker' | 'defender';
+  cityCaptured: boolean;
+  lines: string[];
 }
 
 // ---------- 政策 / 条约 ----------
@@ -151,11 +186,24 @@ export type ErrorCode =
 /** 瞬时领域事件（02-module-spec §5.2）：只读、不写存档。 */
 export type DomainEvent =
   | { type: 'city.developed'; cityId: string; action: DevelopAction; delta: number }
-  | { type: 'turn.ended'; date: GameDate };
+  | { type: 'turn.ended'; date: GameDate }
+  | { type: 'battle.finished'; report: BattleReport }
+  | { type: 'city.captured'; cityId: string; fromFactionId: string; toFactionId: string }
+  | { type: 'faction.eliminated'; factionId: string };
 
 export type Command =
   | { type: 'city.develop'; cityId: string; action: DevelopAction; officerId?: string }
-  | { type: 'turn.end' };
+  | { type: 'turn.end' }
+  | {
+      type: 'army.create';
+      cityId: string;
+      leaderId: string;
+      deputyIds?: string[];
+      troops: TroopMix;
+      food: number;
+    }
+  | { type: 'army.march'; armyId: string; targetCityId: string }
+  | { type: 'army.disband'; armyId: string };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: DomainEvent[] }

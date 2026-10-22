@@ -1,35 +1,59 @@
 /**
- * 回合流水线（05-backend-interactions §6.2 固定顺序；P1-03 接入经济与日期，后续步骤按槽位插入）。
- * 时间只在 endTurn 内推进一次；顺序变化必须更新文档并重跑固定种子回归。
+ * 回合流水线（05-backend-interactions §6.2 固定顺序）。
+ * P1-09 在 economy 前接入：行军 → 战斗 → 城池易主。
+ * 时间只在 endTurn/resolveTurn 内推进一次；顺序变化必须更新文档并重跑固定种子回归。
  */
 import { settleCity, seasonOfMonth } from './economy';
 import { appendLog } from './log';
+import { resolveMovement } from './military';
 import type { Balance } from '../data/schemas';
-import type { GameState } from './types';
+import type { BattleReport, GameState } from './types';
+
+export interface TurnResolution {
+  state: GameState;
+  reports: BattleReport[];
+  eliminatedFactionIds: string[];
+}
 
 export function advanceDate(year: number, month: number): { year: number; month: number } {
   return month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
 }
 
 /**
- * 结束回合：经济结算 → 日期推进 → 写日志。
- * 确定性：不引入随机数与系统时钟；同输入必然同输出。
- * 城池月度指令标记用月份戳记录，跨月后自动失效，无需在这里清理。
+ * 结束回合完整结算：行军/战斗 → 经济 → 日期推进 → 日志。
+ * 战报是瞬时结果，放在返回值里交给命令层转为 DomainEvent，不写 GameState。
  */
-export function endTurn(state: GameState, balance: Balance): GameState {
+export function resolveTurn(state: GameState, balance: Balance): TurnResolution {
+  const movement = resolveMovement(state, balance);
   const nextDate = advanceDate(state.date.year, state.date.month);
   const season = seasonOfMonth(state.date.month);
 
-  // 步骤 5（economy.settle，05 文档 §6.2）：全城收支/人口/民心
   const cities = Object.fromEntries(
-    Object.entries(state.cities).map(([id, city]) => [id, settleCity(city, balance, season)])
+    Object.entries(movement.state.cities).map(([id, city]) => [
+      id,
+      settleCity(city, balance, season)
+    ])
   );
 
-  const next: GameState = { ...state, date: nextDate, cities };
-
-  // 步骤 14（save.autosave 之前的日志条）：记录新月份
+  const nextState: GameState = { ...movement.state, date: nextDate, cities };
   return {
-    ...next,
-    log: appendLog(state, `${nextDate.year}年${nextDate.month}月结算完成`, nextDate)
+    state: {
+      ...nextState,
+      log: appendLog(
+        movement.state,
+        `${nextDate.year}年${nextDate.month}月结算完成`,
+        nextDate
+      )
+    },
+    reports: movement.reports,
+    eliminatedFactionIds: movement.eliminatedFactionIds
   };
+}
+
+/**
+ * 结束回合并只返回新状态（测试与只关心状态的调用方使用）。
+ * 需要战报时调用 resolveTurn。
+ */
+export function endTurn(state: GameState, balance: Balance): GameState {
+  return resolveTurn(state, balance).state;
 }

@@ -4,9 +4,17 @@
  * 随机数只从 state.rng 派生，CommandContext 不再携带第二个随机源。
  */
 import { develop, planDevelop } from '../city';
+import { createArmy, disband, march, planCreateArmy, planDisband, planMarch } from '../military';
 import { assertValid } from '../state';
-import { endTurn } from '../turn';
-import type { Command, CommandContext, CommandResult, ErrorCode, GameState } from '../types';
+import { resolveTurn } from '../turn';
+import type {
+  Command,
+  CommandContext,
+  CommandResult,
+  DomainEvent,
+  ErrorCode,
+  GameState
+} from '../types';
 
 export type { Command, CommandContext, CommandResult, ErrorCode } from '../types';
 
@@ -40,14 +48,41 @@ register('city.develop', (state, command, ctx) =>
   develop(state, ctx.actorFactionId, command, ctx.balance)
 );
 
+// ---------- army.create / army.march（P1-09） ----------
+
+register('army.create', (state, command, ctx) => createArmy(state, ctx.actorFactionId, command));
+
+register('army.march', (state, command, ctx) =>
+  march(state, ctx.actorFactionId, command)
+);
+
+register('army.disband', (state, command, ctx) =>
+  disband(state, ctx.actorFactionId, command.armyId)
+);
+
 // ---------- turn.end（P1-03 流水线接线） ----------
 
 register('turn.end', (state, _command, ctx) => {
   if (ctx.actorFactionId !== state.playerFactionId) {
     return fail('E_NOT_OWNER', '只有玩家势力可以结束回合');
   }
-  const next = endTurn(state, ctx.balance);
-  return { ok: true, state: next, events: [{ type: 'turn.ended', date: next.date }] };
+  const turn = resolveTurn(state, ctx.balance);
+  const events: DomainEvent[] = [{ type: 'turn.ended', date: turn.state.date }];
+  for (const report of turn.reports) {
+    events.push({ type: 'battle.finished', report });
+    if (report.cityCaptured) {
+      events.push({
+        type: 'city.captured',
+        cityId: report.cityId,
+        fromFactionId: report.defenderFactionId,
+        toFactionId: report.attackerFactionId
+      });
+    }
+  }
+  for (const factionId of turn.eliminatedFactionIds) {
+    events.push({ type: 'faction.eliminated', factionId });
+  }
+  return { ok: true, state: turn.state, events };
 });
 
 // ---------- 分发 ----------
@@ -63,6 +98,22 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
       return ctx.actorFactionId === state.playerFactionId
         ? { ok: true }
         : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以结束回合' };
+    case 'army.create': {
+      const plan = planCreateArmy(state, ctx.actorFactionId, command);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'army.march': {
+      const plan = planMarch(state, ctx.actorFactionId, command);
+      return plan.ok
+        ? { ok: true }
+        : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'army.disband': {
+      const plan = planDisband(state, ctx.actorFactionId, command.armyId);
+      return plan.ok
+        ? { ok: true }
+        : { ok: false, code: plan.code, message: plan.message };
+    }
     default: {
       const unknown = command as { type: string };
       return {

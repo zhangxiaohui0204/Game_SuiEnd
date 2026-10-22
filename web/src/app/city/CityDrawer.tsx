@@ -8,6 +8,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 import type { City } from '../../core/types';
 import type { CityStatName } from '../../data/schemas';
 import StatBar from '../common/StatBar';
+import MilitaryPanel from '../military/MilitaryPanel';
 import PersonnelPanel from '../personnel/PersonnelPanel';
 import { formatNumber, formatWan } from '../format';
 import { useGameStore } from '../store/gameStore';
@@ -145,7 +146,7 @@ export default function CityDrawer({ cityId, onClose }: CityDrawerProps) {
               </Tabs.Content>
 
               <Tabs.Content value="military" className="city-tab-panel">
-                <TabPlaceholder title="军事" task="P3 军事面板" />
+                <MilitaryPanel city={city} readOnly={!isOwn} />
               </Tabs.Content>
 
               <Tabs.Content value="personnel" className="city-tab-panel">

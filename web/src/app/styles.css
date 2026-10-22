@@ -1535,6 +1535,201 @@ img.officer-portrait {
   color: var(--dim);
 }
 
+/* ---------- 军事与战报（P1-09） ---------- */
+
+.military-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.military-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.military-head h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+
+.army-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.army-form h3 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 15px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper-value {
+  min-width: 76px;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 16px;
+  text-align: center;
+}
+
+.army-preview {
+  padding-top: 4px;
+}
+
+.army-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.army-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.army-status {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.army-status-defend {
+  border-color: rgba(127, 155, 106, 0.45);
+  color: var(--green);
+}
+
+.army-status-march {
+  border-color: rgba(200, 168, 106, 0.55);
+  color: var(--gold-bright);
+}
+
+.battle-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(8, 7, 5, 0.72);
+}
+
+.battle-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 31;
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(86vh, 760px);
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid rgba(200, 168, 106, 0.35);
+  border-radius: 10px;
+  background: var(--paper-soft);
+  box-shadow: var(--shadow);
+  transform: translate(-50%, -50%);
+}
+
+.battle-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.battle-dialog-title {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.battle-report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.battle-report {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.battle-report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.battle-report-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.battle-result {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.battle-result-attacker {
+  border-color: rgba(127, 155, 106, 0.5);
+  color: var(--green);
+}
+
+.battle-result-defender {
+  border-color: rgba(184, 92, 74, 0.55);
+  color: #e3a18f;
+}
+
+.battle-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+}
+
+.battle-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.battle-lines li {
+  position: relative;
+  padding-left: 12px;
+}
+
+.battle-lines li::before {
+  position: absolute;
+  left: 2px;
+  color: var(--gold);
+  content: '·';
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-node-inner {
     transition: none;

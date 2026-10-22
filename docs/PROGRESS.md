@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-22 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `6fbb604`（本文档提交后提交号会前进一位） |
-| 当前阶段 | P1 垂直切片；P1-10a 完成，下一步 P1-10b 存档序列化 |
-| 测试基线 | 183 passed + host smoke OK；typecheck / lint / build 通过 |
+| 当前阶段 | P1 垂直切片；P1-10b 完成，下一步 P1-10c 选槽与自动存档 |
+| 测试基线 | 191 passed + host smoke OK；typecheck / lint / build 通过 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -30,7 +30,7 @@
 | 阶段 | 状态 | 说明 |
 | --- | --- | --- |
 | P0 工程骨架 | DONE | 宿主、前端外壳、数据 schema、构建链路；CI 配置已提交，未在本机复跑 |
-| P1 垂直切片 | IN PROGRESS | P1-01 ~ P1-10a DONE；P1-10b/c TODO |
+| P1 垂直切片 | IN PROGRESS | P1-01 ~ P1-10b DONE；P1-10c TODO |
 | P2 核心系统 | TODO | AI、人事、军事、外交、政策、事件、40 城 |
 | P3 五套面板 | TODO | 政策/军事/外交/人事/城池面板 |
 | P4 内容与打磨 | TODO | 事件、平衡、打包、性能 |
@@ -50,8 +50,8 @@
 | P1-08 | 武将列表与占位立绘 | DONE | 本城列表、排序筛选、详情、忠诚拆解、`PlaceholderProvider` |
 | P1-09 | 最小战斗 | DONE | 编成/解散、相邻出征、月底战斗、战报、易主与灭国 |
 | P1-10a | 宿主存档 API | DONE | `/api/saves` 列表与读写删、双文件、白名单、8MB 上限 |
-| P1-10b | 存档序列化 | **TODO（下一步）** | `core/save.ts`、FNV-1a、迁移链 |
-| P1-10c | 选槽与自动存档 | TODO | 3 槽位卡、历史惯性档位、自动写活跃槽 |
+| P1-10b | 存档序列化 | DONE | `core/save.ts`、FNV-1a、迁移链、形状与不变式校验 |
+| P1-10c | 选槽与自动存档 | **TODO（下一步）** | 3 槽位卡、历史惯性档位、自动写活跃槽 |
 
 ### 最近提交
 
@@ -68,13 +68,13 @@
 | 层 | 位置 | 状态 |
 | --- | --- | --- |
 | C++ 宿主 | `host/src/`、`cmake/` | P0 完成：端口探测、单实例、静态文件、`/api/health`、`/api/version`；P1-10a 新增 `/api/saves` 双文件存取 |
-| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`battle`、`military`、`log`、`geo`、`map` |
+| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`battle`、`military`、`save`、`log`、`geo`、`map` |
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
 | 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单、HUD、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、占位立绘 |
 | 内容 | `web/public/data/` | 5 城、3 势力、10 将、`balance.json`、`map.json` |
-| 测试 | `web/src/test/` | 183 个用例（core / data / app） |
+| 测试 | `web/src/test/` | 191 个用例（core / data / app） |
 
-尚未创建：`core/ai/`、`core/save.ts`、`history.json`、`ai.json`、40 城/6 势力/80 将完整内容。
+尚未创建：`core/ai/`、`history.json`、`ai.json`、40 城/6 势力/80 将完整内容。
 
 ## 4. 新环境跑起来
 
@@ -128,18 +128,19 @@ npm run dev          # Vite 5173，/api 代理到宿主 8080
 8. **历史惯性**：史实只作限时、带条件的目标权重，不按时间轴播放命令；详见 AI 设计稿。
 9. **首版范围**：40 城、6 势力（唐/郑/夏/瓦岗/西秦/梁）、80 将；当前样例仍是 5 城/3 势力/10 将。
 
-## 6. 下一步：P1-10b 存档序列化
+## 6. 下一步：P1-10c 选槽与自动存档
 
-目标：在 `core/save.ts` 打通 SaveFile 序列化/反序列化，让前端可以安全读写 P1-10a 落盘的数据。
+目标：把存档 API 与序列化接到主菜单与回合流程，完成“选槽 → 续玩/开新局 → 自动存档”的 P1 闭环。
 
-- `serialize(state, meta)`：生成顶层 `format/version/createdAt/updatedAt/meta/state/checksum`。
-- `deserialize(json)`：解析 → 格式/版本校验 → FNV-1a 校验和 → 迁移链 → `assertValid` → 返回 GameState。
-- 必须持久化：`rng.seed/counter/forks`、`pendingEvents`、最近 100 条日志；UI 状态与 DomainEvent 不写存档。
-- 失败策略：任何字段缺失/类型错误/校验和不符都 fail-closed，返回带错误码的结果，不产生半初始化状态。
-- 验收：固定种子读档后状态哈希与 RNG 序列一致；手改存档被拒绝；v1 档可载入。
-- 相关文件：新建 `web/src/core/save.ts`、`web/src/core/state.ts`（`assertValid`）、`web/src/data/schemas.ts`、`web/src/test/core/save.test.ts`、`docs/superpowers/specs/2026-10-19-save-system-design.md`。
+- 主菜单：`GET /api/saves` 渲染 3 张槽位卡（势力/年月/时长/截图）；空槽“开新局”，有档“继续”。
+- 进入游戏：有档槽 `GET :slot` → `deserializeSave` → 替换 store；空槽 → `startNewGame` → 立即 PUT 该槽。
+- 自动存档：每次 `turn.end` 成功后 PUT 活跃槽；手动保存同写活跃槽，严格保持 3 份。
+- 历史惯性档位：强/中/弱/关闭，默认中，写入 `flags` 并随存档持久化（AI 在 P2 使用）。
+- UI 状态：读档后重置 `selectedCityId` 等 UI 状态；活跃槽 id 只存 UI/内存，不写 GameState。
+- 验收：不碰键盘完成选槽→续玩→存档；档位可改并持久化；读档后 UI 状态重置；严格 3 份。
+- 相关文件：`web/src/app/menu/MainMenu.tsx`、`web/src/app/store/gameStore.ts`、`web/src/app/game/GameShell.tsx`、`web/src/core/save.ts`、新建 `web/src/app/save/`。
 
-P1-10b 完成后进入 P1-10c 选槽与自动存档，完成 P1 退出条件。
+P1-10c 完成后 P1 退出条件即满足，可进入 P2 核心系统。
 
 ## 7. 已知缺口与风险
 
@@ -149,9 +150,10 @@ P1-10b 完成后进入 P1-10c 选槽与自动存档，完成 P1 退出条件。
 - 每城最多 1 支军团；已提供“解散”退回兵力与粮草，但暂无撤回/运粮/多军团编队。
 - 战报是瞬时事件，关闭即丢弃、不写存档；P2 再加回放与俘虏操作。
 - 地图上暂不绘制军团标记与路线，行军状态只在城池军事页展示。
-- 宿主存档 API 只校验顶层 `format/version/updatedAt/meta` 并原样保存 `state`，不做游戏状态解析；完整校验在 P1-10b。
+- 宿主存档 API 只校验顶层 `format/version/updatedAt/meta` 并原样保存 `state`；前端 `core/save.ts` 负责形状、校验和、迁移链与 `assertValid`，读档后深冻结。
 - `GET /api/saves` 返回 `summary`（即 `.meta.json` 内容）；若全量档存在但摘要缺失/损坏，返回 `summaryMissing:true`，前端需允许删除重写。
 - 存档目录默认在可执行文件旁；测试/多实例可用 `--saves` 指向独立目录。
+- 选槽、读档与自动存档 UI 尚未接入，属于 P1-10c；当前游戏仍从主菜单开新局。
 - 人事页当前只做“本城武将”；全局人事面板与在野/俘虏/官职分页属于 P3，导航“人事”仍为禁用占位。
 - 忠诚拆解只计算回归、君主魅力、势力声望三项；官职、俸禄、相性、闲置、战败/离间标注“P2 接入”，且不参与月度结算。
 - 敌方城池的人事页固定提示“情报不足”，情报等级系统在 P2-11 接入。
@@ -183,7 +185,7 @@ P1-10b 完成后进入 P1-10c 选槽与自动存档，完成 P1 退出条件。
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 183 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 191 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单能开始新游戏，地图 5 城可点击，城池抽屉可打开/关闭。
@@ -191,7 +193,7 @@ P1-10b 完成后进入 P1-10c 选槽与自动存档，完成 P1 退出条件。
 - [ ] 人事页可排序/筛选武将，详情与忠诚拆解可展开，占位立绘无破图。
 - [ ] 军事页可编成/解散军团，出征相邻敌城后结束回合弹出战报。
 - [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。
-- [ ] 阅读 `04-phase-tasks.md` 的 P1-10b 与本文第 6 节。
+- [ ] 阅读 `04-phase-tasks.md` 的 P1-10c 与本文第 6 节。
 - [ ] 完成任务后更新本文件、`04-phase-tasks.md` 状态与测试数。
 
 ## 10. 维护规则

@@ -6,7 +6,7 @@ import type { GameState, Scenario } from './types';
 import type { GameData } from '../data/schemas';
 
 /** 深冻结，保证初始状态不可变（Immer 后续从快照派生新状态）。 */
-function deepFreeze<T>(value: T): T {
+export function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value);
     for (const child of Object.values(value as Record<string, unknown>)) {

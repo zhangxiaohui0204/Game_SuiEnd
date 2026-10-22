@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-22 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `93f2823`（P2-01 提交；本文档改动未提交） |
-| 当前阶段 | P2 核心系统进行中；P2-01 人事与忠诚、P2-02 官职与任命、P2-03 军团与行军、P2-04 战斗深化 DONE，下一步 P2-05 外交 |
-| 测试基线 | 318 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
+| 当前阶段 | P2 核心系统进行中；P2-01 人事与忠诚、P2-02 官职与任命、P2-03 军团与行军、P2-04 战斗深化、P2-05 外交 DONE，下一步 P2-06 政策 |
+| 测试基线 | 337 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -28,6 +28,7 @@
 - P2-02 官职与任命已在规则层落地：中央官职/太守槽位、任命/罢免、太守内政加成、空缺查询、每月俸禄与欠薪忠诚惩罚；任命 UI 留待 P3-06。
 - P2-03 军团与行军已在规则层落地：多跳路线/ETA、月底逐跳移动、友城驻防、撤回、运粮、补给线与断粮降士气；军事面板的目标选择仍留待 P3-03。
 - P2-04 战斗深化已在规则层落地：阵法/战法/单挑/俘获/围攻与战力预估，100 场固定种子测试通过；战前与战报 UI 留待 P3-04。
+- P2-05 外交已在规则层落地：关系值、9 类动作、次月答复、条约 tick/撕毁、宣战敌意与和平吞并；外交面板留待 P3-05。
 
 ## 2. 当前进度
 
@@ -67,7 +68,7 @@
 | P2-02 | 官职与任命 | DONE | `office` 配置、任命/罢免、太守加成、空缺查询、俸禄与忠诚分项 |
 | P2-03 | 军团与行军 | DONE | 多跳路线/ETA、月底移动、驻防、撤回、运粮、补给线 |
 | P2-04 | 战斗深化 | DONE | 阵法/战法/单挑/俘获/围攻、战力预估、100 场固定种子 |
-| P2-05 | 外交 | TODO | 关系值、9 类动作、条约 |
+| P2-05 | 外交 | DONE | 关系值、9 类动作、条约/tick/撕毁、次月答复、和平吞并 |
 | P2-06 | 政策 | TODO | 3 槽位、14 项政策、modifier 聚合 |
 | P2-07 | 事件引擎 | TODO | 条件 DSL、选项、延迟事件 |
 | P2-08a | 势力 AI 骨架 | TODO | `ai.json`、确定性预算 |
@@ -92,11 +93,11 @@
 | 层 | 位置 | 状态 |
 | --- | --- | --- |
 | C++ 宿主 | `host/src/`、`cmake/` | P0 完成：端口探测、单实例、静态文件、`/api/health`、`/api/version`；P1-10a 新增 `/api/saves` 双文件存取 |
-| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`personnelSettle`、`personnelCommands`、`offices`、`battle`、`military`、`save`、`log`、`geo`、`map` |
+| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`personnelSettle`、`personnelCommands`、`offices`、`battle`、`military`、`diplomacy`、`save`、`log`、`geo`、`map` |
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
 | 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、占位立绘 |
 | 内容 | `web/public/data/` | 5 城、3 势力、10 将、`balance.json`（含官职配置）、`map.json` |
-| 测试 | `web/src/test/` | 318 个用例（core / data / app），含存档、选槽、历史惯性、P2-01 人事忠诚、P2-02 官职任命、P2-03 行军补给与 P2-04 战斗深化 |
+| 测试 | `web/src/test/` | 337 个用例（core / data / app），含存档、选槽、历史惯性、P2-01 人事忠诚、P2-02 官职任命、P2-03 行军补给、P2-04 战斗深化与 P2-05 外交 |
 
 尚未创建：`core/ai/`、`history.json`、`ai.json`、40 城/6 势力/80 将完整内容。
 
@@ -217,7 +218,19 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 战报：新增阵法、战法、单挑、俘获、围城等级与双方士气字段；仅瞬时数据，不写存档。
 - 稳定性：`battle.test.ts` 用 100 个固定种子验证伤亡/存活/胜负/俘获不变式与同 seed 一致性。
 
-**下一步**：P2-05 外交（关系值、9 类动作、条约、次月答复）。
+## 6.5 P2-05 已完成：外交
+
+设计稿 `docs/superpowers/specs/2026-10-22-p2-05-diplomacy-design.md`，实施计划 `docs/superpowers/plans/2026-10-22-p2-05-diplomacy.md`。
+
+- 关系：`relations` 键按势力 id 字典序，−100~+100；月度向 0 衰减。
+- 动作：送礼/同盟/停战/联姻/称臣/劝降/借兵/离间/宣战，统一走 `diplomacy.action` 与 `planDiplomacyAction`。
+- 次月答复：条约类动作写入 `pendingEvents`（`diplomacy.reply`），结束回合在日期推进后处理。
+- 条约：`treaties` 月度倒计时，到期移除并产生 `treaty.expired`；宣战撕毁全部双方条约并产生 `treaty.broken`。
+- 宣战：关系 −40、声望扣 `declareWarPrestigeLoss`，每份被撕条约再扣 `breakTreatyPrestigeLoss`；写入 `diplomacy.war.<pair>`，`attitudeOf` 返回 hostile；停战/同盟清除。
+- 和平吞并：劝降接受后目标城池/武将/军团/政策/仓库/俘虏持有关系转入主动方，删除目标势力。
+- 限制：每势力每月 1 次外交动作；答复为确定性阈值；称臣只做“目标向主动方称臣”。
+
+**下一步**：P2-06 政策（3 槽位、14 项政策、modifier 聚合）。
 
 ## 7. 已知缺口与风险
 
@@ -225,6 +238,9 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - P2-04 已实现阵法/战法/单挑/俘获/多回合围攻；兵种相克、地形系数、战前/战报 UI 与 AI 战术选择仍分别留待 P2-09、P3-04、P2-08a。
 - 战败方武将中，命中俘获的进入 `personnel.captives`；未命中的仍留在被占城池、保留原势力标记，这是 P1 起的既有行为，俘虏招降 UI 在 P3-04/P3-06。
 - 单挑只调整士气，不产生受伤/死亡；围攻不建独立营寨或工事实体，粮道与撤退复用 P2-03。
+- 外交面板未接入（P3-05）；AI 主动外交与态度权重在 P2-08a；当前每势力每月只能执行 1 次外交动作。
+- 外交答复为确定性阈值，不使用随机数；称臣只做“目标向主动方称臣”，拥立/反向称臣、联姻子嗣与贸易留待后续。
+- 劝降吞并会删除目标势力，并清理条约/关系/待答复事件；历史锚点 flags 等跨系统引用尚未清理，P2-08b 接入时需补。
 - 每城最多 1 支军团；已提供解散、撤回与运粮，但暂无多军团编队、运输队实体与截粮玩法。
 - 行军路线只允许穿过本势力城池，目标可为敌城或友城；首版 ETA 只按跳数计，尚无地形/兵种速度差异与关隘绕行。
 - 撤回按“立即回城”处理，不建返程路线；补给线按出发城与已走路段判定，切断时只掉士气，不会自动断粮或投降。
@@ -273,11 +289,12 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 10. `docs/superpowers/specs/2026-10-22-p2-02-offices-appointment-design.md`：官职与任命。
 11. `docs/superpowers/specs/2026-10-22-p2-03-army-march-logistics-design.md`：军团与行军。
 12. `docs/superpowers/specs/2026-10-22-p2-04-battle-depth-design.md`：战斗深化。
+13. `docs/superpowers/specs/2026-10-22-p2-05-diplomacy-design.md`：外交。
 
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 318 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 337 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。
@@ -292,6 +309,9 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - [ ] 规则层抽查：`army.orders` 可设置阵法/战法/单挑/围城；战报包含阵法、单挑、俘获与围城等级。
 - [ ] 规则层抽查：开启围城的战败军团进入 `siege` 且 `city.siege` 增加；围攻胜利后占城。
 - [ ] `battle.test.ts` 100 场固定种子测试通过。
+- [ ] 规则层抽查：`diplomacy.action` 送礼扣金加关系；同盟/停战/联姻/称臣次月生成条约。
+- [ ] 规则层抽查：宣战后 `treaties` 清空、声望下降、`attitudeOf` 为 hostile；停战答复后清除战争状态。
+- [ ] 规则层抽查：劝降接受后目标势力被吞并，`assertValid` 通过。
 - [ ] 军事页可编成/解散军团，出征相邻敌城后结束回合弹出战报。
 - [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。
 - [ ] 阅读 `04-phase-tasks.md` 的 P2 任务与本文第 6 节。

@@ -113,10 +113,31 @@ export type TreatyType = 'alliance' | 'truce' | 'marriage' | 'vassal';
 
 export interface Treaty {
   id: string;
+  /** 主动方；称臣条约中为称臣方。 */
   a: string;
+  /** 目标方；称臣条约中为宗主方。 */
   b: string;
   type: TreatyType;
   monthsLeft: number;
+}
+
+/** 外交动作（P2-05）：送礼/同盟/停战/联姻/称臣/劝降/借兵/离间/宣战。 */
+export type DiploAction =
+  | 'gift'
+  | 'alliance'
+  | 'truce'
+  | 'marriage'
+  | 'vassal'
+  | 'persuade'
+  | 'borrow'
+  | 'intrigue'
+  | 'declare_war';
+
+export interface DiploOffer {
+  /** 送礼金额；缺省取 balance.diplomacy.giftGold。 */
+  gold?: number;
+  /** 离间目标武将。 */
+  officerId?: string;
 }
 
 // ---------- 事件 / 日志 ----------
@@ -246,7 +267,23 @@ export type DomainEvent =
   | { type: 'officer.released'; officerId: string; factionId: string }
   | { type: 'officer.executed'; officerId: string; factionId: string }
   | { type: 'officer.appointed'; officerId: string; factionId: string; post: PostRef }
-  | { type: 'officer.dismissed'; officerId: string; factionId: string; post: PostRef };
+  | { type: 'officer.dismissed'; officerId: string; factionId: string; post: PostRef }
+  | {
+      type: 'diplomacy.replied';
+      target: string;
+      action: DiploAction;
+      accepted: boolean;
+    }
+  | { type: 'diplomacy.declared'; actor: string; target: string }
+  | { type: 'treaty.expired'; treatyId: string; treatyType: TreatyType; a: string; b: string }
+  | {
+      type: 'treaty.broken';
+      treatyId: string;
+      treatyType: TreatyType;
+      a: string;
+      b: string;
+      by: string;
+    };
 
 /** 历史惯性档位（P1-10c）：关闭 / 弱 / 中 / 强，默认中，写入 flags。 */
 export type HistoryInertiaLevel = 'off' | 'weak' | 'medium' | 'strong';
@@ -281,7 +318,13 @@ export type Command =
   | { type: 'personnel.release'; officerId: string }
   | { type: 'personnel.execute'; officerId: string }
   | { type: 'personnel.appoint'; officerId: string; post: PostRef }
-  | { type: 'personnel.dismiss'; officerId: string };
+  | { type: 'personnel.dismiss'; officerId: string }
+  | {
+      type: 'diplomacy.action';
+      targetFactionId: string;
+      action: DiploAction;
+      offer?: DiploOffer;
+    };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: DomainEvent[] }

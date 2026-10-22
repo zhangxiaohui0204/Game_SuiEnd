@@ -164,4 +164,14 @@ describe('BalanceSchema', () => {
     }
     expect(BalanceSchema.safeParse(broken).success).toBe(false);
   });
+
+  it('外交配置缺失送礼金额时校验失败', () => {
+    const broken = structuredClone(validBalance) as unknown as {
+      diplomacy?: { giftGold?: number };
+    };
+    if (broken.diplomacy !== undefined) {
+      delete broken.diplomacy.giftGold;
+    }
+    expect(BalanceSchema.safeParse(broken).success).toBe(false);
+  });
 });

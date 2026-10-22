@@ -4,6 +4,7 @@
  * P2-01 在日期推进前接入人事结算；结算顺序为 行军/战斗 → 经济 → 人事 → 日期推进 → 日志。
  * 时间只在 endTurn/resolveTurn 内推进一次；顺序变化必须更新文档并重跑固定种子回归。
  */
+import { resolveDiplomacyReplies, tickDiplomacy } from './diplomacy';
 import { settleCity, seasonOfMonth } from './economy';
 import { appendLog } from './log';
 import { resolveMovement } from './military';
@@ -39,15 +40,17 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
   );
 
   const settled = settlePersonnel({ ...movement.state, cities }, balance, nextDate);
-  const nextState: GameState = { ...settled.state, date: nextDate };
+  const diplomacyTick = tickDiplomacy(settled.state, balance);
+  const dated: GameState = { ...diplomacyTick.state, date: nextDate };
+  const replies = resolveDiplomacyReplies(dated, nextDate, balance);
   return {
     state: {
-      ...nextState,
-      log: appendLog(settled.state, `${nextDate.year}年${nextDate.month}月结算完成`, nextDate)
+      ...replies.state,
+      log: appendLog(replies.state, `${nextDate.year}年${nextDate.month}月结算完成`, nextDate)
     },
     reports: movement.reports,
     eliminatedFactionIds: movement.eliminatedFactionIds,
-    events: settled.events
+    events: [...settled.events, ...diplomacyTick.events, ...replies.events]
   };
 }
 

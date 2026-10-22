@@ -2,6 +2,7 @@
  * 状态初始化与不变式校验（P1-01）。
  * 确定性：initGame 不引入任何随机数或时钟，同参数必然得到相同结果。
  */
+import { relationKey } from './diplomacy';
 import type { GameState, Scenario } from './types';
 import type { GameData } from '../data/schemas';
 
@@ -210,6 +211,50 @@ export function assertValid(state: GameState): void {
       errors.push(
         `势力 "${factionId}" 的 rulerId "${faction.rulerId}" 不是本势力武将（字段 rulerId）`
       );
+    }
+  }
+
+  for (const [key, value] of Object.entries(state.relations)) {
+    const parts = key.split('|');
+    if (parts.length !== 2 || !factionIds.has(parts[0] ?? '') || !factionIds.has(parts[1] ?? '')) {
+      errors.push(`外交关系键 "${key}" 必须引用两个存在的势力`);
+    } else if (relationKey(parts[0] ?? '', parts[1] ?? '') !== key) {
+      errors.push(`外交关系键 "${key}" 必须按势力 id 字典序排列`);
+    }
+    if (!Number.isInteger(value) || value < -100 || value > 100) {
+      errors.push(`外交关系 "${key}" 的值必须是 -100..100 的整数`);
+    }
+  }
+
+  const treatyKeys = new Set<string>();
+  for (const [index, treaty] of state.treaties.entries()) {
+    if (!factionIds.has(treaty.a) || !factionIds.has(treaty.b) || treaty.a === treaty.b) {
+      errors.push(`条约 #${index} 的双方势力非法`);
+    }
+    if (!['alliance', 'truce', 'marriage', 'vassal'].includes(treaty.type)) {
+      errors.push(`条约 #${index} 的类型 "${treaty.type}" 非法`);
+    }
+    if (!Number.isInteger(treaty.monthsLeft) || treaty.monthsLeft < 1) {
+      errors.push(`条约 #${index} 的 monthsLeft 必须是正整数`);
+    }
+    const key = `${relationKey(treaty.a, treaty.b)}:${treaty.type}`;
+    if (treatyKeys.has(key)) {
+      errors.push(`势力 "${treaty.a}" 与 "${treaty.b}" 重复签订 ${treaty.type} 条约`);
+    }
+    treatyKeys.add(key);
+  }
+
+  const pendingIds = new Set<string>();
+  for (const event of state.pendingEvents) {
+    if (pendingIds.has(event.id)) {
+      errors.push(`待处理事件 id "${event.id}" 重复`);
+    }
+    pendingIds.add(event.id);
+    if (event.eventId.length === 0) {
+      errors.push(`待处理事件 "${event.id}" 缺少 eventId`);
+    }
+    if (event.due.month < 1 || event.due.month > 12 || event.due.year < 1) {
+      errors.push(`待处理事件 "${event.id}" 的到期日期非法`);
     }
   }
 

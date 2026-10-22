@@ -331,7 +331,7 @@ function validateStateShape(value: unknown): value is GameState {
   if (
     !isStringRecord(state.relations) ||
     !Object.values(state.relations).every(
-      (item) => typeof item === 'number' && Number.isInteger(item)
+      (item) => typeof item === 'number' && Number.isInteger(item) && item >= -100 && item <= 100
     )
   ) {
     return false;

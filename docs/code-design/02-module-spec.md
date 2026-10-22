@@ -201,6 +201,7 @@ function attitude(state, actor, target): Attitude;
 - 同盟/停战/联姻/劝降为“次月答复”，通过 `pendingEvents` 实现。
 - 宣战立即生效，扣声望，触发对方 AI 敌意。
 - 关系值范围 −100~+100，越界截断。
+- P2-05 已实现 9 类动作、次月确定性答复、条约 tick/撕毁、称臣/借兵/离间与劝降吞并；每势力每月 1 次动作，`attitudeOf` 输出五档态度。
 
 ### 2.13 `events`
 

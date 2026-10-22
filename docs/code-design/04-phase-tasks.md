@@ -81,7 +81,7 @@
 
 **目标**：人事、军事、外交、政策、事件、AI 全部可运行；40 城数据接入。
 
-**任务状态**：P2-01 DONE（规则层：`GameState.personnel`、月度忠诚结算、招募/赏赐/招降/释放/处决、出走/叛变）；P2-02 DONE（官职槽、任命/罢免、太守加成、俸禄、空缺查询）；P2-03 DONE（多跳路线/ETA、月底移动、驻防、撤回、运粮、补给线）；P2-04 DONE（阵法/战法/单挑/俘获/围攻、战力预估、100 场固定种子）；P2-05 ~ P2-12 TODO。设计见 `docs/superpowers/specs/2026-10-22-p2-01-personnel-loyalty-design.md`、`docs/superpowers/specs/2026-10-22-p2-02-offices-appointment-design.md`、`docs/superpowers/specs/2026-10-22-p2-03-army-march-logistics-design.md` 与 `docs/superpowers/specs/2026-10-22-p2-04-battle-depth-design.md`。
+**任务状态**：P2-01 DONE（规则层：`GameState.personnel`、月度忠诚结算、招募/赏赐/招降/释放/处决、出走/叛变）；P2-02 DONE（官职槽、任命/罢免、太守加成、俸禄、空缺查询）；P2-03 DONE（多跳路线/ETA、月底移动、驻防、撤回、运粮、补给线）；P2-04 DONE（阵法/战法/单挑/俘获/围攻、战力预估、100 场固定种子）；P2-05 DONE（关系值、9 类动作、条约 tick/撕毁、次月答复、和平吞并）；P2-06 ~ P2-12 TODO。设计见 `docs/superpowers/specs/2026-10-22-p2-01-personnel-loyalty-design.md`、`docs/superpowers/specs/2026-10-22-p2-02-offices-appointment-design.md`、`docs/superpowers/specs/2026-10-22-p2-03-army-march-logistics-design.md`、`docs/superpowers/specs/2026-10-22-p2-04-battle-depth-design.md` 与 `docs/superpowers/specs/2026-10-22-p2-05-diplomacy-design.md`。
 
 | ID | 任务 | 交付物 | 依赖 | 人日 | 验收 |
 | --- | --- | --- | --- | --- | --- |

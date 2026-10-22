@@ -63,6 +63,13 @@ bool parseOptions(int argc, char** argv, Options& out, std::string& error) {
     if (!error.empty()) {
       return false;
     }
+    if (takeValue(argc, argv, i, arg, "--saves", value, error)) {
+      out.savesDir = value;
+      continue;
+    }
+    if (!error.empty()) {
+      return false;
+    }
     if (takeValue(argc, argv, i, arg, "--log-level", value, error)) {
       out.logLevel = value;
       continue;
@@ -93,6 +100,7 @@ void printUsage() {
       << "用法：sui-end-host [选项]\n\n"
       << "  --port <端口>       起始端口，默认 8080；占用时自动尝试后 10 个\n"
       << "  --root <目录>       静态资源目录，默认 <可执行文件>/web\n"
+      << "  --saves <目录>      存档目录，默认 <可执行文件>/saves\n"
       << "  --no-browser        不自动打开浏览器\n"
       << "  --dev               开发模式（禁用静态缓存）\n"
       << "  --log-level <级别>  debug|info|warn|error，默认 info\n"

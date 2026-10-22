@@ -33,9 +33,12 @@ int main(int argc, char** argv) {
   const std::filesystem::path exeDir = executableDir(argc > 0 ? argv[0] : nullptr);
   const std::filesystem::path root =
       options.root.empty() ? exeDir / "web" : std::filesystem::absolute(options.root);
+  options.savesDir = options.savesDir.empty() ? exeDir / "saves"
+                                             : std::filesystem::absolute(options.savesDir);
 
   Logger::instance().init(exeDir / "logs", parseLogLevel(options.logLevel));
   Logger::instance().info(std::string("隋末·天下 宿主 v") + kVersion + " (" + kBuildDate + ")");
+  Logger::instance().info("存档目录：" + options.savesDir.u8string());
 
   if (!validateRoot(root, error)) {
     Logger::instance().error(error);

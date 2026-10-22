@@ -30,6 +30,13 @@ bool probeHealth(int port) {
 bool Server::start(const Options& options, const std::filesystem::path& root,
                    std::string& error) {
   const std::string rootUtf8 = root.u8string();
+  const std::filesystem::path savesDir =
+      options.savesDir.empty() ? std::filesystem::current_path() / "saves"
+                               : options.savesDir;
+  saves_ = saves::SaveStore::create(savesDir, error);
+  if (!saves_) {
+    return false;
+  }
 
   for (int candidate = options.port; candidate <= options.port + 10 && candidate <= 65535;
        ++candidate) {
@@ -56,6 +63,7 @@ bool Server::start(const Options& options, const std::filesystem::path& root,
 
     mg_set_request_handler(context, "/api/health", api::health, this);
     mg_set_request_handler(context, "/api/version", api::version, this);
+    mg_set_request_handler(context, "/api/saves", saves::handle, saves_.get());
 
     context_ = context;
     port_ = candidate;
@@ -74,6 +82,7 @@ void Server::stop() {
     context_ = nullptr;
     port_ = 0;
   }
+  saves_.reset();
 }
 
 }

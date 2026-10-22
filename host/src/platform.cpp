@@ -74,6 +74,16 @@ bool openBrowser(const std::string& url) {
 #endif
 }
 
+bool replaceFile(const std::filesystem::path& from, const std::filesystem::path& to) {
+#if defined(_WIN32)
+  return MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+#else
+  std::error_code ec;
+  std::filesystem::rename(from, to, ec);
+  return !ec;
+#endif
+}
+
 void installSignalHandlers() {
   std::signal(SIGINT, handleSignal);
 #ifdef SIGTERM

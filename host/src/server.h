@@ -1,8 +1,10 @@
 #pragma once
 
 #include "cli.h"
+#include "saves.h"
 
 #include <filesystem>
+#include <memory>
 #include <string>
 
 struct mg_context;
@@ -21,6 +23,7 @@ class Server {
   mg_context* context_ = nullptr;
   int port_ = 0;
   bool reusedExisting_ = false;
+  std::unique_ptr<saves::SaveStore> saves_;
 };
 
 }

@@ -2,7 +2,7 @@
 
 单机、回合制、历史模拟 SLG。玩家扮演隋末群雄之一，在 40 城地图上经营城池、招募人才、管理官员、征伐外交，最终统一天下。
 
-当前状态：**P1 垂直切片进行中**。P1-01 ~ P1-09 已完成（规则层、store、地图、城池抽屉、HUD、武将列表、最小战斗）；下一步 P1-10a 宿主存档 API。
+当前状态：**P1 垂直切片进行中**。P1-01 ~ P1-10a 已完成（规则层、store、地图、城池抽屉、HUD、武将列表、最小战斗、宿主存档 API）；下一步 P1-10b 存档序列化。
 
 进度与跨环境交接：`docs/PROGRESS.md`。
 
@@ -44,6 +44,7 @@ cmake --build build -j
 ```bash
 ./build/host/sui-end-host --no-browser --port 9000
 ./build/host/sui-end-host --root ./web/dist
+./build/host/sui-end-host --saves ./saves
 ./build/host/sui-end-host --log-level debug
 ```
 
@@ -142,8 +143,9 @@ P1 已完成：
 - P1-07：六项资源 HUD、缺粮/欠饷警告、结束回合检查清单、结算 toast、可展开日志条。
 - P1-08：本城武将列表、排序与筛选 chips、武将详情、五维/适性/特技、忠诚拆解、`PlaceholderProvider` 占位立绘。
 - P1-09：军团编成/解散、相邻敌城出征、月底战斗结算、战报弹窗、城池易主与势力灭国。
+- P1-10a：宿主 `/api/saves` 3 槽位列表、`/api/saves/:slot` 读写删、双文件原子写入、槽位白名单与 8MB 上限。
 
-P1 未完成：宿主存档 API、存档序列化与选槽。
+P1 未完成：存档序列化与选槽/自动存档。
 
 ## 文档
 

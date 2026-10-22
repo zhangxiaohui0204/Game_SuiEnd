@@ -198,20 +198,35 @@ const char *options[] = {
 ```cpp
 mg_set_request_handler(ctx, "/api/health",  healthHandler,  this);
 mg_set_request_handler(ctx, "/api/version", versionHandler, this);
-mg_set_request_handler(ctx, "/api/saves/",  savesHandler,   this);
+mg_set_request_handler(ctx, "/api/saves",   savesHandler,   this);
 ```
 
-CivetWeb 的 handler 支持前缀匹配：`/api/saves/` 会匹配 `/api/saves/slot1`。
+CivetWeb 的 handler 支持前缀匹配：`/api/saves` 会匹配 `/api/saves/slot1`。
+`savesHandler` 内部按 URI 分发：`/api/saves` 与 `/api/saves/` 走列表，其余解析槽位。
 静态文件由 `document_root` 处理；前端使用 Hash 路由（`#/city/luoyang`），不需要 SPA fallback。
 
 | 路由 | 方法 | 返回 |
 | --- | --- | --- |
 | `/api/health` | GET | `{"app":"sui-end","status":"ok","version":"0.1.0"}` |
 | `/api/version` | GET | 版本、构建时间、Web 资源 hash |
-| `/api/saves` | GET | 必需：3 槽位列表，逐槽读 `<slot>.meta.json` 摘要回传；缺失返回 `exists:false` |
+| `/api/saves` | GET | 3 槽位列表，逐槽读 `<slot>.meta.json` 摘要回传；缺失返回 `exists:false` |
 | `/api/saves/:slot` | GET | 存档 JSON（完整 SaveFile）；不存在返回 404 |
 | `/api/saves/:slot` | PUT | 写入存档（双文件，见 5.4）；成功 204 |
 | `/api/saves/:slot` | DELETE | 删除 `<slot>.json` 与 `<slot>.meta.json`；成功 204 |
+
+列表响应（P1-10a 实现）：
+
+```json
+{"slots":[
+  {"slot":"slot1","exists":false},
+  {"slot":"slot2","exists":true,"summary":{"format":"sui-end-save","version":1,"updatedAt":"...","meta":{}}},
+  {"slot":"slot3","exists":true,"summaryMissing":true}
+]}
+```
+
+- `summary` 就是 `<slot>.meta.json` 的原文；前端读 `summary.meta` 展示槽位卡。
+- 全量档存在但摘要缺失/损坏时返回 `summaryMissing:true`，允许删除重写。
+- PUT 只校验顶层 `format/version/updatedAt/meta` 并原样保存 `state`，不解析游戏状态。
 
 **槽位校验**：白名单 `slot1|slot2|slot3`；其余一律 400（天然免疫路径穿越）。
 **请求体上限**：8MB；超过返回 413。

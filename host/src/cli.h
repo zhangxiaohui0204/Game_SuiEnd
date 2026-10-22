@@ -13,6 +13,7 @@ struct Options {
   bool showVersion = false;
   std::string logLevel = "info";
   std::filesystem::path root;
+  std::filesystem::path savesDir;
 };
 
 bool parseOptions(int argc, char** argv, Options& out, std::string& error);

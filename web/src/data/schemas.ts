@@ -218,6 +218,63 @@ const POLICY_MODIFIER_KEYS = [
   'order'
 ] as const;
 
+const EventConditionsSchema = z.object({
+  minCities: z.number().int().min(0).optional(),
+  maxCities: z.number().int().min(0).optional(),
+  minGold: z.number().min(0).optional(),
+  minFood: z.number().min(0).optional(),
+  minPrestige: z.number().min(0).max(100).optional(),
+  maxMorale: z.number().min(0).max(100).optional(),
+  relationBelow: z
+    .object({
+      targetFactionId: z.string().min(1),
+      value: z.number().min(-100).max(100)
+    })
+    .optional(),
+  flag: z.string().min(1).optional(),
+  notFlag: z.string().min(1).optional()
+});
+
+const EventEffectsSchema = z.object({
+  gold: z.number().int().optional(),
+  food: z.number().int().optional(),
+  morale: z.number().optional(),
+  order: z.number().optional(),
+  loyalty: z.number().optional(),
+  prestige: z.number().optional(),
+  legitimacy: z.number().optional(),
+  relation: z
+    .object({
+      targetFactionId: z.string().min(1),
+      delta: z.number()
+    })
+    .optional(),
+  setFlag: z.string().min(1).optional(),
+  clearFlag: z.string().min(1).optional(),
+  schedule: z
+    .object({
+      eventId: z.string().min(1),
+      months: z.number().int().positive()
+    })
+    .optional()
+});
+
+const EventOptionSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  description: z.string().min(1),
+  effects: EventEffectsSchema
+});
+
+const EventConfigSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string().min(1),
+  scheduledOnly: z.boolean().optional(),
+  conditions: EventConditionsSchema,
+  options: z.array(EventOptionSchema).min(2)
+});
+
 export const BalanceSchema = z.object({
   seasonCoeff: z.object({
     spring: z.number().min(0).max(3),
@@ -384,6 +441,7 @@ export const BalanceSchema = z.object({
       })
     )
   }),
+  events: z.array(EventConfigSchema),
   logistics: z.object({
     transportLossPerHop: z.number().min(0).max(1),
     supplyReserveMonths: z.number().min(0),

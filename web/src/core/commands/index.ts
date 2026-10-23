@@ -5,6 +5,7 @@
  */
 import { develop, planDevelop } from '../city';
 import { executeDiplomacyAction, planDiplomacyAction } from '../diplomacy';
+import { chooseEvent, planEventChoice } from '../events';
 import {
   createArmy,
   disband,
@@ -143,6 +144,10 @@ register('policy.enact', (state, command, ctx) =>
 
 register('policy.repeal', (state, command, ctx) =>
   repealPolicy(state, ctx.actorFactionId, command.policyId, ctx.balance)
+);
+
+register('event.choose', (state, command, ctx) =>
+  chooseEvent(state, ctx.actorFactionId, command, ctx.balance)
 );
 
 // ---------- turn.end（P1-03 流水线接线） ----------
@@ -298,6 +303,10 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
     }
     case 'policy.repeal': {
       const plan = planRepealPolicy(state, ctx.actorFactionId, command.policyId, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'event.choose': {
+      const plan = planEventChoice(state, ctx.actorFactionId, command, ctx.balance);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
     }
     default: {

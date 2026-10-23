@@ -6,6 +6,7 @@
  */
 import { resolveDiplomacyReplies, tickDiplomacy } from './diplomacy';
 import { settleCity, seasonOfMonth } from './economy';
+import { rollEvents } from './events';
 import { appendLog } from './log';
 import { resolveMovement } from './military';
 import { settlePersonnel } from './personnelSettle';
@@ -45,14 +46,21 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
   const diplomacyTick = tickDiplomacy(settled.state, balance);
   const dated: GameState = { ...diplomacyTick.state, date: nextDate };
   const replies = resolveDiplomacyReplies(dated, nextDate, balance);
+  const eventRoll = rollEvents(replies.state, balance, nextDate);
   return {
     state: {
-      ...replies.state,
-      log: appendLog(replies.state, `${nextDate.year}年${nextDate.month}月结算完成`, nextDate)
+      ...eventRoll.state,
+      log: appendLog(eventRoll.state, `${nextDate.year}年${nextDate.month}月结算完成`, nextDate)
     },
     reports: movement.reports,
     eliminatedFactionIds: movement.eliminatedFactionIds,
-    events: [...policyAdvance.events, ...settled.events, ...diplomacyTick.events, ...replies.events]
+    events: [
+      ...policyAdvance.events,
+      ...settled.events,
+      ...diplomacyTick.events,
+      ...replies.events,
+      ...eventRoll.events
+    ]
   };
 }
 

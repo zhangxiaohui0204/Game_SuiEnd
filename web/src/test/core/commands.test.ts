@@ -66,7 +66,11 @@ describe('命令总线', () => {
     if (result.ok) {
       expect(result.state).not.toBe(state);
       expect(result.state.date).toEqual({ year: 617, month: 2 });
-      expect(result.events).toEqual([{ type: 'turn.ended', date: { year: 617, month: 2 } }]);
+      expect(result.events[0]).toEqual({
+        type: 'turn.ended',
+        date: { year: 617, month: 2 }
+      });
+      expect(result.events.filter((event) => event.type === 'event.show')).toHaveLength(9);
     }
   });
 

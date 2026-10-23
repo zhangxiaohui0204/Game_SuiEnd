@@ -184,4 +184,12 @@ describe('BalanceSchema', () => {
     }
     expect(BalanceSchema.safeParse(broken).success).toBe(false);
   });
+
+  it('事件配置缺失时校验失败', () => {
+    const broken = structuredClone(validBalance) as unknown as {
+      events?: unknown;
+    };
+    delete broken.events;
+    expect(BalanceSchema.safeParse(broken).success).toBe(false);
+  });
 });

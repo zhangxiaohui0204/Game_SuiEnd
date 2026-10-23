@@ -267,6 +267,214 @@
       }
     }
   },
+  "events": [
+    {
+      "id": "jinyang_banner",
+      "name": "晋阳誓师",
+      "description": "晋阳城外旌旗蔽日，诸将请命。",
+      "conditions": { "minPrestige": 50 },
+      "options": [
+        {
+          "id": "raise",
+          "label": "举义",
+          "description": "声望 +5，金 -500；2 个月后突厥南下。",
+          "effects": {
+            "prestige": 5,
+            "gold": -500,
+            "setFlag": "event.chain.started",
+            "schedule": { "eventId": "turkic_raid", "months": 2 }
+          }
+        },
+        {
+          "id": "wait",
+          "label": "缓图",
+          "description": "金 +500，声望 -2。",
+          "effects": { "gold": 500, "prestige": -2 }
+        }
+      ]
+    },
+    {
+      "id": "harvest_festival",
+      "name": "秋收",
+      "description": "仓廪渐实，百姓请庆。",
+      "conditions": { "minFood": 1000 },
+      "options": [
+        {
+          "id": "feast",
+          "label": "宴飨",
+          "description": "粮 +500，民心 +2。",
+          "effects": { "food": 500, "morale": 2 }
+        },
+        {
+          "id": "sell",
+          "label": "粜粮",
+          "description": "金 +300。",
+          "effects": { "gold": 300 }
+        }
+      ]
+    },
+    {
+      "id": "refugees",
+      "name": "流民来投",
+      "description": "河东流民携老扶幼而来。",
+      "conditions": { "minCities": 2 },
+      "options": [
+        {
+          "id": "settle",
+          "label": "安置",
+          "description": "民心 +2，忠诚 +1，粮 -200。",
+          "effects": { "morale": 2, "loyalty": 1, "food": -200 }
+        },
+        {
+          "id": "tax",
+          "label": "课税",
+          "description": "金 +200，治安 -1。",
+          "effects": { "gold": 200, "order": -1 }
+        }
+      ]
+    },
+    {
+      "id": "border_raid",
+      "name": "边患",
+      "description": "边境烽火，斥候告急。",
+      "conditions": { "minCities": 2 },
+      "options": [
+        {
+          "id": "defend",
+          "label": "坚守",
+          "description": "金 -300，治安 +3。",
+          "effects": { "gold": -300, "order": 3 }
+        },
+        {
+          "id": "counter",
+          "label": "反击",
+          "description": "粮 -500，声望 +2。",
+          "effects": { "food": -500, "prestige": 2 }
+        }
+      ]
+    },
+    {
+      "id": "officer_dispute",
+      "name": "将帅失和",
+      "description": "军中两位将领因军功争执。",
+      "conditions": { "relationBelow": { "targetFactionId": "zheng", "value": 20 } },
+      "options": [
+        {
+          "id": "punish",
+          "label": "申饬",
+          "description": "忠诚 -1，治安 +2。",
+          "effects": { "loyalty": -1, "order": 2 }
+        },
+        {
+          "id": "mediate",
+          "label": "调停",
+          "description": "忠诚 +1，金 -200。",
+          "effects": { "loyalty": 1, "gold": -200 }
+        }
+      ]
+    },
+    {
+      "id": "caravan",
+      "name": "商队",
+      "description": "西域商队抵达，请求通市。",
+      "conditions": { "minGold": 1000 },
+      "options": [
+        {
+          "id": "trade",
+          "label": "通商",
+          "description": "金 +800，治安 -1。",
+          "effects": { "gold": 800, "order": -1 }
+        },
+        {
+          "id": "banquet",
+          "label": "宴请",
+          "description": "民心 +3，金 -200。",
+          "effects": { "morale": 3, "gold": -200 }
+        }
+      ]
+    },
+    {
+      "id": "plague",
+      "name": "疫病",
+      "description": "城中疫气蔓延，医官束手。",
+      "conditions": { "maxMorale": 80 },
+      "options": [
+        {
+          "id": "quarantine",
+          "label": "隔离",
+          "description": "民心 -3，粮 +200。",
+          "effects": { "morale": -3, "food": 200 }
+        },
+        {
+          "id": "medicine",
+          "label": "施药",
+          "description": "金 -500，忠诚 +1。",
+          "effects": { "gold": -500, "loyalty": 1 }
+        }
+      ]
+    },
+    {
+      "id": "turkic_raid",
+      "name": "突厥南下",
+      "description": "突厥骑兵越境，边城告急。",
+      "scheduledOnly": true,
+      "conditions": { "flag": "event.chain.started" },
+      "options": [
+        {
+          "id": "resist",
+          "label": "抵抗",
+          "description": "粮 -500，声望 +3。",
+          "effects": { "food": -500, "prestige": 3 }
+        },
+        {
+          "id": "bribe",
+          "label": "纳贡",
+          "description": "金 -300，民心 +2。",
+          "effects": { "gold": -300, "morale": 2 }
+        }
+      ]
+    },
+    {
+      "id": "scholar",
+      "name": "贤士来投",
+      "description": "有贤士自关中而来，愿效力麾下。",
+      "conditions": { "minPrestige": 50 },
+      "options": [
+        {
+          "id": "recruit",
+          "label": "延揽",
+          "description": "忠诚 +2，金 -300。",
+          "effects": { "loyalty": 2, "gold": -300 }
+        },
+        {
+          "id": "praise",
+          "label": "褒奖",
+          "description": "声望 +1，金 +200。",
+          "effects": { "prestige": 1, "gold": 200 }
+        }
+      ]
+    },
+    {
+      "id": "omen",
+      "name": "祥瑞",
+      "description": "白鹿现于城外，百姓以为吉兆。",
+      "conditions": { "minCities": 2 },
+      "options": [
+        {
+          "id": "celebrate",
+          "label": "庆贺",
+          "description": "声望 +3，民心 +2。",
+          "effects": { "prestige": 3, "morale": 2 }
+        },
+        {
+          "id": "sell",
+          "label": "献瑞",
+          "description": "金 +500，声望 -1。",
+          "effects": { "gold": 500, "prestige": -1 }
+        }
+      ]
+    }
+  ],
   "logistics": {
     "transportLossPerHop": 0.1,
     "supplyReserveMonths": 1,

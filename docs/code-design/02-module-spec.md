@@ -218,6 +218,7 @@ function scheduleEvent(state, event, dueDate): GameState;
 - 事件定义在 `events.json`，条件用受限 DSL（字段 + 比较 + 与/或），不执行任意脚本。
 - 同一事件只触发一次，除非 `repeatable: true`。
 - 条件不满足时降级为通用版本（`fallbackEventId`），或明确“跳过并记日志”，不锁死剧情。
+- P2-07 已实现 `rollEvents` / `planEventChoice` / `chooseEvent`；10 个样例事件、`event.offer`/`event.schedule` 队列、选项效果与 fired flag 去重已接入回合流水线。当前事件定义在 `balance.json` 的 `events` 组，`repeatable` 与 fallback 留待后续。
 
 ### 2.14 `ai`
 

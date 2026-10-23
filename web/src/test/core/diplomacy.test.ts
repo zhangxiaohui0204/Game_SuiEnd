@@ -202,7 +202,9 @@ describe('diplomacy 次月答复与条约', () => {
           event.type === 'diplomacy.replied' && event.accepted && event.action === 'alliance'
       )
     ).toBe(true);
-    expect(turn.state.pendingEvents).toHaveLength(0);
+    expect(
+      turn.state.pendingEvents.filter((event) => event.eventId === 'diplomacy.reply')
+    ).toHaveLength(0);
   });
 
   it('关系在答复时不足则拒绝并降低关系', () => {

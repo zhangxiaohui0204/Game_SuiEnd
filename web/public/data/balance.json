@@ -475,6 +475,59 @@
       ]
     }
   ],
+  "ai": {
+    "budget": { "maxCommands": 50, "maxEvaluations": 200 },
+    "defaultProfile": {
+      "aggression": 0.5,
+      "economy": 0.5,
+      "caution": 0.5,
+      "minGarrison": 2000,
+      "armyRatio": 0.45,
+      "minMorale": 45,
+      "recruitGold": 300,
+      "preferredPolicyId": "juntian",
+      "preferredFormation": "fish_scale",
+      "develop": ["reclaim", "commerce", "patrol", "drill"]
+    },
+    "factions": {
+      "tang": {
+        "aggression": 0.65,
+        "economy": 0.7,
+        "caution": 0.4,
+        "minGarrison": 2000,
+        "armyRatio": 0.5,
+        "minMorale": 45,
+        "recruitGold": 300,
+        "preferredPolicyId": "juntian",
+        "preferredFormation": "fish_scale",
+        "develop": ["reclaim", "commerce", "drill", "patrol"]
+      },
+      "zheng": {
+        "aggression": 0.35,
+        "economy": 0.7,
+        "caution": 0.7,
+        "minGarrison": 3000,
+        "armyRatio": 0.4,
+        "minMorale": 50,
+        "recruitGold": 200,
+        "preferredPolicyId": "fortify",
+        "preferredFormation": "square",
+        "develop": ["commerce", "fortify", "patrol", "reclaim"]
+      },
+      "xia": {
+        "aggression": 0.75,
+        "economy": 0.45,
+        "caution": 0.35,
+        "minGarrison": 1500,
+        "armyRatio": 0.55,
+        "minMorale": 40,
+        "recruitGold": 250,
+        "preferredPolicyId": "fubing",
+        "preferredFormation": "wedge",
+        "develop": ["reclaim", "drill", "commerce", "patrol"]
+      }
+    }
+  },
   "logistics": {
     "transportLossPerHop": 0.1,
     "supplyReserveMonths": 1,

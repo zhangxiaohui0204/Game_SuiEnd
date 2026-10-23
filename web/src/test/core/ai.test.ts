@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import { AI_ENABLED_FLAG, assessFaction, runAiFactions } from '../../core/ai';
+import { can, execute } from '../../core/commands';
+import { assertValid, initGame } from '../../core/state';
+import { resolveTurn } from '../../core/turn';
+import type { GameState } from '../../core/types';
+import { validateGameData } from '../../data/loader';
+import { SUI_617_SCENARIO } from '../../data/scenario';
+import balanceJson from '../../../public/data/balance.json';
+import citiesJson from '../../../public/data/cities.json';
+import factionsJson from '../../../public/data/factions.json';
+import officersJson from '../../../public/data/officers.json';
+
+const data = validateGameData({
+  cities: citiesJson,
+  factions: factionsJson,
+  officers: officersJson,
+  balance: balanceJson
+});
+const base = initGame(data, SUI_617_SCENARIO, 42);
+const deps = { can, execute };
+const ctx = { actorFactionId: 'tang', balance: data.balance };
+
+function run(state: GameState = base, balance = data.balance) {
+  return runAiFactions(state, balance, balance.ai, deps);
+}
+
+describe('ai 配置与预算', () => {
+  it('三国策配置与确定性预算', () => {
+    expect(data.balance.ai.factions['tang']).toBeTruthy();
+    expect(data.balance.ai.factions['zheng']).toBeTruthy();
+    expect(data.balance.ai.factions['xia']).toBeTruthy();
+    expect(data.balance.ai.budget).toEqual({ maxCommands: 50, maxEvaluations: 200 });
+  });
+
+  it('战略评估返回资源、兵力、邻敌威胁与目标城', () => {
+    const assessment = assessFaction(base, 'zheng');
+    expect(assessment.factionId).toBe('zheng');
+    expect(assessment.cityCount).toBe(2);
+    expect(assessment.totalGold).toBeGreaterThan(0);
+    expect(assessment.armyTroops).toBe(0);
+    expect(assessment.threat).toBeGreaterThan(0);
+    expect(assessment.targetCityId).not.toBeNull();
+  });
+
+  it('AI 会在本城尝试招募在野武将', () => {
+    const officer = base.officers['li_jing'];
+    expect(officer).toBeTruthy();
+    if (officer === undefined) {
+      return;
+    }
+    const withOfficer: GameState = {
+      ...base,
+      factions: {
+        ...base.factions,
+        zheng: { ...base.factions['zheng']!, prestige: 70 }
+      },
+      officers: {
+        ...base.officers,
+        li_jing: { ...officer, factionId: null, cityId: 'luoyang' }
+      }
+    };
+    const recruitBalance = {
+      ...data.balance,
+      personnel: {
+        ...data.balance.personnel,
+        recruit: {
+          ...data.balance.personnel.recruit,
+          successMin: 1,
+          successMax: 1
+        }
+      }
+    };
+    const result = runAiFactions(withOfficer, recruitBalance, recruitBalance.ai, deps);
+    assertValid(result.state);
+    expect(result.commands.some((record) => record.command.type === 'personnel.recruit')).toBe(
+      true
+    );
+  });
+
+  it('AI 只对非玩家势力发命令，预算不超限', () => {
+    const result = run();
+    assertValid(result.state);
+    expect(result.commands.length).toBeGreaterThan(0);
+    expect(result.commands.some((record) => record.command.type === 'city.develop')).toBe(true);
+    expect(result.commands.some((record) => record.command.type === 'army.create')).toBe(true);
+    expect(result.commands.every((record) => record.factionId !== 'tang')).toBe(true);
+    for (const report of Object.values(result.reports)) {
+      expect(report.commands).toBeLessThanOrEqual(data.balance.ai.budget.maxCommands);
+      expect(report.evaluations).toBeLessThanOrEqual(data.balance.ai.budget.maxEvaluations);
+    }
+    expect(Object.keys(result.reports).sort()).toEqual(['xia', 'zheng']);
+  });
+
+  it('调低预算后每势力命令/评估均被截断', () => {
+    const capped = {
+      ...data.balance,
+      ai: {
+        ...data.balance.ai,
+        budget: { maxCommands: 1, maxEvaluations: 1 }
+      }
+    };
+    const result = run(base, capped);
+    assertValid(result.state);
+    for (const report of Object.values(result.reports)) {
+      expect(report.commands).toBeLessThanOrEqual(1);
+      expect(report.evaluations).toBeLessThanOrEqual(1);
+    }
+    expect(result.commands.length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('ai 命令与回合', () => {
+  it('ai.run 只允许玩家触发，执行后状态合法', () => {
+    const result = execute(base, { type: 'ai.run' }, ctx);
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    assertValid(result.state);
+    expect(result.state).not.toBe(base);
+
+    const notPlayer = execute(base, { type: 'ai.run' }, { ...ctx, actorFactionId: 'zheng' });
+    expect(notPlayer.ok).toBe(false);
+    if (!notPlayer.ok) {
+      expect(notPlayer.code).toBe('E_NOT_OWNER');
+    }
+  });
+
+  it('turn.end 在 AI 开关开启时先跑 AI 再结算', () => {
+    const enabled = {
+      ...base,
+      flags: { ...base.flags, [AI_ENABLED_FLAG]: 1 }
+    };
+    const result = execute(enabled, { type: 'turn.end' }, ctx);
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.state.date).toEqual({ year: 617, month: 2 });
+    assertValid(result.state);
+  });
+
+  it('固定种子 20 回合命令序列与最终状态可复现', () => {
+    const simulate = () => {
+      let state = initGame(data, SUI_617_SCENARIO, 42);
+      const sequence: Array<Array<{ factionId: string; type: string }>> = [];
+      for (let turn = 0; turn < 20; turn += 1) {
+        const ai = run(state);
+        sequence.push(
+          ai.commands.map((record) => ({
+            factionId: record.factionId,
+            type: record.command.type
+          }))
+        );
+        state = resolveTurn(ai.state, data.balance).state;
+        assertValid(state);
+      }
+      return { sequence, state };
+    };
+
+    const first = simulate();
+    const second = simulate();
+    expect(JSON.stringify(first.sequence)).toBe(JSON.stringify(second.sequence));
+    expect(JSON.stringify(first.state)).toBe(JSON.stringify(second.state));
+    expect(first.state.date).toEqual({ year: 618, month: 9 });
+  });
+});

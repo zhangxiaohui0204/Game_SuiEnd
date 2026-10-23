@@ -3,6 +3,7 @@
  * 命令先校验后执行：校验失败返回错误码且原状态不变；成功返回新状态。
  * 随机数只从 state.rng 派生，CommandContext 不再携带第二个随机源。
  */
+import { AI_ENABLED_FLAG, runAiFactions } from '../ai';
 import { develop, planDevelop } from '../city';
 import { executeDiplomacyAction, planDiplomacyAction } from '../diplomacy';
 import { chooseEvent, planEventChoice } from '../events';
@@ -150,14 +151,33 @@ register('event.choose', (state, command, ctx) =>
   chooseEvent(state, ctx.actorFactionId, command, ctx.balance)
 );
 
+register('ai.run', (state, _command, ctx) => {
+  if (ctx.actorFactionId !== state.playerFactionId) {
+    return fail('E_NOT_OWNER', '只有玩家势力可以运行 AI');
+  }
+  const ai = runAiFactions(state, ctx.balance, ctx.balance.ai, { can, execute });
+  return { ok: true, state: ai.state, events: ai.events };
+});
+
 // ---------- turn.end（P1-03 流水线接线） ----------
 
 register('turn.end', (state, _command, ctx) => {
   if (ctx.actorFactionId !== state.playerFactionId) {
     return fail('E_NOT_OWNER', '只有玩家势力可以结束回合');
   }
-  const turn = resolveTurn(state, ctx.balance);
-  const events: DomainEvent[] = [{ type: 'turn.ended', date: turn.state.date }, ...turn.events];
+  let base = state;
+  const aiEvents: DomainEvent[] = [];
+  if (state.flags[AI_ENABLED_FLAG] === 1) {
+    const ai = runAiFactions(state, ctx.balance, ctx.balance.ai, { can, execute });
+    base = ai.state;
+    aiEvents.push(...ai.events);
+  }
+  const turn = resolveTurn(base, ctx.balance);
+  const events: DomainEvent[] = [
+    { type: 'turn.ended', date: turn.state.date },
+    ...aiEvents,
+    ...turn.events
+  ];
   for (const report of turn.reports) {
     events.push({ type: 'battle.finished', report });
     if (report.cityCaptured) {
@@ -309,6 +329,10 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
       const plan = planEventChoice(state, ctx.actorFactionId, command, ctx.balance);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
     }
+    case 'ai.run':
+      return ctx.actorFactionId === state.playerFactionId
+        ? { ok: true }
+        : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以运行 AI' };
     default: {
       const unknown = command as { type: string };
       return {

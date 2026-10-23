@@ -333,7 +333,8 @@ export type Command =
     }
   | { type: 'policy.enact'; policyId: string; slot: number; replace?: boolean }
   | { type: 'policy.repeal'; policyId: string }
-  | { type: 'event.choose'; eventId: string; optionId: string };
+  | { type: 'event.choose'; eventId: string; optionId: string }
+  | { type: 'ai.run' };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: DomainEvent[] }

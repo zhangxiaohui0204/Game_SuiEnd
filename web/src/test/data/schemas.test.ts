@@ -192,4 +192,14 @@ describe('BalanceSchema', () => {
     delete broken.events;
     expect(BalanceSchema.safeParse(broken).success).toBe(false);
   });
+
+  it('AI 配置缺失预算时校验失败', () => {
+    const broken = structuredClone(validBalance) as unknown as {
+      ai?: { budget?: unknown };
+    };
+    if (broken.ai !== undefined) {
+      delete broken.ai.budget;
+    }
+    expect(BalanceSchema.safeParse(broken).success).toBe(false);
+  });
 });

@@ -442,6 +442,39 @@ export const BalanceSchema = z.object({
     )
   }),
   events: z.array(EventConfigSchema),
+  ai: z.object({
+    budget: z.object({
+      maxCommands: z.number().int().positive(),
+      maxEvaluations: z.number().int().positive()
+    }),
+    defaultProfile: z.object({
+      aggression: z.number().min(0).max(1),
+      economy: z.number().min(0).max(1),
+      caution: z.number().min(0).max(1),
+      minGarrison: z.number().int().min(0),
+      armyRatio: z.number().min(0).max(1),
+      minMorale: z.number().min(0).max(100),
+      recruitGold: z.number().int().min(0),
+      preferredPolicyId: z.string().min(1),
+      preferredFormation: z.string().min(1),
+      develop: z.array(z.string().min(1))
+    }),
+    factions: z.record(
+      z.string().min(1),
+      z.object({
+        aggression: z.number().min(0).max(1),
+        economy: z.number().min(0).max(1),
+        caution: z.number().min(0).max(1),
+        minGarrison: z.number().int().min(0),
+        armyRatio: z.number().min(0).max(1),
+        minMorale: z.number().min(0).max(100),
+        recruitGold: z.number().int().min(0),
+        preferredPolicyId: z.string().min(1),
+        preferredFormation: z.string().min(1),
+        develop: z.array(z.string().min(1))
+      })
+    )
+  }),
   logistics: z.object({
     transportLossPerHop: z.number().min(0).max(1),
     supplyReserveMonths: z.number().min(0),

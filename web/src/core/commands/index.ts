@@ -7,6 +7,7 @@ import { AI_ENABLED_FLAG, runAiFactions } from '../ai';
 import { develop, planDevelop } from '../city';
 import { executeDiplomacyAction, planDiplomacyAction } from '../diplomacy';
 import { chooseEvent, planEventChoice } from '../events';
+import { executeIntelRecon, planIntelRecon } from '../intel';
 import {
   createArmy,
   disband,
@@ -149,6 +150,10 @@ register('policy.repeal', (state, command, ctx) =>
 
 register('event.choose', (state, command, ctx) =>
   chooseEvent(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('intel.recon', (state, command, ctx) =>
+  executeIntelRecon(state, ctx.actorFactionId, command, ctx.balance)
 );
 
 register('ai.run', (state, _command, ctx) => {
@@ -333,6 +338,10 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
       return ctx.actorFactionId === state.playerFactionId
         ? { ok: true }
         : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以运行 AI' };
+    case 'intel.recon': {
+      const plan = planIntelRecon(state, ctx.actorFactionId, command, ctx.balance);
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
     default: {
       const unknown = command as { type: string };
       return {

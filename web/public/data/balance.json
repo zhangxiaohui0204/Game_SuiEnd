@@ -528,6 +528,19 @@
       }
     }
   },
+  "intel": {
+    "reconGoldMin": 100,
+    "reconGoldMax": 300,
+    "reconIntelMin": 70,
+    "infiltrateIntelMin": 85,
+    "durationMonths": 6,
+    "infiltrateBaseChance": 0.55,
+    "infiltrateOrderPenalty": 0.5,
+    "exposePrestigeLoss": 2,
+    "borderBandLow": 20000,
+    "borderBandHigh": 50000,
+    "intrigueMinLevel": 2
+  },
   "history": {
     "anchors": [
       {

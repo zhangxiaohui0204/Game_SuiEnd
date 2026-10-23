@@ -210,4 +210,12 @@ describe('BalanceSchema', () => {
     delete broken.history;
     expect(BalanceSchema.safeParse(broken).success).toBe(false);
   });
+
+  it('情报配置缺失时校验失败', () => {
+    const broken = structuredClone(validBalance) as unknown as {
+      intel?: unknown;
+    };
+    delete broken.intel;
+    expect(BalanceSchema.safeParse(broken).success).toBe(false);
+  });
 });

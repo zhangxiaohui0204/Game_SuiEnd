@@ -293,6 +293,15 @@ export function assertValid(state: GameState): void {
     policyIds.add(idKey);
   }
 
+  for (const [key, value] of Object.entries(state.flags)) {
+    if (!key.startsWith('intel.')) {
+      continue;
+    }
+    if (!Number.isInteger(value) || value < 0 || value > 3) {
+      errors.push(`情报等级 "${key}" 必须是 0–3 的整数`);
+    }
+  }
+
   const personnel = state.personnel;
   if (personnel === undefined || personnel === null) {
     errors.push('personnel 缺失');

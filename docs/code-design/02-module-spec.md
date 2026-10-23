@@ -204,6 +204,23 @@ function attitude(state, actor, target): Attitude;
 - 关系值范围 −100~+100，越界截断。
 - P2-05 已实现 9 类动作、次月确定性答复、条约 tick/撕毁、称臣/借兵/离间与劝降吞并；每势力每月 1 次动作，`attitudeOf` 输出五档态度。
 
+### 2.13a `intel`
+
+**职责**：势力对情报等级 0–3、斥候/潜入、可见度裁剪、到期降级。
+
+```ts
+function intelLevel(state, viewer, target): 0 | 1 | 2 | 3;
+function cityIntelView(state, viewer, cityId, config): CityIntelView;
+function executeIntelRecon(state, actor, request, balance): CommandResult;
+function resolveIntelExpiry(state, date): { state; events };
+```
+
+- 等级存 `flags['intel.<A|B>']`；接壤默认 1，斥候 2，潜入 3。
+- 2/3 级 6 个月后降回 1，用 `pendingEvents` 的 `intel.expire`。
+- 1 级只给驻军区间，2 级精确，3 级武将/忠诚区间。
+- 离间要求 `intelLevel >= balance.intel.intrigueMinLevel`。
+- P2-11 已实现 `intel.recon`、`cityIntelView`、`resolveIntelExpiry`；AI 目标评分使用 `garrisonEstimate`，不直接读隐藏驻军。情报 UI 留待 P3-02。
+
 ### 2.13 `events`
 
 **职责**：历史事件、随机事件、人物事件、外交答复的触发与选项效果。

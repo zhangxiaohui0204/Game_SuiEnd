@@ -281,6 +281,14 @@ export type DomainEvent =
   | { type: 'event.show'; eventId: string }
   | { type: 'event.resolved'; eventId: string; optionId: string }
   | {
+      type: 'intel.gained';
+      target: string;
+      cityId: string;
+      level: number;
+    }
+  | { type: 'intel.exposed'; target: string; officerId: string }
+  | { type: 'intel.expired'; target: string; level: number }
+  | {
       type: 'history.anchor';
       anchorId: string;
       factionId: string;
@@ -340,7 +348,15 @@ export type Command =
   | { type: 'policy.enact'; policyId: string; slot: number; replace?: boolean }
   | { type: 'policy.repeal'; policyId: string }
   | { type: 'event.choose'; eventId: string; optionId: string }
-  | { type: 'ai.run' };
+  | { type: 'ai.run' }
+  | {
+      type: 'intel.recon';
+      targetFactionId: string;
+      targetCityId: string;
+      mode: 'recon' | 'infiltrate';
+      officerId: string;
+      gold?: number;
+    };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: DomainEvent[] }

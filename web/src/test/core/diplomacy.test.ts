@@ -111,7 +111,11 @@ describe('diplomacy 立即动作', () => {
 
   it('离间降低目标武将忠诚与双方关系', () => {
     const before = base.officers['duan_da']?.loyalty ?? 0;
-    const result = act(base, 'intrigue', 'zheng', { officerId: 'duan_da' });
+    const withIntel = {
+      ...base,
+      flags: { ...base.flags, 'intel.tang|zheng': 2 }
+    };
+    const result = act(withIntel, 'intrigue', 'zheng', { officerId: 'duan_da' });
     expect(result.ok).toBe(true);
     if (!result.ok) {
       return;

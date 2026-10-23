@@ -8,6 +8,7 @@ import { resolveDiplomacyReplies, tickDiplomacy } from './diplomacy';
 import { settleCity, seasonOfMonth } from './economy';
 import { rollEvents } from './events';
 import { observeAllAnchors } from './history';
+import { resolveIntelExpiry } from './intel';
 import { appendLog } from './log';
 import { resolveMovement } from './military';
 import { settlePersonnel } from './personnelSettle';
@@ -48,7 +49,8 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
   const dated: GameState = { ...diplomacyTick.state, date: nextDate };
   const replies = resolveDiplomacyReplies(dated, nextDate, balance);
   const historyObserved = observeAllAnchors(replies.state, balance, nextDate);
-  const eventRoll = rollEvents(historyObserved.state, balance, nextDate);
+  const intelExpired = resolveIntelExpiry(historyObserved.state, nextDate);
+  const eventRoll = rollEvents(intelExpired.state, balance, nextDate);
   return {
     state: {
       ...eventRoll.state,
@@ -62,6 +64,7 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
       ...diplomacyTick.events,
       ...replies.events,
       ...historyObserved.events,
+      ...intelExpired.events,
       ...eventRoll.events
     ]
   };

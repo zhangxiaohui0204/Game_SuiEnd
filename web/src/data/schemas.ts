@@ -526,6 +526,28 @@ export const BalanceSchema = z.object({
       })
     )
   }),
+  intel: z
+    .object({
+      reconGoldMin: z.number().int().positive(),
+      reconGoldMax: z.number().int().positive(),
+      reconIntelMin: z.number().min(0).max(100),
+      infiltrateIntelMin: z.number().min(0).max(100),
+      durationMonths: z.number().int().positive(),
+      infiltrateBaseChance: z.number().min(0).max(1),
+      infiltrateOrderPenalty: z.number().min(0).max(1),
+      exposePrestigeLoss: z.number().min(0).max(100),
+      borderBandLow: z.number().positive(),
+      borderBandHigh: z.number().positive(),
+      intrigueMinLevel: z.number().int().min(0).max(3)
+    })
+    .refine((config) => config.reconGoldMax >= config.reconGoldMin, {
+      message: 'reconGoldMax 必须不小于 reconGoldMin',
+      path: ['reconGoldMax']
+    })
+    .refine((config) => config.borderBandHigh > config.borderBandLow, {
+      message: 'borderBandHigh 必须大于 borderBandLow',
+      path: ['borderBandHigh']
+    }),
   history: z.object({
     anchors: z.array(HistoryAnchorSchema)
   }),

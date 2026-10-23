@@ -3,6 +3,7 @@
  * 只读写 relation/treaty/pendingEvents/factions，不直接改 UI 或 AI。
  */
 import type { Balance } from '../data/schemas';
+import { canIntrigue } from './intel';
 import { appendLog } from './log';
 import type {
   City,
@@ -281,6 +282,9 @@ export function planDiplomacyAction(
       break;
     }
     case 'intrigue': {
+      if (!canIntrigue(state, actorFactionId, request.targetFactionId, balance.intel)) {
+        return fail('E_PREREQUISITE', `情报等级不足 ${balance.intel.intrigueMinLevel}，无法离间`);
+      }
       cost = config.intrigueGold;
       if (seat.gold < cost) {
         return fail('E_NO_RESOURCE', `${seat.name}金不足`);

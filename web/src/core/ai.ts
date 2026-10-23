@@ -5,6 +5,7 @@
 import type { Balance } from '../data/schemas';
 import { troopTotal } from './battle';
 import { observeAnchors } from './history';
+import { garrisonEstimate, intelLevel } from './intel';
 import type {
   Army,
   City,
@@ -120,10 +121,15 @@ export interface AiAssessment {
 }
 
 /** 只读战略评估：资源、兵力、邻敌威胁与最弱邻城；供 AI 决策/测试。 */
-export function assessFaction(state: GameState, factionId: string): AiAssessment {
+export function assessFaction(
+  state: GameState,
+  factionId: string,
+  balance?: Balance
+): AiAssessment {
   const cities = factionCities(state, factionId);
   const armies = factionArmies(state, factionId);
   const enemyAdjacent = new Map<string, City>();
+  const bandConfig = balance?.intel ?? { borderBandLow: 20000, borderBandHigh: 50000 };
   let threat = 0;
   for (const city of cities) {
     for (const adjacentId of city.adjacent) {
@@ -131,12 +137,19 @@ export function assessFaction(state: GameState, factionId: string): AiAssessment
       if (adjacent === undefined || adjacent.factionId === factionId) {
         continue;
       }
+      if (intelLevel(state, factionId, adjacent.factionId) === 0) {
+        continue;
+      }
       enemyAdjacent.set(adjacent.id, adjacent);
-      threat += adjacent.garrison;
+      threat += garrisonEstimate(adjacent.garrison, bandConfig);
     }
   }
   const target = [...enemyAdjacent.values()].sort((a, b) => {
-    const delta = a.garrison + a.defense * 20 - (b.garrison + b.defense * 20);
+    const aLevel = intelLevel(state, factionId, a.factionId);
+    const bLevel = intelLevel(state, factionId, b.factionId);
+    const aScore = garrisonEstimate(a.garrison, bandConfig) + (aLevel >= 2 ? a.defense * 20 : 0);
+    const bScore = garrisonEstimate(b.garrison, bandConfig) + (bLevel >= 2 ? b.defense * 20 : 0);
+    const delta = aScore - bScore;
     return delta !== 0 ? delta : a.id.localeCompare(b.id);
   })[0];
   return {
@@ -155,7 +168,8 @@ function weakestAdjacentEnemy(
   factionId: string,
   army: Army,
   weights: Record<string, number>,
-  grudge: Record<string, number>
+  grudge: Record<string, number>,
+  balance: Balance
 ): City | undefined {
   const origin = state.cities[army.fromCityId];
   if (origin === undefined) {
@@ -173,7 +187,11 @@ function weakestAdjacentEnemy(
     if (aAnchor !== bAnchor) {
       return bAnchor - aAnchor;
     }
-    const delta = a.garrison + a.defense * 20 - (b.garrison + b.defense * 20);
+    const aLevel = intelLevel(state, factionId, a.factionId);
+    const bLevel = intelLevel(state, factionId, b.factionId);
+    const aScore = garrisonEstimate(a.garrison, balance.intel) + (aLevel >= 2 ? a.defense * 20 : 0);
+    const bScore = garrisonEstimate(b.garrison, balance.intel) + (bLevel >= 2 ? b.defense * 20 : 0);
+    const delta = aScore - bScore;
     return delta !== 0 ? delta : a.id.localeCompare(b.id);
   })[0];
 }
@@ -337,7 +355,14 @@ function runFaction(
         siegeOnFailure: profile.aggression >= 0.6
       });
       if (profile.aggression >= 0.35) {
-        const target = weakestAdjacentEnemy(current, factionId, army, anchorWeights, grudge);
+        const target = weakestAdjacentEnemy(
+          current,
+          factionId,
+          army,
+          anchorWeights,
+          grudge,
+          balance
+        );
         if (target !== undefined) {
           attempt({
             type: 'army.march',

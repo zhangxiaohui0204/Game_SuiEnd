@@ -40,10 +40,11 @@ function cloneMap(): MutableMap {
 }
 
 describe('map.json 校验', () => {
-  it('合法地图通过：5 城、5 条道路、2 条河流', () => {
+  it('合法地图通过：40 城、全部相邻道路、2 条河流', () => {
     const map = validateMapData(mapJson, data.cities);
-    expect(Object.keys(map.cities)).toHaveLength(5);
-    expect(map.roads).toHaveLength(5);
+    const expectedRoads = data.cities.reduce((sum, city) => sum + city.adjacent.length, 0) / 2;
+    expect(Object.keys(map.cities)).toHaveLength(40);
+    expect(map.roads).toHaveLength(expectedRoads);
     expect(map.rivers).toHaveLength(2);
   });
 

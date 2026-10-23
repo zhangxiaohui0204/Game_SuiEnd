@@ -39,12 +39,13 @@ function renderMap(selectedCityId: string | null = null) {
 }
 
 describe('GameMap', () => {
-  it('渲染 5 个城池节点、5 条道路与 2 条河流', () => {
+  it('渲染 40 个城池节点、全部道路与 2 条河流', () => {
     const { container } = renderMap();
     const svg = screen.getByRole('group', { name: '主地图' });
+    const expectedRoads = data.cities.reduce((sum, city) => sum + city.adjacent.length, 0) / 2;
 
-    expect(within(svg).getAllByRole('button')).toHaveLength(5);
-    expect(container.querySelectorAll('.map-road')).toHaveLength(5);
+    expect(within(svg).getAllByRole('button')).toHaveLength(40);
+    expect(container.querySelectorAll('.map-road')).toHaveLength(expectedRoads);
     expect(container.querySelectorAll('.map-river')).toHaveLength(2);
   });
 

@@ -5,7 +5,7 @@ import citiesJson from '../../../public/data/cities.json';
 import factionsJson from '../../../public/data/factions.json';
 import officersJson from '../../../public/data/officers.json';
 
-describe('P0-08 验收：真实样例数据（5 城 / 3 势力 / 10 将）', () => {
+describe('P0-08 验收：真实样例数据（40 城 / 3 势力 / 10 将）', () => {
   const data = validateGameData({
     cities: citiesJson,
     factions: factionsJson,
@@ -14,12 +14,12 @@ describe('P0-08 验收：真实样例数据（5 城 / 3 势力 / 10 将）', () 
   });
 
   it('全部样例文件通过 schema 与交叉校验', () => {
-    expect(data.cities).toHaveLength(5);
+    expect(data.cities).toHaveLength(40);
     expect(data.factions).toHaveLength(3);
     expect(data.officers).toHaveLength(10);
   });
 
-  it('5 城连通：从任意城池可达其余城池', () => {
+  it('40 城连通：从任意城池可达其余城池', () => {
     const adjacency = new Map(data.cities.map((city) => [city.id, city.adjacent]));
     const start = data.cities[0]!.id;
     const visited = new Set<string>([start]);

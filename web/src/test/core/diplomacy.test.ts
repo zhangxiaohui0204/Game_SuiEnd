@@ -241,7 +241,7 @@ describe('diplomacy 次月答复与条约', () => {
       true
     );
 
-    const vassalSent = act(withRelation(base, 'zheng', 30), 'vassal');
+    const vassalSent = act(withRelation(base, 'xia', 30), 'vassal', 'xia');
     expect(vassalSent.ok).toBe(true);
     if (!vassalSent.ok) {
       return;
@@ -250,7 +250,7 @@ describe('diplomacy 次月答复与条约', () => {
     expect(vassalTurn.ok).toBe(true);
     if (vassalTurn.ok) {
       const vassal = vassalTurn.state.treaties.find((t) => t.type === 'vassal');
-      expect(vassal?.a).toBe('zheng');
+      expect(vassal?.a).toBe('xia');
       expect(vassal?.b).toBe('tang');
     }
   });

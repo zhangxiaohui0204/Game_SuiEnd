@@ -65,6 +65,7 @@ export function validateGameData(files: GameFiles): GameData {
     errors
   );
 
+  const cityById = new Map(cities.map((city) => [city.id, city]));
   for (const city of cities) {
     if (!factionIds.has(city.factionId)) {
       errors.push(
@@ -81,7 +82,36 @@ export function validateGameData(files: GameFiles): GameData {
         errors.push(
           `cities.json：城池 "${city.id}" 的相邻城池 "${adjacentId}" 不存在（字段 adjacent）`
         );
+        continue;
       }
+      const adjacent = cityById.get(adjacentId);
+      if (adjacent !== undefined && !adjacent.adjacent.includes(city.id)) {
+        errors.push(`cities.json：相邻关系不对称 "${city.id}" ↔ "${adjacentId}"（字段 adjacent）`);
+      }
+    }
+  }
+
+  if (cities.length > 0) {
+    const start = cities[0]?.id;
+    const visited = new Set<string>();
+    const queue = start === undefined ? [] : [start];
+    while (queue.length > 0) {
+      const current = queue.shift();
+      if (current === undefined || visited.has(current)) {
+        continue;
+      }
+      visited.add(current);
+      for (const adjacentId of cityById.get(current)?.adjacent ?? []) {
+        if (!visited.has(adjacentId)) {
+          queue.push(adjacentId);
+        }
+      }
+    }
+    if (visited.size !== cities.length) {
+      const unreachable = cities.filter((city) => !visited.has(city.id)).map((city) => city.id);
+      errors.push(
+        `cities.json：城池邻接不连通，未连通：${unreachable.join('、')}（字段 adjacent）`
+      );
     }
   }
 

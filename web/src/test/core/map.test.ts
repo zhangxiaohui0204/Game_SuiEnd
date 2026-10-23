@@ -29,7 +29,7 @@ const state = initGame(data, scenario, 42);
 describe('buildMapView', () => {
   it('每座城池生成一个节点，并带上势力色', () => {
     const view = buildMapView(state, map);
-    expect(view.nodes).toHaveLength(5);
+    expect(view.nodes).toHaveLength(40);
 
     const taiyuan = view.nodes.find((node) => node.cityId === 'taiyuan');
     expect(taiyuan?.color).toBe('#a33b2e');
@@ -42,7 +42,8 @@ describe('buildMapView', () => {
 
   it('道路数量与 adjacent 一致，路径为 SVG 折线', () => {
     const view = buildMapView(state, map);
-    expect(view.roads).toHaveLength(5);
+    const expectedRoads = data.cities.reduce((sum, city) => sum + city.adjacent.length, 0) / 2;
+    expect(view.roads).toHaveLength(expectedRoads);
     for (const road of view.roads) {
       expect(road.path.startsWith('M ')).toBe(true);
       expect(road.path).toContain('L ');

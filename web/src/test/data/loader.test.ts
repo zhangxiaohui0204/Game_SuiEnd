@@ -52,9 +52,9 @@ const balance = balanceJson;
 
 function validFiles(): GameFiles {
   return {
-    cities: [city],
-    factions: [faction],
-    officers: [officer],
+    cities: [{ ...city }],
+    factions: [{ ...faction }],
+    officers: [{ ...officer }],
     balance
   };
 }
@@ -96,6 +96,29 @@ describe('validateGameData 交叉校验', () => {
     const files = validFiles();
     (files.cities[0] as Record<string, unknown>).adjacent = ['ghost_city'];
     expect(() => validateGameData(files)).toThrow(/cities\.json/);
+  });
+
+  it('城池邻接不连通：报未连通城池', () => {
+    const files = validFiles();
+    files.cities.push({
+      ...city,
+      id: 'luoyang',
+      name: '洛阳',
+      adjacent: []
+    });
+    expect(() => validateGameData(files)).toThrow(/不连通.*luoyang|luoyang.*不连通/);
+  });
+
+  it('城池相邻关系不对称：报 adjacent', () => {
+    const files = validFiles();
+    (files.cities[0] as Record<string, unknown>).adjacent = ['luoyang'];
+    files.cities.push({
+      ...city,
+      id: 'luoyang',
+      name: '洛阳',
+      adjacent: []
+    });
+    expect(() => validateGameData(files)).toThrow(/不对称/);
   });
 
   it('势力 rulerId 不是本势力武将：报 factions.json', () => {

@@ -30,9 +30,9 @@ describe('initGame', () => {
     expect(state.playerFactionId).toBe('tang');
   });
 
-  it('全量初始化 5 城 3 势力 10 将，且可被 assertValid 接受', () => {
+  it('全量初始化 40 城 3 势力 10 将，且可被 assertValid 接受', () => {
     const state = initGame(data, scenario, 42);
-    expect(Object.keys(state.cities)).toHaveLength(5);
+    expect(Object.keys(state.cities)).toHaveLength(40);
     expect(Object.keys(state.factions)).toHaveLength(3);
     expect(Object.keys(state.officers)).toHaveLength(10);
     expect(() => assertValid(state)).not.toThrow();

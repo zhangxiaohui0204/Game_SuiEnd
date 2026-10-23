@@ -138,8 +138,8 @@ describe('bootstrap', () => {
 
     const state = useGameStore.getState();
     expect(state.status).toBe('ready');
-    expect(state.data?.cities).toHaveLength(5);
-    expect(state.map ? Object.keys(state.map.cities).length : 0).toBe(5);
+    expect(state.data?.cities).toHaveLength(40);
+    expect(state.map ? Object.keys(state.map.cities).length : 0).toBe(40);
     expect(state.error).toBeNull();
   });
 

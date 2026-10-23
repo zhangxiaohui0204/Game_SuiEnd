@@ -21,12 +21,14 @@ describe('结束回合检查清单（纯函数）', () => {
   it('开局冬季库存充足但军粮入不敷出，未执行内政作为可选提醒', () => {
     const checklist = buildTurnChecklist(base, data.balance);
 
-    // 617 年正月是冬季：粮产低于驻军粮耗，但库存足够，属于欠饷而非缺粮。
-    expect(checklist.critical.filter((item) => item.kind === 'arrears')).toHaveLength(1);
+    // 617 年正月是冬季：多数城池粮产低于驻军粮耗，但库存足够，属于欠饷而非缺粮。
+    expect(
+      checklist.critical.some((item) => item.cityId === 'taiyuan' && item.kind === 'arrears')
+    ).toBe(true);
     expect(checklist.critical.some((item) => item.kind === 'foodShortage')).toBe(false);
     const unacted = checklist.optional.filter((item) => item.kind === 'unactedCity');
-    expect(unacted).toHaveLength(2);
-    expect(checklist.optional.some((item) => item.kind === 'vacantGovernor')).toBe(false);
+    expect(unacted).toHaveLength(14);
+    expect(checklist.optional.filter((item) => item.kind === 'vacantGovernor')).toHaveLength(12);
   });
 
   it('春季粮产恢复后不再报告欠饷', () => {
@@ -85,7 +87,11 @@ describe('结束回合检查清单（纯函数）', () => {
     };
 
     const checklist = buildTurnChecklist(game, data.balance);
-    expect(checklist.optional).toHaveLength(0);
+    const acted = checklist.optional.filter(
+      (item) =>
+        item.kind === 'unactedCity' && (item.cityId === 'taiyuan' || item.cityId === 'hedong')
+    );
+    expect(acted).toHaveLength(0);
   });
 
   it('太守空缺时提示任免', () => {

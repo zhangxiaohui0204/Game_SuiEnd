@@ -36,7 +36,9 @@ describe('ai 配置与预算', () => {
   it('战略评估返回资源、兵力、邻敌威胁与目标城', () => {
     const assessment = assessFaction(base, 'zheng');
     expect(assessment.factionId).toBe('zheng');
-    expect(assessment.cityCount).toBe(2);
+    expect(assessment.cityCount).toBe(
+      Object.values(base.cities).filter((city) => city.factionId === 'zheng').length
+    );
     expect(assessment.totalGold).toBeGreaterThan(0);
     expect(assessment.armyTroops).toBe(0);
     expect(assessment.threat).toBeGreaterThan(0);

@@ -4,11 +4,24 @@
     "name": "李渊",
     "factionId": "tang",
     "cityId": "taiyuan",
-    "stats": { "lead": 82, "might": 60, "intel": 78, "politics": 88, "charm": 90 },
+    "stats": {
+      "lead": 82,
+      "might": 60,
+      "intel": 78,
+      "politics": 88,
+      "charm": 90
+    },
     "loyalty": 100,
     "affinity": 75,
-    "traits": ["雄才"],
-    "troopApt": { "cavalry": "B", "infantry": "A", "archer": "A", "navy": "B" },
+    "traits": [
+      "雄才"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "A",
+      "navy": "B"
+    },
     "birthYear": 566,
     "alive": true
   },
@@ -17,11 +30,25 @@
     "name": "李世民",
     "factionId": "tang",
     "cityId": "taiyuan",
-    "stats": { "lead": 95, "might": 88, "intel": 90, "politics": 82, "charm": 92 },
+    "stats": {
+      "lead": 95,
+      "might": 88,
+      "intel": 90,
+      "politics": 82,
+      "charm": 92
+    },
     "loyalty": 95,
     "affinity": 70,
-    "traits": ["天策", "骁勇"],
-    "troopApt": { "cavalry": "S", "infantry": "A", "archer": "A", "navy": "B" },
+    "traits": [
+      "天策",
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "S",
+      "infantry": "A",
+      "archer": "A",
+      "navy": "B"
+    },
     "birthYear": 598,
     "alive": true
   },
@@ -30,11 +57,24 @@
     "name": "刘文静",
     "factionId": "tang",
     "cityId": "hedong",
-    "stats": { "lead": 55, "might": 45, "intel": 85, "politics": 80, "charm": 70 },
+    "stats": {
+      "lead": 55,
+      "might": 45,
+      "intel": 85,
+      "politics": 80,
+      "charm": 70
+    },
     "loyalty": 90,
     "affinity": 72,
-    "traits": ["谋略"],
-    "troopApt": { "cavalry": "C", "infantry": "B", "archer": "A", "navy": "B" },
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
     "birthYear": 568,
     "alive": true
   },
@@ -43,11 +83,24 @@
     "name": "李靖",
     "factionId": null,
     "cityId": "hedong",
-    "stats": { "lead": 92, "might": 75, "intel": 88, "politics": 78, "charm": 65 },
+    "stats": {
+      "lead": 92,
+      "might": 75,
+      "intel": 88,
+      "politics": 78,
+      "charm": 65
+    },
     "loyalty": 50,
     "affinity": 65,
-    "traits": ["兵法"],
-    "troopApt": { "cavalry": "S", "infantry": "B", "archer": "A", "navy": "C" },
+    "traits": [
+      "兵法"
+    ],
+    "troopApt": {
+      "cavalry": "S",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "C"
+    },
     "birthYear": 571,
     "alive": true
   },
@@ -56,11 +109,24 @@
     "name": "王世充",
     "factionId": "zheng",
     "cityId": "luoyang",
-    "stats": { "lead": 78, "might": 55, "intel": 82, "politics": 75, "charm": 55 },
+    "stats": {
+      "lead": 78,
+      "might": 55,
+      "intel": 82,
+      "politics": 75,
+      "charm": 55
+    },
     "loyalty": 100,
     "affinity": 60,
-    "traits": ["权谋"],
-    "troopApt": { "cavalry": "B", "infantry": "B", "archer": "B", "navy": "C" },
+    "traits": [
+      "权谋"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "B",
+      "archer": "B",
+      "navy": "C"
+    },
     "birthYear": 570,
     "alive": true
   },
@@ -69,11 +135,22 @@
     "name": "段达",
     "factionId": "zheng",
     "cityId": "luoyang",
-    "stats": { "lead": 60, "might": 65, "intel": 55, "politics": 60, "charm": 45 },
+    "stats": {
+      "lead": 60,
+      "might": 65,
+      "intel": 55,
+      "politics": 60,
+      "charm": 45
+    },
     "loyalty": 85,
     "affinity": 50,
     "traits": [],
-    "troopApt": { "cavalry": "C", "infantry": "B", "archer": "C", "navy": "C" },
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
     "birthYear": 568,
     "alive": true
   },
@@ -82,11 +159,22 @@
     "name": "王仁则",
     "factionId": "zheng",
     "cityId": "hulao",
-    "stats": { "lead": 40, "might": 60, "intel": 40, "politics": 45, "charm": 40 },
+    "stats": {
+      "lead": 40,
+      "might": 60,
+      "intel": 40,
+      "politics": 45,
+      "charm": 40
+    },
     "loyalty": 80,
     "affinity": 45,
     "traits": [],
-    "troopApt": { "cavalry": "C", "infantry": "B", "archer": "C", "navy": "C" },
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
     "birthYear": 590,
     "alive": true
   },
@@ -95,11 +183,24 @@
     "name": "窦建德",
     "factionId": "xia",
     "cityId": "mingzhou",
-    "stats": { "lead": 85, "might": 70, "intel": 72, "politics": 70, "charm": 88 },
+    "stats": {
+      "lead": 85,
+      "might": 70,
+      "intel": 72,
+      "politics": 70,
+      "charm": 88
+    },
     "loyalty": 100,
     "affinity": 80,
-    "traits": ["仁德"],
-    "troopApt": { "cavalry": "A", "infantry": "B", "archer": "B", "navy": "B" },
+    "traits": [
+      "仁德"
+    ],
+    "troopApt": {
+      "cavalry": "A",
+      "infantry": "B",
+      "archer": "B",
+      "navy": "B"
+    },
     "birthYear": 573,
     "alive": true
   },
@@ -108,11 +209,24 @@
     "name": "刘黑闼",
     "factionId": "xia",
     "cityId": "mingzhou",
-    "stats": { "lead": 80, "might": 82, "intel": 60, "politics": 40, "charm": 55 },
+    "stats": {
+      "lead": 80,
+      "might": 82,
+      "intel": 60,
+      "politics": 40,
+      "charm": 55
+    },
     "loyalty": 90,
     "affinity": 55,
-    "traits": ["骁勇"],
-    "troopApt": { "cavalry": "B", "infantry": "S", "archer": "C", "navy": "C" },
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "S",
+      "archer": "C",
+      "navy": "C"
+    },
     "birthYear": 585,
     "alive": true
   },
@@ -121,12 +235,1813 @@
     "name": "苏定方",
     "factionId": "xia",
     "cityId": "mingzhou",
-    "stats": { "lead": 78, "might": 85, "intel": 70, "politics": 50, "charm": 60 },
+    "stats": {
+      "lead": 78,
+      "might": 85,
+      "intel": 70,
+      "politics": 50,
+      "charm": 60
+    },
     "loyalty": 85,
     "affinity": 50,
-    "traits": ["骁勇"],
-    "troopApt": { "cavalry": "B", "infantry": "A", "archer": "S", "navy": "C" },
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "S",
+      "navy": "C"
+    },
     "birthYear": 592,
+    "alive": true
+  },
+  {
+    "id": "fang_xuanling",
+    "name": "房玄龄",
+    "factionId": "tang",
+    "cityId": "changan",
+    "stats": {
+      "lead": 53,
+      "might": 39,
+      "intel": 84,
+      "politics": 80,
+      "charm": 64
+    },
+    "loyalty": 85,
+    "affinity": 50,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 550,
+    "alive": true
+  },
+  {
+    "id": "du_ruhui",
+    "name": "杜如晦",
+    "factionId": "tang",
+    "cityId": "changan",
+    "stats": {
+      "lead": 54,
+      "might": 40,
+      "intel": 85,
+      "politics": 81,
+      "charm": 65
+    },
+    "loyalty": 85,
+    "affinity": 57,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 553,
+    "alive": true
+  },
+  {
+    "id": "pei_ji",
+    "name": "裴寂",
+    "factionId": "tang",
+    "cityId": "fengyi",
+    "stats": {
+      "lead": 65,
+      "might": 56,
+      "intel": 66,
+      "politics": 74,
+      "charm": 61
+    },
+    "loyalty": 85,
+    "affinity": 64,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 556,
+    "alive": true
+  },
+  {
+    "id": "li_jiancheng",
+    "name": "李建成",
+    "factionId": "tang",
+    "cityId": "yanmen",
+    "stats": {
+      "lead": 79,
+      "might": 79,
+      "intel": 57,
+      "politics": 45,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 71,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 559,
+    "alive": true
+  },
+  {
+    "id": "li_xuanba",
+    "name": "李玄霸",
+    "factionId": "tang",
+    "cityId": "shangdang",
+    "stats": {
+      "lead": 80,
+      "might": 80,
+      "intel": 54,
+      "politics": 46,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 78,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 562,
+    "alive": true
+  },
+  {
+    "id": "liu_hongji",
+    "name": "刘弘基",
+    "factionId": "tang",
+    "cityId": "daizhou",
+    "stats": {
+      "lead": 76,
+      "might": 81,
+      "intel": 55,
+      "politics": 47,
+      "charm": 55
+    },
+    "loyalty": 85,
+    "affinity": 85,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 565,
+    "alive": true
+  },
+  {
+    "id": "changsun_wuji",
+    "name": "长孙无忌",
+    "factionId": "tang",
+    "cityId": "shuozhou",
+    "stats": {
+      "lead": 54,
+      "might": 39,
+      "intel": 86,
+      "politics": 80,
+      "charm": 66
+    },
+    "loyalty": 85,
+    "affinity": 51,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 568,
+    "alive": true
+  },
+  {
+    "id": "yuchi_jingde",
+    "name": "尉迟敬德",
+    "factionId": "tang",
+    "cityId": "lanzhou",
+    "stats": {
+      "lead": 78,
+      "might": 80,
+      "intel": 57,
+      "politics": 46,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 58,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 571,
+    "alive": true
+  },
+  {
+    "id": "qin_shubao",
+    "name": "秦叔宝",
+    "factionId": "tang",
+    "cityId": "liangzhou",
+    "stats": {
+      "lead": 79,
+      "might": 81,
+      "intel": 54,
+      "politics": 47,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 65,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 574,
+    "alive": true
+  },
+  {
+    "id": "cheng_yaojin",
+    "name": "程咬金",
+    "factionId": "tang",
+    "cityId": "qinzhou",
+    "stats": {
+      "lead": 80,
+      "might": 79,
+      "intel": 55,
+      "politics": 45,
+      "charm": 55
+    },
+    "loyalty": 85,
+    "affinity": 72,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 577,
+    "alive": true
+  },
+  {
+    "id": "luo_shixin",
+    "name": "罗士信",
+    "factionId": "tang",
+    "cityId": "hanzhong",
+    "stats": {
+      "lead": 76,
+      "might": 80,
+      "intel": 56,
+      "politics": 46,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 79,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 580,
+    "alive": true
+  },
+  {
+    "id": "qu_tutong",
+    "name": "屈突通",
+    "factionId": "tang",
+    "cityId": "chengdu",
+    "stats": {
+      "lead": 77,
+      "might": 81,
+      "intel": 57,
+      "politics": 47,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 86,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 583,
+    "alive": true
+  },
+  {
+    "id": "yuwen_shiji",
+    "name": "宇文士及",
+    "factionId": "tang",
+    "cityId": "hezhou",
+    "stats": {
+      "lead": 65,
+      "might": 54,
+      "intel": 64,
+      "politics": 72,
+      "charm": 59
+    },
+    "loyalty": 85,
+    "affinity": 52,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 586,
+    "alive": true
+  },
+  {
+    "id": "su_wei",
+    "name": "苏威",
+    "factionId": "tang",
+    "cityId": "hedong",
+    "stats": {
+      "lead": 56,
+      "might": 40,
+      "intel": 85,
+      "politics": 81,
+      "charm": 65
+    },
+    "loyalty": 85,
+    "affinity": 59,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 589,
+    "alive": true
+  },
+  {
+    "id": "li_daozong",
+    "name": "李道宗",
+    "factionId": "tang",
+    "cityId": "changan",
+    "stats": {
+      "lead": 80,
+      "might": 81,
+      "intel": 56,
+      "politics": 47,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 66,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 592,
+    "alive": true
+  },
+  {
+    "id": "li_xiaogong",
+    "name": "李孝恭",
+    "factionId": "tang",
+    "cityId": "fengyi",
+    "stats": {
+      "lead": 76,
+      "might": 79,
+      "intel": 57,
+      "politics": 45,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 73,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 550,
+    "alive": true
+  },
+  {
+    "id": "wang_gui",
+    "name": "王珪",
+    "factionId": "tang",
+    "cityId": "yanmen",
+    "stats": {
+      "lead": 54,
+      "might": 40,
+      "intel": 84,
+      "politics": 81,
+      "charm": 64
+    },
+    "loyalty": 85,
+    "affinity": 80,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 553,
+    "alive": true
+  },
+  {
+    "id": "liu_zhengui",
+    "name": "刘政会",
+    "factionId": "tang",
+    "cityId": "shangdang",
+    "stats": {
+      "lead": 65,
+      "might": 56,
+      "intel": 65,
+      "politics": 74,
+      "charm": 60
+    },
+    "loyalty": 85,
+    "affinity": 87,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 556,
+    "alive": true
+  },
+  {
+    "id": "zhang_gongjin",
+    "name": "张公谨",
+    "factionId": "tang",
+    "cityId": "daizhou",
+    "stats": {
+      "lead": 79,
+      "might": 79,
+      "intel": 56,
+      "politics": 45,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 53,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 559,
+    "alive": true
+  },
+  {
+    "id": "shi_danai",
+    "name": "史大奈",
+    "factionId": "tang",
+    "cityId": "shuozhou",
+    "stats": {
+      "lead": 80,
+      "might": 80,
+      "intel": 57,
+      "politics": 46,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 60,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 562,
+    "alive": true
+  },
+  {
+    "id": "changsun_shunde",
+    "name": "长孙顺德",
+    "factionId": "tang",
+    "cityId": "lanzhou",
+    "stats": {
+      "lead": 76,
+      "might": 81,
+      "intel": 54,
+      "politics": 47,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 67,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 565,
+    "alive": true
+  },
+  {
+    "id": "li_zhongwen",
+    "name": "李仲文",
+    "factionId": "tang",
+    "cityId": "liangzhou",
+    "stats": {
+      "lead": 64,
+      "might": 54,
+      "intel": 65,
+      "politics": 72,
+      "charm": 60
+    },
+    "loyalty": 85,
+    "affinity": 74,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 568,
+    "alive": true
+  },
+  {
+    "id": "li_shentong",
+    "name": "李神通",
+    "factionId": "tang",
+    "cityId": "hezhou",
+    "stats": {
+      "lead": 78,
+      "might": 80,
+      "intel": 56,
+      "politics": 46,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 81,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 571,
+    "alive": true
+  },
+  {
+    "id": "wang_xuan",
+    "name": "王玄",
+    "factionId": "zheng",
+    "cityId": "ye",
+    "stats": {
+      "lead": 66,
+      "might": 56,
+      "intel": 67,
+      "politics": 74,
+      "charm": 62
+    },
+    "loyalty": 85,
+    "affinity": 88,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 574,
+    "alive": true
+  },
+  {
+    "id": "wang_hong",
+    "name": "王弘",
+    "factionId": "zheng",
+    "cityId": "ye",
+    "stats": {
+      "lead": 57,
+      "might": 39,
+      "intel": 84,
+      "politics": 80,
+      "charm": 64
+    },
+    "loyalty": 85,
+    "affinity": 54,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 577,
+    "alive": true
+  },
+  {
+    "id": "guo_shan",
+    "name": "郭善",
+    "factionId": "zheng",
+    "cityId": "wei",
+    "stats": {
+      "lead": 63,
+      "might": 55,
+      "intel": 65,
+      "politics": 73,
+      "charm": 60
+    },
+    "loyalty": 85,
+    "affinity": 61,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 580,
+    "alive": true
+  },
+  {
+    "id": "yang_gongqing",
+    "name": "杨公卿",
+    "factionId": "zheng",
+    "cityId": "wei",
+    "stats": {
+      "lead": 77,
+      "might": 81,
+      "intel": 56,
+      "politics": 47,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 68,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 583,
+    "alive": true
+  },
+  {
+    "id": "wang_shi",
+    "name": "王世",
+    "factionId": "zheng",
+    "cityId": "bianzhou",
+    "stats": {
+      "lead": 65,
+      "might": 54,
+      "intel": 67,
+      "politics": 72,
+      "charm": 62
+    },
+    "loyalty": 85,
+    "affinity": 75,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 586,
+    "alive": true
+  },
+  {
+    "id": "lu_xingzhi",
+    "name": "卢行知",
+    "factionId": "zheng",
+    "cityId": "bianzhou",
+    "stats": {
+      "lead": 56,
+      "might": 40,
+      "intel": 84,
+      "politics": 81,
+      "charm": 64
+    },
+    "loyalty": 85,
+    "affinity": 82,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 589,
+    "alive": true
+  },
+  {
+    "id": "zheng_qian",
+    "name": "郑虔",
+    "factionId": "zheng",
+    "cityId": "chenzhou",
+    "stats": {
+      "lead": 67,
+      "might": 56,
+      "intel": 65,
+      "politics": 74,
+      "charm": 60
+    },
+    "loyalty": 85,
+    "affinity": 89,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 592,
+    "alive": true
+  },
+  {
+    "id": "zhang_tong",
+    "name": "张通",
+    "factionId": "zheng",
+    "cityId": "chenzhou",
+    "stats": {
+      "lead": 76,
+      "might": 79,
+      "intel": 56,
+      "politics": 45,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 55,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 550,
+    "alive": true
+  },
+  {
+    "id": "cui_xian",
+    "name": "崔贤",
+    "factionId": "zheng",
+    "cityId": "dengzhou",
+    "stats": {
+      "lead": 64,
+      "might": 55,
+      "intel": 67,
+      "politics": 73,
+      "charm": 62
+    },
+    "loyalty": 85,
+    "affinity": 62,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 553,
+    "alive": true
+  },
+  {
+    "id": "duan_que",
+    "name": "段确",
+    "factionId": "zheng",
+    "cityId": "dengzhou",
+    "stats": {
+      "lead": 78,
+      "might": 81,
+      "intel": 54,
+      "politics": 47,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 69,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 556,
+    "alive": true
+  },
+  {
+    "id": "wang_xiong",
+    "name": "王雄",
+    "factionId": "zheng",
+    "cityId": "xiangyang",
+    "stats": {
+      "lead": 66,
+      "might": 54,
+      "intel": 65,
+      "politics": 72,
+      "charm": 60
+    },
+    "loyalty": 85,
+    "affinity": 76,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 559,
+    "alive": true
+  },
+  {
+    "id": "zheng_renji",
+    "name": "郑仁基",
+    "factionId": "zheng",
+    "cityId": "xiangyang",
+    "stats": {
+      "lead": 57,
+      "might": 40,
+      "intel": 86,
+      "politics": 81,
+      "charm": 66
+    },
+    "loyalty": 85,
+    "affinity": 83,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 562,
+    "alive": true
+  },
+  {
+    "id": "xue_ding",
+    "name": "薛定",
+    "factionId": "zheng",
+    "cityId": "hulao",
+    "stats": {
+      "lead": 76,
+      "might": 81,
+      "intel": 57,
+      "politics": 47,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 90,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 565,
+    "alive": true
+  },
+  {
+    "id": "yang_guang",
+    "name": "杨广",
+    "factionId": "sui",
+    "cityId": "jiangdu",
+    "stats": {
+      "lead": 81,
+      "might": 64,
+      "intel": 77,
+      "politics": 80,
+      "charm": 84
+    },
+    "loyalty": 100,
+    "affinity": 56,
+    "traits": [
+      "雄才"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "B",
+      "archer": "B",
+      "navy": "B"
+    },
+    "birthYear": 568,
+    "alive": true
+  },
+  {
+    "id": "yuwen_huaji",
+    "name": "宇文华",
+    "factionId": "sui",
+    "cityId": "jiangdu",
+    "stats": {
+      "lead": 78,
+      "might": 80,
+      "intel": 55,
+      "politics": 46,
+      "charm": 55
+    },
+    "loyalty": 85,
+    "affinity": 63,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 571,
+    "alive": true
+  },
+  {
+    "id": "pei_yun",
+    "name": "裴蕴",
+    "factionId": "sui",
+    "cityId": "jiangdu",
+    "stats": {
+      "lead": 56,
+      "might": 41,
+      "intel": 86,
+      "politics": 82,
+      "charm": 66
+    },
+    "loyalty": 85,
+    "affinity": 70,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 574,
+    "alive": true
+  },
+  {
+    "id": "yu_wenshu",
+    "name": "宇文述",
+    "factionId": "sui",
+    "cityId": "jiankang",
+    "stats": {
+      "lead": 80,
+      "might": 79,
+      "intel": 57,
+      "politics": 45,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 77,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 577,
+    "alive": true
+  },
+  {
+    "id": "lai_hu_er",
+    "name": "来护儿",
+    "factionId": "sui",
+    "cityId": "jiankang",
+    "stats": {
+      "lead": 76,
+      "might": 80,
+      "intel": 54,
+      "politics": 46,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 84,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 580,
+    "alive": true
+  },
+  {
+    "id": "chen_lingying",
+    "name": "陈棱",
+    "factionId": "sui",
+    "cityId": "wujun",
+    "stats": {
+      "lead": 77,
+      "might": 81,
+      "intel": 55,
+      "politics": 47,
+      "charm": 55
+    },
+    "loyalty": 85,
+    "affinity": 50,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 583,
+    "alive": true
+  },
+  {
+    "id": "shen_guang",
+    "name": "沈光",
+    "factionId": "sui",
+    "cityId": "wujun",
+    "stats": {
+      "lead": 78,
+      "might": 79,
+      "intel": 56,
+      "politics": 45,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 57,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 586,
+    "alive": true
+  },
+  {
+    "id": "mai_tiezhu",
+    "name": "麦铁杖",
+    "factionId": "sui",
+    "cityId": "kuaiji",
+    "stats": {
+      "lead": 79,
+      "might": 80,
+      "intel": 57,
+      "politics": 46,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 64,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 589,
+    "alive": true
+  },
+  {
+    "id": "yang_yichen",
+    "name": "杨义臣",
+    "factionId": "sui",
+    "cityId": "kuaiji",
+    "stats": {
+      "lead": 80,
+      "might": 81,
+      "intel": 54,
+      "politics": 47,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 71,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 592,
+    "alive": true
+  },
+  {
+    "id": "yu_wenzhi",
+    "name": "虞世基",
+    "factionId": "sui",
+    "cityId": "yuzhang",
+    "stats": {
+      "lead": 53,
+      "might": 39,
+      "intel": 85,
+      "politics": 80,
+      "charm": 65
+    },
+    "loyalty": 85,
+    "affinity": 78,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 550,
+    "alive": true
+  },
+  {
+    "id": "sui_zhang_heng",
+    "name": "张衡",
+    "factionId": "sui",
+    "cityId": "jizhou",
+    "stats": {
+      "lead": 64,
+      "might": 55,
+      "intel": 66,
+      "politics": 73,
+      "charm": 61
+    },
+    "loyalty": 85,
+    "affinity": 85,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 553,
+    "alive": true
+  },
+  {
+    "id": "sui_guo_yan",
+    "name": "郭衍",
+    "factionId": "sui",
+    "cityId": "jizhou",
+    "stats": {
+      "lead": 78,
+      "might": 81,
+      "intel": 57,
+      "politics": 47,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 51,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 556,
+    "alive": true
+  },
+  {
+    "id": "sui_duan_wenzhen",
+    "name": "段文振",
+    "factionId": "sui",
+    "cityId": "qingzhou",
+    "stats": {
+      "lead": 79,
+      "might": 79,
+      "intel": 54,
+      "politics": 45,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 58,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 559,
+    "alive": true
+  },
+  {
+    "id": "sui_luo_yi",
+    "name": "罗艺",
+    "factionId": "sui",
+    "cityId": "youzhou",
+    "stats": {
+      "lead": 67,
+      "might": 55,
+      "intel": 65,
+      "politics": 73,
+      "charm": 60
+    },
+    "loyalty": 85,
+    "affinity": 65,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 562,
+    "alive": true
+  },
+  {
+    "id": "li_mi",
+    "name": "李密",
+    "factionId": "wei",
+    "cityId": "songzhou",
+    "stats": {
+      "lead": 80,
+      "might": 66,
+      "intel": 79,
+      "politics": 82,
+      "charm": 86
+    },
+    "loyalty": 100,
+    "affinity": 72,
+    "traits": [
+      "雄才"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "B",
+      "archer": "B",
+      "navy": "B"
+    },
+    "birthYear": 565,
+    "alive": true
+  },
+  {
+    "id": "zhai_rang",
+    "name": "翟让",
+    "factionId": "wei",
+    "cityId": "songzhou",
+    "stats": {
+      "lead": 77,
+      "might": 79,
+      "intel": 57,
+      "politics": 45,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 79,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 568,
+    "alive": true
+  },
+  {
+    "id": "shan_xiongxin",
+    "name": "单雄信",
+    "factionId": "wei",
+    "cityId": "xuzhou",
+    "stats": {
+      "lead": 78,
+      "might": 80,
+      "intel": 54,
+      "politics": 46,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 86,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 571,
+    "alive": true
+  },
+  {
+    "id": "xu_shiji",
+    "name": "徐世勣",
+    "factionId": "wei",
+    "cityId": "xuzhou",
+    "stats": {
+      "lead": 79,
+      "might": 81,
+      "intel": 55,
+      "politics": 47,
+      "charm": 55
+    },
+    "loyalty": 85,
+    "affinity": 52,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 574,
+    "alive": true
+  },
+  {
+    "id": "wang_bo",
+    "name": "王伯当",
+    "factionId": "wei",
+    "cityId": "jiangling",
+    "stats": {
+      "lead": 80,
+      "might": 79,
+      "intel": 56,
+      "politics": 45,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 59,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 577,
+    "alive": true
+  },
+  {
+    "id": "bing_yuanzhen",
+    "name": "邴元真",
+    "factionId": "wei",
+    "cityId": "jiangling",
+    "stats": {
+      "lead": 63,
+      "might": 55,
+      "intel": 67,
+      "politics": 73,
+      "charm": 62
+    },
+    "loyalty": 85,
+    "affinity": 66,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 580,
+    "alive": true
+  },
+  {
+    "id": "wei_zhang_xu",
+    "name": "张须陀",
+    "factionId": "wei",
+    "cityId": "wuchang",
+    "stats": {
+      "lead": 77,
+      "might": 81,
+      "intel": 54,
+      "politics": 47,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 73,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 583,
+    "alive": true
+  },
+  {
+    "id": "wei_pei_renji",
+    "name": "裴仁基",
+    "factionId": "wei",
+    "cityId": "wuchang",
+    "stats": {
+      "lead": 78,
+      "might": 79,
+      "intel": 55,
+      "politics": 45,
+      "charm": 55
+    },
+    "loyalty": 85,
+    "affinity": 80,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 586,
+    "alive": true
+  },
+  {
+    "id": "wei_luo_yi",
+    "name": "罗义",
+    "factionId": "wei",
+    "cityId": "changsha",
+    "stats": {
+      "lead": 66,
+      "might": 55,
+      "intel": 66,
+      "politics": 73,
+      "charm": 61
+    },
+    "loyalty": 85,
+    "affinity": 87,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 589,
+    "alive": true
+  },
+  {
+    "id": "wei_fang_yanzao",
+    "name": "房彦藻",
+    "factionId": "wei",
+    "cityId": "changsha",
+    "stats": {
+      "lead": 57,
+      "might": 41,
+      "intel": 87,
+      "politics": 82,
+      "charm": 67
+    },
+    "loyalty": 85,
+    "affinity": 53,
+    "traits": [
+      "谋略"
+    ],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "A",
+      "navy": "B"
+    },
+    "birthYear": 592,
+    "alive": true
+  },
+  {
+    "id": "du_fuwei",
+    "name": "杜伏威",
+    "factionId": "wu",
+    "cityId": "lingnan",
+    "stats": {
+      "lead": 80,
+      "might": 64,
+      "intel": 77,
+      "politics": 80,
+      "charm": 84
+    },
+    "loyalty": 100,
+    "affinity": 60,
+    "traits": [
+      "雄才"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "B",
+      "archer": "B",
+      "navy": "B"
+    },
+    "birthYear": 550,
+    "alive": true
+  },
+  {
+    "id": "fu_gongshi",
+    "name": "辅公祏",
+    "factionId": "wu",
+    "cityId": "lingnan",
+    "stats": {
+      "lead": 77,
+      "might": 80,
+      "intel": 55,
+      "politics": 46,
+      "charm": 55
+    },
+    "loyalty": 85,
+    "affinity": 67,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 553,
+    "alive": true
+  },
+  {
+    "id": "wu_zhang_qi",
+    "name": "张琦",
+    "factionId": "wu",
+    "cityId": "lingnan",
+    "stats": {
+      "lead": 78,
+      "might": 81,
+      "intel": 56,
+      "politics": 47,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 74,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 556,
+    "alive": true
+  },
+  {
+    "id": "kan_leng",
+    "name": "阚棱",
+    "factionId": "wu",
+    "cityId": "guilin",
+    "stats": {
+      "lead": 79,
+      "might": 79,
+      "intel": 57,
+      "politics": 45,
+      "charm": 57
+    },
+    "loyalty": 85,
+    "affinity": 81,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 559,
+    "alive": true
+  },
+  {
+    "id": "chen_leng",
+    "name": "陈当",
+    "factionId": "wu",
+    "cityId": "guilin",
+    "stats": {
+      "lead": 80,
+      "might": 80,
+      "intel": 54,
+      "politics": 46,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 88,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 562,
+    "alive": true
+  },
+  {
+    "id": "wang_xiongdan",
+    "name": "王雄诞",
+    "factionId": "wu",
+    "cityId": "jianzhou",
+    "stats": {
+      "lead": 76,
+      "might": 81,
+      "intel": 55,
+      "politics": 47,
+      "charm": 55
+    },
+    "loyalty": 85,
+    "affinity": 54,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 565,
+    "alive": true
+  },
+  {
+    "id": "li_zioting",
+    "name": "李子通",
+    "factionId": "wu",
+    "cityId": "jianzhou",
+    "stats": {
+      "lead": 77,
+      "might": 79,
+      "intel": 56,
+      "politics": 45,
+      "charm": 56
+    },
+    "loyalty": 85,
+    "affinity": 61,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 568,
+    "alive": true
+  },
+  {
+    "id": "zhang_shansun",
+    "name": "张善安",
+    "factionId": "wu",
+    "cityId": "quanzhou",
+    "stats": {
+      "lead": 65,
+      "might": 55,
+      "intel": 67,
+      "politics": 73,
+      "charm": 62
+    },
+    "loyalty": 85,
+    "affinity": 68,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 571,
+    "alive": true
+  },
+  {
+    "id": "shen_fa",
+    "name": "沈法兴",
+    "factionId": "wu",
+    "cityId": "quanzhou",
+    "stats": {
+      "lead": 79,
+      "might": 81,
+      "intel": 54,
+      "politics": 47,
+      "charm": 54
+    },
+    "loyalty": 85,
+    "affinity": 75,
+    "traits": [
+      "骁勇"
+    ],
+    "troopApt": {
+      "cavalry": "B",
+      "infantry": "A",
+      "archer": "B",
+      "navy": "C"
+    },
+    "birthYear": 574,
+    "alive": true
+  },
+  {
+    "id": "wu_chen_guo",
+    "name": "陈果",
+    "factionId": "wu",
+    "cityId": "quanzhou",
+    "stats": {
+      "lead": 67,
+      "might": 54,
+      "intel": 65,
+      "politics": 72,
+      "charm": 60
+    },
+    "loyalty": 85,
+    "affinity": 82,
+    "traits": [],
+    "troopApt": {
+      "cavalry": "C",
+      "infantry": "B",
+      "archer": "C",
+      "navy": "C"
+    },
+    "birthYear": 577,
     "alive": true
   }
 ]

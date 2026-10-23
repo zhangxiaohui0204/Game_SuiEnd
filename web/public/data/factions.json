@@ -22,5 +22,29 @@
     "color": "#3f7d44",
     "prestige": 48,
     "legitimacy": 30
+  },
+  {
+    "id": "sui",
+    "name": "隋",
+    "rulerId": "yang_guang",
+    "color": "#b08a3e",
+    "prestige": 60,
+    "legitimacy": 80
+  },
+  {
+    "id": "wei",
+    "name": "魏",
+    "rulerId": "li_mi",
+    "color": "#6a4c93",
+    "prestige": 50,
+    "legitimacy": 45
+  },
+  {
+    "id": "wu",
+    "name": "吴",
+    "rulerId": "du_fuwei",
+    "color": "#2f7f7f",
+    "prestige": 45,
+    "legitimacy": 40
   }
 ]

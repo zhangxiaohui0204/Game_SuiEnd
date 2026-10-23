@@ -91,7 +91,7 @@ describe('ai 配置与预算', () => {
       expect(report.commands).toBeLessThanOrEqual(data.balance.ai.budget.maxCommands);
       expect(report.evaluations).toBeLessThanOrEqual(data.balance.ai.budget.maxEvaluations);
     }
-    expect(Object.keys(result.reports).sort()).toEqual(['xia', 'zheng']);
+    expect(Object.keys(result.reports).sort()).toEqual(['sui', 'wei', 'wu', 'xia', 'zheng']);
   });
 
   it('调低预算后每势力命令/评估均被截断', () => {
@@ -108,7 +108,7 @@ describe('ai 配置与预算', () => {
       expect(report.commands).toBeLessThanOrEqual(1);
       expect(report.evaluations).toBeLessThanOrEqual(1);
     }
-    expect(result.commands.length).toBeLessThanOrEqual(2);
+    expect(result.commands.length).toBeLessThanOrEqual(5);
   });
 });
 

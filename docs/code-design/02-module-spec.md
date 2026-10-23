@@ -322,6 +322,7 @@ function formatLog(entry: LogEntry): string;
 | --- | --- | --- |
 | `schemas` | 所有 JSON 的 Zod schema，启动时校验 | `CitySchema`、`OfficerSchema`、`EventSchema`、`BalanceSchema` |
 | P2-09 数据 | 40 城、55 条双向道路、2 条河流；loader 校验邻接对称与 BFS 全连通 | `cities.json`、`map.json`、`validateGameData`、`validateMapData` |
+| P2-10 数据 | 6 势力、80 将、40 城重分配；每城合法太守，非在野武将所在城属本势力 | `factions.json`、`officers.json`、`cities.json`、`validateGameData` |
 | `loader` | 从 `/data/*.json` 拉取并校验，冻结返回 | `loadGameData(baseUrl): Promise<GameData>` |
 | `balance` | 系数访问器与默认值，禁止散落魔法数 | `getBalance(): Balance` |
 | `content` | 40 城、6 势力、80 将、政策、事件、立绘清单 | 纯 JSON，不含逻辑 |

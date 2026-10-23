@@ -136,7 +136,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "fang_xuanling",
     "adjacent": [
       "fengyi",
       "hanzhong",
@@ -160,7 +160,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "pei_ji",
     "adjacent": [
       "changan",
       "hedong"
@@ -183,7 +183,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "li_jiancheng",
     "adjacent": [
       "daizhou",
       "shuozhou",
@@ -207,7 +207,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "li_xuanba",
     "adjacent": [
       "hedong",
       "luoyang",
@@ -232,7 +232,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "liu_hongji",
     "adjacent": [
       "shuozhou",
       "yanmen"
@@ -255,7 +255,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "changsun_wuji",
     "adjacent": [
       "daizhou",
       "yanmen"
@@ -278,7 +278,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "yuchi_jingde",
     "adjacent": [
       "hezhou",
       "liangzhou",
@@ -302,7 +302,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "qin_shubao",
     "adjacent": [
       "lanzhou"
     ],
@@ -324,7 +324,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "cheng_yaojin",
     "adjacent": [
       "changan",
       "hanzhong",
@@ -349,7 +349,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "luo_shixin",
     "adjacent": [
       "changan",
       "chengdu",
@@ -374,7 +374,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "qu_tutong",
     "adjacent": [
       "hanzhong",
       "jiangling"
@@ -397,7 +397,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "yuwen_shiji",
     "adjacent": [
       "lanzhou",
       "qinzhou"
@@ -420,7 +420,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "wang_xuan",
     "adjacent": [
       "jizhou",
       "mingzhou",
@@ -445,7 +445,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "guo_shan",
     "adjacent": [
       "bianzhou",
       "jizhou",
@@ -469,7 +469,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "wang_shi",
     "adjacent": [
       "chenzhou",
       "dengzhou",
@@ -483,7 +483,7 @@
   {
     "id": "songzhou",
     "name": "宋州",
-    "factionId": "zheng",
+    "factionId": "wei",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -495,7 +495,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "li_mi",
     "adjacent": [
       "chenzhou",
       "xuzhou"
@@ -506,7 +506,7 @@
   {
     "id": "xuzhou",
     "name": "徐州",
-    "factionId": "zheng",
+    "factionId": "wei",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -518,7 +518,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "shan_xiongxin",
     "adjacent": [
       "bianzhou",
       "jiangdu",
@@ -531,7 +531,7 @@
   {
     "id": "qingzhou",
     "name": "青州",
-    "factionId": "zheng",
+    "factionId": "sui",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -543,7 +543,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "sui_duan_wenzhen",
     "adjacent": [
       "jizhou",
       "xuzhou"
@@ -554,7 +554,7 @@
   {
     "id": "jizhou",
     "name": "冀州",
-    "factionId": "zheng",
+    "factionId": "sui",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -566,7 +566,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "sui_zhang_heng",
     "adjacent": [
       "qingzhou",
       "wei",
@@ -579,7 +579,7 @@
   {
     "id": "youzhou",
     "name": "幽州",
-    "factionId": "zheng",
+    "factionId": "sui",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -591,7 +591,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "sui_luo_yi",
     "adjacent": [
       "jizhou"
     ],
@@ -601,7 +601,7 @@
   {
     "id": "jiangling",
     "name": "江陵",
-    "factionId": "zheng",
+    "factionId": "wei",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -613,7 +613,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "wang_bo",
     "adjacent": [
       "chengdu",
       "wuchang",
@@ -637,7 +637,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "wang_xiong",
     "adjacent": [
       "dengzhou",
       "hanzhong",
@@ -649,7 +649,7 @@
   {
     "id": "wuchang",
     "name": "武昌",
-    "factionId": "zheng",
+    "factionId": "wei",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -661,7 +661,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "wei_zhang_xu",
     "adjacent": [
       "jiangdu",
       "jiangling",
@@ -673,7 +673,7 @@
   {
     "id": "jiankang",
     "name": "建康",
-    "factionId": "zheng",
+    "factionId": "sui",
     "population": 900000,
     "morale": 60,
     "order": 60,
@@ -685,7 +685,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "yu_wenshu",
     "adjacent": [
       "jiangdu",
       "wujun"
@@ -696,7 +696,7 @@
   {
     "id": "jiangdu",
     "name": "江都",
-    "factionId": "zheng",
+    "factionId": "sui",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -708,7 +708,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "yang_guang",
     "adjacent": [
       "jiankang",
       "wuchang",
@@ -720,7 +720,7 @@
   {
     "id": "wujun",
     "name": "吴郡",
-    "factionId": "zheng",
+    "factionId": "sui",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -732,7 +732,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "chen_lingying",
     "adjacent": [
       "jiankang",
       "jianzhou",
@@ -744,7 +744,7 @@
   {
     "id": "kuaiji",
     "name": "会稽",
-    "factionId": "zheng",
+    "factionId": "sui",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -756,7 +756,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "mai_tiezhu",
     "adjacent": [
       "wujun"
     ],
@@ -766,7 +766,7 @@
   {
     "id": "yuzhang",
     "name": "豫章",
-    "factionId": "zheng",
+    "factionId": "sui",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -778,7 +778,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "yu_wenzhi",
     "adjacent": [
       "changsha",
       "jianzhou",
@@ -790,7 +790,7 @@
   {
     "id": "changsha",
     "name": "长沙",
-    "factionId": "zheng",
+    "factionId": "wei",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -802,7 +802,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "wei_luo_yi",
     "adjacent": [
       "guilin",
       "yuzhang"
@@ -813,7 +813,7 @@
   {
     "id": "lingnan",
     "name": "岭南",
-    "factionId": "zheng",
+    "factionId": "wu",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -825,7 +825,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "du_fuwei",
     "adjacent": [
       "guilin",
       "quanzhou"
@@ -836,7 +836,7 @@
   {
     "id": "guilin",
     "name": "桂林",
-    "factionId": "zheng",
+    "factionId": "wu",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -848,7 +848,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "kan_leng",
     "adjacent": [
       "changsha",
       "lingnan"
@@ -859,7 +859,7 @@
   {
     "id": "jianzhou",
     "name": "建州",
-    "factionId": "zheng",
+    "factionId": "wu",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -871,7 +871,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "wang_xiongdan",
     "adjacent": [
       "quanzhou",
       "wujun",
@@ -883,7 +883,7 @@
   {
     "id": "quanzhou",
     "name": "泉州",
-    "factionId": "zheng",
+    "factionId": "wu",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -895,7 +895,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "zhang_shansun",
     "adjacent": [
       "jianzhou",
       "lingnan"
@@ -918,7 +918,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "cui_xian",
     "adjacent": [
       "bianzhou",
       "xiangyang"
@@ -941,7 +941,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": null,
+    "governorId": "zheng_qian",
     "adjacent": [
       "bianzhou",
       "songzhou"

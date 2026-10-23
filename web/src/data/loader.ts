@@ -126,6 +126,15 @@ export function validateGameData(files: GameFiles): GameData {
         `officers.json：武将 "${officer.id}" 的 cityId "${officer.cityId}" 不存在（字段 cityId）`
       );
     }
+    if (
+      officer.factionId !== null &&
+      officer.cityId !== null &&
+      cityById.get(officer.cityId)?.factionId !== officer.factionId
+    ) {
+      errors.push(
+        `officers.json：武将 "${officer.id}" 所在城 "${officer.cityId}" 不属于势力 "${officer.factionId}"（字段 factionId/cityId）`
+      );
+    }
   }
 
   for (const faction of factions) {

@@ -30,7 +30,7 @@ function withoutGovernor(base: GameState, cityId: string): GameState {
 }
 
 describe('官职空缺查询', () => {
-  it('唐势力初始有 2 个中央官职空缺与 12 个新太守空缺', () => {
+  it('唐势力初始有 2 个中央官职空缺，全部城池已有太守', () => {
     const vacant = listVacantPosts(state, 'tang', data.balance);
     const central = vacant.filter((post) => post.kind === 'office');
     const governors = vacant.filter((post) => post.kind === 'governor');
@@ -39,8 +39,7 @@ describe('官职空缺查询', () => {
       { kind: 'office', officeId: 'chancellor' },
       { kind: 'office', officeId: 'grand_general' }
     ]);
-    expect(governors).toHaveLength(12);
-    expect(governors).toContainEqual({ kind: 'governor', cityId: 'changan' });
+    expect(governors).toHaveLength(0);
   });
 
   it('未知势力返回空列表', () => {

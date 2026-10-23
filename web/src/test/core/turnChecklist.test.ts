@@ -28,7 +28,7 @@ describe('结束回合检查清单（纯函数）', () => {
     expect(checklist.critical.some((item) => item.kind === 'foodShortage')).toBe(false);
     const unacted = checklist.optional.filter((item) => item.kind === 'unactedCity');
     expect(unacted).toHaveLength(14);
-    expect(checklist.optional.filter((item) => item.kind === 'vacantGovernor')).toHaveLength(12);
+    expect(checklist.optional.filter((item) => item.kind === 'vacantGovernor')).toHaveLength(0);
   });
 
   it('春季粮产恢复后不再报告欠饷', () => {

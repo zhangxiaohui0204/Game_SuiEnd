@@ -1,16 +1,19 @@
 /**
  * 游戏外壳（P1）：HUD、左侧导航、SVG 主地图、城池抽屉与结束回合流程。
  * P1-07 补齐：资源栏（含声望/民心）、结算警告、检查清单、toast 与可展开日志条。
+ * P3-03 增加出征目标模式：军团详情 → 地图选目标 → 路线预览 → 确认出征。
  */
 import { useEffect, useMemo, useState } from 'react';
 import { HISTORY_INERTIA_ORDER, historyInertiaOf } from '../../core/commands';
 import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
+import { marchPreview, marchTargetOptions } from '../../core/military';
 import { advanceDate } from '../../core/turn';
 import { buildTurnChecklist } from '../../core/turnChecklist';
 import type { BattleReport, GameState, HistoryInertiaLevel } from '../../core/types';
 import { formatNumber, formatWan } from '../format';
-import GameMap from '../map/GameMap';
+import GameMap, { type MarchMapConfig } from '../map/GameMap';
+import MarchRoutePanel from '../map/MarchRoutePanel';
 import CityDrawer from '../city/CityDrawer';
 import BattleReportDialog from '../military/BattleReportDialog';
 import MilitaryOverview from '../military/MilitaryOverview';
@@ -92,6 +95,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const map = useGameStore((state) => state.map);
   const ui = useGameStore((state) => state.ui);
   const dispatch = useGameStore((state) => state.dispatch);
+  const can = useGameStore((state) => state.can);
   const selectCity = useGameStore((state) => state.selectCity);
   const closeCityPanel = useGameStore((state) => state.closeCityPanel);
   const leaveGame = useGameStore((state) => state.leaveGame);
@@ -104,11 +108,51 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
   const [saving, setSaving] = useState(false);
   const [activeView, setActiveView] = useState<'map' | 'policy' | 'military'>('map');
+  const [marchArmyId, setMarchArmyId] = useState<string | null>(null);
+  const [marchTargetId, setMarchTargetId] = useState<string | null>(null);
+  const [marchNotice, setMarchNotice] = useState<string | null>(null);
 
   const checklist = useMemo(
     () => (game && data ? buildTurnChecklist(game, data.balance) : null),
     [game, data]
   );
+
+  const marchArmy = game !== null && marchArmyId !== null ? game.armies[marchArmyId] : undefined;
+  const marchOptions = useMemo(() => {
+    if (!game || marchArmyId === null) {
+      return [];
+    }
+    return marchTargetOptions(game, game.playerFactionId, marchArmyId);
+  }, [game, marchArmyId]);
+
+  const marchPreviewResult = useMemo(() => {
+    if (!game || !data || marchArmyId === null || marchTargetId === null) {
+      return null;
+    }
+    return marchPreview(game, game.playerFactionId, marchArmyId, marchTargetId, data.balance);
+  }, [game, data, marchArmyId, marchTargetId]);
+
+  const marchConfig = useMemo<MarchMapConfig | null>(() => {
+    if (!game || marchArmy === undefined) {
+      return null;
+    }
+    const selected = marchOptions.find((option) => option.cityId === marchTargetId);
+    return {
+      originCityId: marchArmy.fromCityId,
+      targetCityId: marchTargetId,
+      routeCityIds: selected?.route ?? [],
+      targets: marchOptions,
+      onPickTarget: (cityId) => {
+        setMarchTargetId(cityId);
+        setMarchNotice(null);
+      },
+      onCancel: () => {
+        setMarchArmyId(null);
+        setMarchTargetId(null);
+        setMarchNotice(null);
+      }
+    };
+  }, [game, marchArmy, marchOptions, marchTargetId]);
 
   // 路由是选中态的深链入口：进入 #/city/:id 打开详情，回到 #/game 关闭详情。
   useEffect(() => {
@@ -130,6 +174,32 @@ export default function GameShell({ initialCityId }: GameShellProps) {
     const timer = window.setTimeout(() => setToast(null), 6000);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  // 目标模式下军团消失（解散/被灭）时立即退出，避免预览指向不存在的军团。
+  useEffect(() => {
+    if (marchArmyId !== null && (game === null || game.armies[marchArmyId] === undefined)) {
+      setMarchArmyId(null);
+      setMarchTargetId(null);
+      setMarchNotice(null);
+    }
+  }, [game, marchArmyId]);
+
+  // Esc 与右键等价：都退出目标模式，不发送任何命令。
+  useEffect(() => {
+    if (marchArmyId === null) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') {
+        return;
+      }
+      setMarchArmyId(null);
+      setMarchTargetId(null);
+      setMarchNotice(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [marchArmyId]);
 
   if (!game || !data) {
     return (
@@ -209,6 +279,10 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   };
 
   const handleNav = (index: number): void => {
+    // 切换左侧面板即离开地图目标模式，避免目标态残留到其他面板或下次回图。
+    setMarchArmyId(null);
+    setMarchTargetId(null);
+    setMarchNotice(null);
     if (index === 0) {
       setActiveView('map');
       if (ui.selectedCityId !== null) {
@@ -229,6 +303,62 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       setActiveView('policy');
     }
   };
+
+  /** 军团卡片“出征”：切回地图并进入目标模式，不打开城池抽屉。 */
+  const handleStartMarch = (armyId: string): void => {
+    setActiveView('map');
+    if (ui.selectedCityId !== null) {
+      handleCloseCity();
+    }
+    setMarchArmyId(armyId);
+    setMarchTargetId(null);
+    setMarchNotice(null);
+  };
+
+  const handleCancelMarch = (): void => {
+    setMarchArmyId(null);
+    setMarchTargetId(null);
+    setMarchNotice(null);
+  };
+
+  const handleConfirmMarch = (): void => {
+    if (marchArmyId === null || marchTargetId === null) {
+      return;
+    }
+    const targetName = game.cities[marchTargetId]?.name ?? marchTargetId;
+    const leaderName =
+      marchArmy === undefined
+        ? '军团'
+        : (game.officers[marchArmy.leaderId]?.name ?? marchArmy.leaderId);
+    const result = dispatch({
+      type: 'army.march',
+      armyId: marchArmyId,
+      targetCityId: marchTargetId
+    });
+    if (!result.ok) {
+      setMarchNotice(`${result.code} · ${result.message}`);
+      return;
+    }
+    setToast({ tone: 'success', text: `${leaderName}军已出征${targetName}，月底抵达` });
+    handleCancelMarch();
+  };
+
+  const marchAvailability =
+    marchArmyId !== null && marchTargetId !== null
+      ? can({ type: 'army.march', armyId: marchArmyId, targetCityId: marchTargetId })
+      : { ok: false as const, code: 'E_INVALID_TARGET' as const, message: '请选择出征目标' };
+  const marchLeaderName =
+    marchArmy === undefined
+      ? '军团'
+      : (game.officers[marchArmy.leaderId]?.name ?? marchArmy.leaderId);
+  const marchOriginName =
+    marchArmy === undefined
+      ? ''
+      : (game.cities[marchArmy.fromCityId]?.name ?? marchArmy.fromCityId);
+  const marchRouteNames =
+    marchPreviewResult !== null && marchPreviewResult.ok
+      ? marchPreviewResult.preview.route.map((cityId) => game.cities[cityId]?.name ?? cityId)
+      : [];
 
   const handleEndTurn = (): void => {
     const before = sumResources(game, game.playerFactionId);
@@ -387,7 +517,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           {activeView === 'policy' ? (
             <PolicyPanel />
           ) : activeView === 'military' ? (
-            <MilitaryOverview />
+            <MilitaryOverview onStartMarch={handleStartMarch} />
           ) : (
             <section className="map-stage" aria-label="主地图面板">
               <div className="map-stage-head">
@@ -402,13 +532,48 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                 </span>
               </div>
 
+              {marchArmyId !== null && (
+                <div className="target-mode-bar" role="status" aria-label="出征目标模式">
+                  <span>
+                    请选择出征目标：{marchLeaderName}军自{marchOriginName}出发，点击高亮城池；
+                    不可达城池灰显，右键或 Esc 取消。
+                  </span>
+                  <button type="button" className="ghost" onClick={handleCancelMarch}>
+                    取消出征
+                  </button>
+                </div>
+              )}
+
+              {marchNotice !== null && (
+                <p className="error" role="alert">
+                  {marchNotice}
+                </p>
+              )}
+
               {map ? (
-                <GameMap
-                  game={game}
-                  map={map}
-                  selectedCityId={ui.selectedCityId}
-                  onSelectCity={handleSelectCity}
-                />
+                <div
+                  className={
+                    marchArmyId !== null ? 'map-stage-body march-active' : 'map-stage-body'
+                  }
+                >
+                  <GameMap
+                    game={game}
+                    map={map}
+                    selectedCityId={ui.selectedCityId}
+                    onSelectCity={handleSelectCity}
+                    march={marchConfig}
+                  />
+                  {marchPreviewResult !== null && marchPreviewResult.ok && (
+                    <MarchRoutePanel
+                      preview={marchPreviewResult.preview}
+                      routeNames={marchRouteNames}
+                      leaderName={marchLeaderName}
+                      availability={marchAvailability}
+                      onConfirm={handleConfirmMarch}
+                      onCancel={handleCancelMarch}
+                    />
+                  )}
+                </div>
               ) : (
                 <p className="muted">地图数据未加载。</p>
               )}

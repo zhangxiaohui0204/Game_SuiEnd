@@ -2651,3 +2651,152 @@ img.officer-portrait {
     justify-content: flex-start;
   }
 }
+
+/* ---------- P3-03 出征目标与路线 ---------- */
+
+.map-stage-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.map-stage-body .map-canvas {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.map-stage-body.march-active .map-canvas {
+  flex: 0 1 68%;
+}
+
+.target-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(226, 200, 142, 0.4);
+  border-radius: 8px;
+  background: rgba(200, 168, 106, 0.12);
+  font-size: 13px;
+}
+
+.target-mode-bar span {
+  color: var(--ink);
+}
+
+.map-node.reachable .map-node-march-ring {
+  fill: none;
+  stroke: var(--gold-bright);
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+}
+
+.map-node.blocked {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.map-node.blocked .map-node-label {
+  fill: var(--dim);
+}
+
+.map-node.blocked .map-node-inner {
+  transform: none;
+}
+
+.map-node.origin .map-node-march-ring {
+  fill: none;
+  stroke: rgba(235, 227, 211, 0.65);
+  stroke-width: 2;
+}
+
+.map-node.target .map-node-march-ring {
+  fill: rgba(226, 200, 142, 0.16);
+  stroke: var(--gold-bright);
+  stroke-width: 3;
+}
+
+.map-march-route {
+  fill: none;
+  stroke: var(--gold-bright);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 8 8;
+  animation: march-dash 1.6s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(226, 200, 142, 0.55));
+}
+
+@keyframes march-dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+.march-tooltip {
+  color: var(--gold-bright);
+}
+
+.march-tooltip.blocked {
+  color: var(--red);
+}
+
+.march-preview {
+  flex: 1 1 260px;
+  max-width: 340px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper-soft);
+  box-shadow: var(--shadow);
+}
+
+.march-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.march-preview-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.march-preview .facts {
+  margin-bottom: 12px;
+}
+
+.march-preview-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.march-preview-actions .error {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .map-stage-body,
+  .map-stage-body.march-active {
+    flex-direction: column;
+  }
+
+  .map-stage-body.march-active .map-canvas {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .march-preview {
+    width: 100%;
+    max-width: none;
+  }
+
+  .target-mode-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

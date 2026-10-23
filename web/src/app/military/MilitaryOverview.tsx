@@ -1,5 +1,6 @@
 /**
  * 军务面板（P3-02）：本势力军团列表、行军状态与编成入口。
+ * P3-03 增加驻守军团的“出征”入口：切换到地图目标模式，目标选择在 GameShell 完成。
  * 列表只读 GameState；编成弹窗通过 dispatch 发命令，按钮禁用原因来自 can()。
  */
 import { useMemo, useState } from 'react';
@@ -17,7 +18,11 @@ const STANCE_LABELS: Record<Army['stance'], string> = {
   retreat: '撤退中'
 };
 
-export default function MilitaryOverview() {
+export default function MilitaryOverview({
+  onStartMarch
+}: {
+  onStartMarch?: (armyId: string) => void;
+}) {
   const game = useGameStore((state) => state.game);
   const data = useGameStore((state) => state.data);
   const can = useGameStore((state) => state.can);
@@ -123,6 +128,12 @@ export default function MilitaryOverview() {
             const routeNames = route.map((id) => game.cities[id]?.name ?? id);
             const disbandAvailability = can({ type: 'army.disband', armyId: army.id });
             const retreatAvailability = can({ type: 'army.retreat', armyId: army.id });
+            // 目标选择在地图上完成，这里只判断是否存在任一可达城池。
+            const marchAvailable =
+              onStartMarch !== undefined &&
+              Object.keys(game.cities).some(
+                (cityId) => can({ type: 'army.march', armyId: army.id, targetCityId: cityId }).ok
+              );
             return (
               <article className="army-overview-card" role="listitem" key={army.id}>
                 <header className="army-overview-head">
@@ -185,17 +196,32 @@ export default function MilitaryOverview() {
                     </button>
                   )}
                   {army.stance === 'defend' && (
-                    <button
-                      type="button"
-                      className="ghost"
-                      disabled={!disbandAvailability.ok}
-                      title={
-                        disbandAvailability.ok ? '兵力与粮草退回城池' : disbandAvailability.message
-                      }
-                      onClick={() => runAction('解散', { type: 'army.disband', armyId: army.id })}
-                    >
-                      解散
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={!marchAvailable}
+                        title={
+                          marchAvailable ? '进入地图，选择可达城池出征' : '没有可通行的出征目标'
+                        }
+                        onClick={() => onStartMarch?.(army.id)}
+                      >
+                        出征
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost"
+                        disabled={!disbandAvailability.ok}
+                        title={
+                          disbandAvailability.ok
+                            ? '兵力与粮草退回城池'
+                            : disbandAvailability.message
+                        }
+                        onClick={() => runAction('解散', { type: 'army.disband', armyId: army.id })}
+                      >
+                        解散
+                      </button>
+                    </>
                   )}
                   {army.stance === 'siege' && <span className="muted">围城中，暂不可操作。</span>}
                 </div>

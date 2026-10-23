@@ -13,6 +13,7 @@ import { formatNumber, formatWan } from '../format';
 import GameMap from '../map/GameMap';
 import CityDrawer from '../city/CityDrawer';
 import BattleReportDialog from '../military/BattleReportDialog';
+import MilitaryOverview from '../military/MilitaryOverview';
 import PolicyPanel from '../policy/PolicyPanel';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
@@ -102,7 +103,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
   const [saving, setSaving] = useState(false);
-  const [activeView, setActiveView] = useState<'map' | 'policy'>('map');
+  const [activeView, setActiveView] = useState<'map' | 'policy' | 'military'>('map');
 
   const checklist = useMemo(
     () => (game && data ? buildTurnChecklist(game, data.balance) : null),
@@ -214,6 +215,12 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         handleCloseCity();
       }
       return;
+    }
+    if (index === 3) {
+      if (ui.selectedCityId !== null) {
+        handleCloseCity();
+      }
+      setActiveView('military');
     }
     if (index === 5) {
       if (ui.selectedCityId !== null) {
@@ -348,9 +355,10 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       <div className="game-body">
         <nav className="game-nav" aria-label="主导航">
           {NAV_ITEMS.map((item, index) => {
-            const enabled = index === 0 || index === 5;
+            const enabled = index === 0 || index === 3 || index === 5;
             const active =
               (index === 0 && activeView === 'map' && ui.selectedCityId === null) ||
+              (index === 3 && activeView === 'military') ||
               (index === 5 && activeView === 'policy');
             return (
               <button
@@ -361,9 +369,11 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                 title={
                   index === 0
                     ? '返回地图'
-                    : index === 5
-                      ? '朝政：政策与法令'
-                      : 'P3 后续面板逐步接入'
+                    : index === 3
+                      ? '军务：军团与编成'
+                      : index === 5
+                        ? '朝政：政策与法令'
+                        : 'P3 后续面板逐步接入'
                 }
                 onClick={() => handleNav(index)}
               >
@@ -376,6 +386,8 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         <main className="game-main">
           {activeView === 'policy' ? (
             <PolicyPanel />
+          ) : activeView === 'military' ? (
+            <MilitaryOverview />
           ) : (
             <section className="map-stage" aria-label="主地图面板">
               <div className="map-stage-head">

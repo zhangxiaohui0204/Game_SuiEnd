@@ -280,6 +280,12 @@ export type DomainEvent =
   | { type: 'policy.arrears'; policyId: string; slot: number }
   | { type: 'event.show'; eventId: string }
   | { type: 'event.resolved'; eventId: string; optionId: string }
+  | {
+      type: 'history.anchor';
+      anchorId: string;
+      factionId: string;
+      status: 'active' | 'broken';
+    }
   | { type: 'diplomacy.declared'; actor: string; target: string }
   | { type: 'treaty.expired'; treatyId: string; treatyType: TreatyType; a: string; b: string }
   | {

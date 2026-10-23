@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-22 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `93f2823`（P2-01 提交；本文档改动未提交） |
-| 当前阶段 | P2 核心系统进行中；P2-01 人事与忠诚、P2-02 官职与任命、P2-03 军团与行军、P2-04 战斗深化、P2-05 外交、P2-06 政策、P2-07 事件引擎、P2-08a 势力 AI 骨架 DONE，下一步 P2-08b 历史锚点 |
-| 测试基线 | 370 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
+| 当前阶段 | P2 核心系统进行中；P2-01 至 P2-08b 全部 DONE（人事/官职/行军/战斗/外交/政策/事件/AI/历史锚点），下一步 P2-09 40 城数据接入 |
+| 测试基线 | 379 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -32,6 +32,7 @@
 - P2-06 政策已在规则层落地：3 槽位、14 项政策、颁布/替换/废止、月度进度与欠费暂停、modifier 聚合；政策面板留待 P3-01。
 - P2-07 事件引擎已在规则层落地：10 个样例事件、受限条件 DSL、选项/效果、延迟事件与去重；事件弹窗留待 P3-07。
 - P2-08a 势力 AI 骨架已在规则层落地：三国策、战略评估、城市开发/招募/编军/出征/撤退、每势力确定性预算与 20 回合可复现；默认关闭，P3-08 接入。
+- P2-08b 历史锚点已在规则层落地：6 条锚点、窗口/条件/权重、active/broken 永久状态、警惕值、事件调度与 AI 目标偏置；不刷兵、不传送。
 
 ## 2. 当前进度
 
@@ -75,7 +76,7 @@
 | P2-06 | 政策 | DONE | 3 槽位、14 项政策、颁布/替换/废止、月推进、modifier 聚合 |
 | P2-07 | 事件引擎 | DONE | 10 个样例事件、条件 DSL、选项/效果、延迟事件、去重 |
 | P2-08a | 势力 AI 骨架 | DONE | 三国策、战略评估、运营/军事命令、确定性预算与 20 回合复现 |
-| P2-08b | 历史锚点 | TODO | `history.json`、active/broken flags |
+| P2-08b | 历史锚点 | DONE | 6 条锚点、active/broken、目标权重、警惕、事件调度 |
 | P2-09 | 40 城数据接入 | TODO | 连通性与地图 |
 | P2-10 | 6 势力/80 将 | TODO | 数据与初始分配 |
 | P2-11 | 情报系统最小版 | TODO | `intel.recon`、等级 0–3 |
@@ -96,11 +97,11 @@
 | 层 | 位置 | 状态 |
 | --- | --- | --- |
 | C++ 宿主 | `host/src/`、`cmake/` | P0 完成：端口探测、单实例、静态文件、`/api/health`、`/api/version`；P1-10a 新增 `/api/saves` 双文件存取 |
-| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`personnelSettle`、`personnelCommands`、`offices`、`battle`、`military`、`diplomacy`、`policy`、`modifiers`、`events`、`ai`、`save`、`log`、`geo`、`map` |
+| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`personnelSettle`、`personnelCommands`、`offices`、`battle`、`military`、`diplomacy`、`policy`、`modifiers`、`events`、`ai`、`history`、`save`、`log`、`geo`、`map` |
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
 | 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、占位立绘 |
 | 内容 | `web/public/data/` | 5 城、3 势力、10 将、`balance.json`（含官职配置）、`map.json` |
-| 测试 | `web/src/test/` | 370 个用例（core / data / app），含存档、选槽、历史惯性、P2-01 人事忠诚、P2-02 官职任命、P2-03 行军补给、P2-04 战斗深化、P2-05 外交、P2-06 政策、P2-07 事件与 P2-08a AI |
+| 测试 | `web/src/test/` | 379 个用例（core / data / app），含存档、选槽、历史惯性、P2-01 人事忠诚、P2-02 官职任命、P2-03 行军补给、P2-04 战斗深化、P2-05 外交、P2-06 政策、P2-07 事件、P2-08a AI 与 P2-08b 历史锚点 |
 
 尚未创建：`core/ai/`、`history.json`、`ai.json`、40 城/6 势力/80 将完整内容。
 
@@ -269,7 +270,19 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 接线：`ai.run` 命令仅玩家触发；`turn.end` 在 `settings.ai.enabled=1` 时先跑 AI 再结算，默认关闭。
 - 安全：AI 不直接改状态，非法命令只消耗评估次数，不进入命令记录。
 
-**下一步**：P2-08b 历史锚点（`history.json`、active/broken flags、目标权重）。
+## 6.9 P2-08b 已完成：历史锚点
+
+设计稿 `docs/superpowers/specs/2026-10-23-p2-08b-history-anchors-design.md`，实施计划 `docs/superpowers/plans/2026-10-23-p2-08b-history-anchors.md`。
+
+- 配置：`balance.history.anchors` 6 条，唐/郑/夏各 2 条；窗口、条件、目标城、权重、破灭效果。
+- 状态：`history.anchor.<id>.active/broken/scheduled` 与 `history.grudge.<city>` flags，随存档保存。
+- 规则：条件满足激活并加权重；已激活后条件破坏立即 broken 并写警惕值；窗口结束永久失效；broken 不复活。
+- 事件：锚点首次激活通过 `event.schedule` 延迟调度事件，复用 P2-07；不刷兵/不传送。
+- AI：`runFaction` 先观察锚点；出征目标在邻接敌城中有锚点/警惕目标时按权重优先，否则退回最弱邻城。
+- 回合：`resolveTurn` 日期推进后观察所有势力，玩家锚点也维护 active/broken。
+- 测试：激活、破灭不复活、窗口失效、事件调度、AI 目标偏置、回合观察、无刷兵/传送。
+
+**下一步**：P2-09 40 城数据接入（连通性、地形、初始归属与地图可读性）。
 
 ## 7. 已知缺口与风险
 
@@ -287,7 +300,9 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 首回合可能同时生成 9 个事件 offer，P3-07 需要队列/折叠展示；延迟事件条件在到期时重算，不满足则丢弃。
 - AI 默认关闭（`settings.ai.enabled` 未设置）；P3-08 打开开关并接入 UI。`ai.run` 与开关同时使用会重复运行。
 - AI 首版是启发式：目标只看最弱邻城，未接入外交、情报可见性、历史锚点与完整战略评分；P2-08b/P2-11 继续。
-- AI 配置暂放 `balance.json` 的 `ai` 组，未单独建 `ai.json`；P2-08b 接历史锚点时再统一数据加载。
+- AI 配置暂放 `balance.json` 的 `ai` 组，未单独建 `ai.json`；历史锚点同样放在 `balance.history`，未单独建 `history.json`，P2-09/P4 统一数据层时再迁移。
+- 历史锚点首版仅 6 条，未接历史惯性系数/时代衰减（P4-05 调优）；broken 后只写警惕权重，未生成复仇/外交命令。
+- 历史锚点无 UI 展示 active/broken；P3-08/P4 补。锚点调度的延迟事件在锚点破灭后不会自动取消。
 - 每城最多 1 支军团；已提供解散、撤回与运粮，但暂无多军团编队、运输队实体与截粮玩法。
 - 行军路线只允许穿过本势力城池，目标可为敌城或友城；首版 ETA 只按跳数计，尚无地形/兵种速度差异与关隘绕行。
 - 撤回按“立即回城”处理，不建返程路线；补给线按出发城与已走路段判定，切断时只掉士气，不会自动断粮或投降。
@@ -340,11 +355,12 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 14. `docs/superpowers/specs/2026-10-22-p2-06-policy-design.md`：政策。
 15. `docs/superpowers/specs/2026-10-23-p2-07-events-design.md`：事件引擎。
 16. `docs/superpowers/specs/2026-10-23-p2-08a-ai-skeleton-design.md`：势力 AI 骨架。
+17. `docs/superpowers/specs/2026-10-23-p2-08b-history-anchors-design.md`：历史锚点。
 
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 370 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 379 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。
@@ -368,6 +384,8 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - [ ] 规则层抽查：选择“晋阳誓师”后 2 个月出现“突厥南下”；10 个样例事件均可触发。
 - [ ] 规则层抽查：`ai.run` 后非玩家势力产生合法命令，预算不超；固定种子 20 回合命令序列一致。
 - [ ] 设置 `settings.ai.enabled=1` 后结束回合会先跑 AI 再结算。
+- [ ] 规则层抽查：条件满足时锚点 active 且 AI 出征目标偏向锚点；城池失守后 broken 且不复活。
+- [ ] 规则层抽查：锚点事件调度到期生成 `turkic_raid` offer；地图/武将/军团未被直接改写。
 - [ ] 军事页可编成/解散军团，出征相邻敌城后结束回合弹出战报。
 - [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。
 - [ ] 阅读 `04-phase-tasks.md` 的 P2 任务与本文第 6 节。

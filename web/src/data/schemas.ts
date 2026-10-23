@@ -218,6 +218,57 @@ const POLICY_MODIFIER_KEYS = [
   'order'
 ] as const;
 
+const HistoryDateSchema = z.object({
+  year: z.number().int().positive(),
+  month: z.number().int().min(1).max(12)
+});
+
+const HistoryOwnerSchema = z.object({
+  cityId: z.string().min(1),
+  factionId: z.string().min(1)
+});
+
+const HistoryConditionsSchema = z.object({
+  cityOwner: z.array(HistoryOwnerSchema).optional(),
+  cityNotOwner: z.array(HistoryOwnerSchema).optional(),
+  minCities: z.number().int().min(0).optional(),
+  maxCities: z.number().int().min(0).optional(),
+  relationBelow: z
+    .object({
+      targetFactionId: z.string().min(1),
+      value: z.number().min(-100).max(100)
+    })
+    .optional(),
+  flag: z.string().min(1).optional(),
+  notFlag: z.string().min(1).optional()
+});
+
+const HistoryAnchorSchema = z.object({
+  id: z.string().min(1),
+  factionId: z.string().min(1),
+  weight: z.number().min(0).max(100),
+  window: z.object({
+    from: HistoryDateSchema,
+    to: HistoryDateSchema
+  }),
+  conditions: HistoryConditionsSchema,
+  targetCityId: z.string().min(1),
+  setFlag: z.string().min(1).optional(),
+  scheduleEvent: z
+    .object({
+      eventId: z.string().min(1),
+      months: z.number().int().positive()
+    })
+    .optional(),
+  breakEffect: z
+    .object({
+      grudgeTargetCityId: z.string().min(1),
+      value: z.number().min(0).max(100),
+      months: z.number().int().min(0)
+    })
+    .optional()
+});
+
 const EventConditionsSchema = z.object({
   minCities: z.number().int().min(0).optional(),
   maxCities: z.number().int().min(0).optional(),
@@ -474,6 +525,9 @@ export const BalanceSchema = z.object({
         develop: z.array(z.string().min(1))
       })
     )
+  }),
+  history: z.object({
+    anchors: z.array(HistoryAnchorSchema)
   }),
   logistics: z.object({
     transportLossPerHop: z.number().min(0).max(1),

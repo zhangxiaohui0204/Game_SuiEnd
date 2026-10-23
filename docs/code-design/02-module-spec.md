@@ -224,7 +224,8 @@ function scheduleEvent(state, event, dueDate): GameState;
 
 **职责**：势力 AI 的战略、运营、军事决策，以及历史锚点的权重计算。
 
-- P2-08a 已实现 `assessFaction`（城池/金/粮/兵力/邻敌威胁/最弱目标）与 `runAiFactions`（国策 → 内政 → 招募 → 编军/指令/出征/撤退），每势力命令 ≤50、评估 ≤200；`ai.run` 仅玩家触发，`turn.end` 可通过 `settings.ai.enabled` 开关先跑 AI。当前配置在 `balance.ai`，`ai.json`/历史锚点留待 P2-08b。
+- P2-08a 已实现 `assessFaction`（城池/金/粮/兵力/邻敌威胁/最弱目标）与 `runAiFactions`（国策 → 内政 → 招募 → 编军/指令/出征/撤退），每势力命令 ≤50、评估 ≤200；`ai.run` 仅玩家触发，`turn.end` 可通过 `settings.ai.enabled` 开关先跑 AI。当前配置在 `balance.ai`，`ai.json` 待数据层迁移。
+- P2-08b 已实现 `history.observeAnchors` / `observeAllAnchors`：6 条锚点、窗口/条件/权重、active/broken 永久状态、警惕值与 `event.schedule`；AI 出征目标优先锚点目标，`turn` 日期推进后观察所有势力。当前配置在 `balance.history`，`history.json` 待迁移。
 
 ```ts
 function runFactionTurn(state, factionId, ctx): CommandResult;

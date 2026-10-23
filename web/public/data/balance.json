@@ -528,6 +528,97 @@
       }
     }
   },
+  "history": {
+    "anchors": [
+      {
+        "id": "tang_into_guanzhong",
+        "factionId": "tang",
+        "weight": 40,
+        "window": {
+          "from": { "year": 617, "month": 1 },
+          "to": { "year": 618, "month": 12 }
+        },
+        "conditions": {
+          "cityOwner": [
+            { "cityId": "taiyuan", "factionId": "tang" },
+            { "cityId": "hedong", "factionId": "tang" }
+          ],
+          "cityNotOwner": [{ "cityId": "luoyang", "factionId": "tang" }]
+        },
+        "targetCityId": "luoyang",
+        "setFlag": "event.chain.started",
+        "scheduleEvent": { "eventId": "turkic_raid", "months": 3 },
+        "breakEffect": { "grudgeTargetCityId": "luoyang", "value": 10, "months": 6 }
+      },
+      {
+        "id": "tang_northward",
+        "factionId": "tang",
+        "weight": 30,
+        "window": {
+          "from": { "year": 617, "month": 1 },
+          "to": { "year": 619, "month": 12 }
+        },
+        "conditions": { "minCities": 3 },
+        "targetCityId": "hulao",
+        "breakEffect": { "grudgeTargetCityId": "hulao", "value": 8, "months": 6 }
+      },
+      {
+        "id": "zheng_hold_luoyang",
+        "factionId": "zheng",
+        "weight": 35,
+        "window": {
+          "from": { "year": 617, "month": 1 },
+          "to": { "year": 618, "month": 12 }
+        },
+        "conditions": {
+          "cityOwner": [{ "cityId": "luoyang", "factionId": "zheng" }],
+          "minCities": 2
+        },
+        "targetCityId": "hedong",
+        "breakEffect": { "grudgeTargetCityId": "hedong", "value": 10, "months": 6 }
+      },
+      {
+        "id": "zheng_westward",
+        "factionId": "zheng",
+        "weight": 25,
+        "window": {
+          "from": { "year": 617, "month": 1 },
+          "to": { "year": 619, "month": 6 }
+        },
+        "conditions": {
+          "cityOwner": [{ "cityId": "hulao", "factionId": "zheng" }]
+        },
+        "targetCityId": "mingzhou",
+        "breakEffect": { "grudgeTargetCityId": "mingzhou", "value": 8, "months": 4 }
+      },
+      {
+        "id": "xia_southward",
+        "factionId": "xia",
+        "weight": 35,
+        "window": {
+          "from": { "year": 617, "month": 1 },
+          "to": { "year": 618, "month": 6 }
+        },
+        "conditions": {
+          "cityOwner": [{ "cityId": "mingzhou", "factionId": "xia" }]
+        },
+        "targetCityId": "luoyang",
+        "breakEffect": { "grudgeTargetCityId": "luoyang", "value": 10, "months": 6 }
+      },
+      {
+        "id": "xia_expand",
+        "factionId": "xia",
+        "weight": 25,
+        "window": {
+          "from": { "year": 617, "month": 1 },
+          "to": { "year": 619, "month": 12 }
+        },
+        "conditions": { "minCities": 1 },
+        "targetCityId": "taiyuan",
+        "breakEffect": { "grudgeTargetCityId": "taiyuan", "value": 8, "months": 4 }
+      }
+    ]
+  },
   "logistics": {
     "transportLossPerHop": 0.1,
     "supplyReserveMonths": 1,

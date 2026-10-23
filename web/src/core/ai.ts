@@ -4,6 +4,7 @@
  */
 import type { Balance } from '../data/schemas';
 import { troopTotal } from './battle';
+import { observeAnchors } from './history';
 import type {
   Army,
   City,
@@ -149,17 +150,32 @@ export function assessFaction(state: GameState, factionId: string): AiAssessment
   };
 }
 
-function weakestAdjacentEnemy(state: GameState, factionId: string, army: Army): City | undefined {
+function weakestAdjacentEnemy(
+  state: GameState,
+  factionId: string,
+  army: Army,
+  weights: Record<string, number>,
+  grudge: Record<string, number>
+): City | undefined {
   const origin = state.cities[army.fromCityId];
   if (origin === undefined) {
     return undefined;
   }
-  return Object.values(state.cities)
-    .filter((city) => city.factionId !== factionId && origin.adjacent.includes(city.id))
-    .sort((a, b) => {
-      const delta = a.garrison + a.defense * 20 - (b.garrison + b.defense * 20);
-      return delta !== 0 ? delta : a.id.localeCompare(b.id);
-    })[0];
+  const candidates = Object.values(state.cities).filter(
+    (city) => city.factionId !== factionId && origin.adjacent.includes(city.id)
+  );
+  const anchored = candidates.filter(
+    (city) => (weights[city.id] ?? 0) + (grudge[city.id] ?? 0) > 0
+  );
+  return (anchored.length > 0 ? anchored : candidates).sort((a, b) => {
+    const aAnchor = (weights[a.id] ?? 0) + (grudge[a.id] ?? 0);
+    const bAnchor = (weights[b.id] ?? 0) + (grudge[b.id] ?? 0);
+    if (aAnchor !== bAnchor) {
+      return bAnchor - aAnchor;
+    }
+    const delta = a.garrison + a.defense * 20 - (b.garrison + b.defense * 20);
+    return delta !== 0 ? delta : a.id.localeCompare(b.id);
+  })[0];
 }
 
 interface FactionBudget {
@@ -189,8 +205,12 @@ function runFaction(
     maxCommands: config.budget.maxCommands
   };
   let current = state;
-  const events: DomainEvent[] = [];
+  const observed = observeAnchors(current, factionId, current.date, balance.history);
+  current = observed.state;
+  const events: DomainEvent[] = [...observed.events];
   const commands: AiCommandRecord[] = [];
+  const anchorWeights = observed.weights;
+  const grudge = observed.grudge;
 
   const attempt = (command: Command): boolean => {
     if (budget.evaluations >= budget.maxEvaluations || budget.commands >= budget.maxCommands) {
@@ -317,7 +337,7 @@ function runFaction(
         siegeOnFailure: profile.aggression >= 0.6
       });
       if (profile.aggression >= 0.35) {
-        const target = weakestAdjacentEnemy(current, factionId, army);
+        const target = weakestAdjacentEnemy(current, factionId, army, anchorWeights, grudge);
         if (target !== undefined) {
           attempt({
             type: 'army.march',

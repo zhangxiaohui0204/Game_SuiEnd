@@ -218,4 +218,12 @@ describe('BalanceSchema', () => {
     delete broken.intel;
     expect(BalanceSchema.safeParse(broken).success).toBe(false);
   });
+
+  it('继承配置缺失时校验失败', () => {
+    const broken = structuredClone(validBalance) as unknown as {
+      succession?: unknown;
+    };
+    delete broken.succession;
+    expect(BalanceSchema.safeParse(broken).success).toBe(false);
+  });
 });

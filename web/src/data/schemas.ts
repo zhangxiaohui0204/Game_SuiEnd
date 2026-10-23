@@ -166,6 +166,8 @@ export const FactionSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   rulerId: z.string().min(1),
+  /** P2-12 储君；旧档/数据可缺省。 */
+  heirId: z.string().min(1).nullable().optional(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'color 必须是 #RRGGBB 格式'),
   prestige: z.number().int().min(0).max(100),
   legitimacy: z.number().int().min(0).max(100)
@@ -196,6 +198,8 @@ export const OfficerSchema = z.object({
     navy: AptitudeSchema
   }),
   birthYear: z.number().int(),
+  /** P2-12 血缘标记；只有血缘武将可被立储。 */
+  bloodline: z.boolean().optional(),
   alive: z.boolean(),
   portrait: z.object({ key: z.string().min(1) }).optional()
 });
@@ -525,6 +529,17 @@ export const BalanceSchema = z.object({
         develop: z.array(z.string().min(1))
       })
     )
+  }),
+  succession: z.object({
+    ageThreshold: z.number().int().min(0).max(100),
+    middleAgeMax: z.number().int().min(0).max(120),
+    middleRate: z.number().min(0).max(1),
+    oldRate: z.number().min(0).max(1),
+    minHeirAge: z.number().int().min(0).max(100),
+    prestigeLoss: z.number().min(0).max(100),
+    loyaltyLoss: z.number().min(0).max(100),
+    charmCorrectionDivisor: z.number().positive(),
+    charmCorrectionMax: z.number().min(0).max(100)
   }),
   intel: z
     .object({

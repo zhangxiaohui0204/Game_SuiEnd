@@ -212,6 +212,16 @@ export function assertValid(state: GameState): void {
         `势力 "${factionId}" 的 rulerId "${faction.rulerId}" 不是本势力武将（字段 rulerId）`
       );
     }
+    if (faction.heirId !== undefined && faction.heirId !== null) {
+      const heir = state.officers[faction.heirId];
+      if (!heir || !heir.alive || heir.factionId !== factionId) {
+        errors.push(`势力 "${factionId}" 的 heirId "${faction.heirId}" 不是本势力存活武将`);
+      } else if (heir.id === faction.rulerId) {
+        errors.push(`势力 "${factionId}" 的储君不能是君主本人`);
+      } else if (heir.bloodline !== true) {
+        errors.push(`势力 "${factionId}" 的储君缺少血缘标记`);
+      }
+    }
   }
 
   for (const [key, value] of Object.entries(state.relations)) {

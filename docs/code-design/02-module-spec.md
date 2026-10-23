@@ -204,6 +204,25 @@ function attitude(state, actor, target): Attitude;
 - 关系值范围 −100~+100，越界截断。
 - P2-05 已实现 9 类动作、次月确定性答复、条约 tick/撕毁、称臣/借兵/离间与劝降吞并；每势力每月 1 次动作，`attitudeOf` 输出五档态度。
 
+### 2.13b `succession`
+
+**职责**：年度君主病故、立储、继承与无继承人分裂。
+
+```ts
+function ageOf(officer, date): number;
+function deathChance(age, config): number;
+function eligibleHeirs(state, factionId, config, date): Officer[];
+function executeSetHeir(state, actor, officerId, config): CommandResult;
+function resolveRulerDeath(state, factionId, config, date): { state; events };
+function successionTick(state, balance, date): { state; events };
+```
+
+- 每年 1 月判定；≤45 岁 0，46–60 岁每岁 0.3%，61+ 每岁 1%。
+- 立储要求本势力、存活、非君主、血缘、≥16 岁；AI 死亡时按相性→能力→id 自动选择。
+- 继承：声望 −10、全体忠诚 −5 并按魅力修正 ±5，发 `ruler.died`/`ruler.succeeded`。
+- 无合法继承人写 `succession.split.<faction>` 并发 `faction.split`。
+- P2-12 已实现；继承 UI 留待 P3-06，君主亲征战死留待后续。
+
 ### 2.13a `intel`
 
 **职责**：势力对情报等级 0–3、斥候/潜入、可见度裁剪、到期降级。

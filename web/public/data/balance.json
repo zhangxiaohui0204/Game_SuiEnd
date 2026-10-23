@@ -528,6 +528,17 @@
       }
     }
   },
+  "succession": {
+    "ageThreshold": 45,
+    "middleAgeMax": 60,
+    "middleRate": 0.003,
+    "oldRate": 0.01,
+    "minHeirAge": 16,
+    "prestigeLoss": 10,
+    "loyaltyLoss": 5,
+    "charmCorrectionDivisor": 10,
+    "charmCorrectionMax": 5
+  },
   "intel": {
     "reconGoldMin": 100,
     "reconGoldMax": 300,

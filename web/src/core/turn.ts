@@ -10,6 +10,7 @@ import { rollEvents } from './events';
 import { observeAllAnchors } from './history';
 import { resolveIntelExpiry } from './intel';
 import { appendLog } from './log';
+import { successionTick } from './succession';
 import { resolveMovement } from './military';
 import { settlePersonnel } from './personnelSettle';
 import { advancePolicies } from './policy';
@@ -50,7 +51,8 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
   const replies = resolveDiplomacyReplies(dated, nextDate, balance);
   const historyObserved = observeAllAnchors(replies.state, balance, nextDate);
   const intelExpired = resolveIntelExpiry(historyObserved.state, nextDate);
-  const eventRoll = rollEvents(intelExpired.state, balance, nextDate);
+  const succession = successionTick(intelExpired.state, balance, nextDate);
+  const eventRoll = rollEvents(succession.state, balance, nextDate);
   return {
     state: {
       ...eventRoll.state,
@@ -65,6 +67,7 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
       ...replies.events,
       ...historyObserved.events,
       ...intelExpired.events,
+      ...succession.events,
       ...eventRoll.events
     ]
   };

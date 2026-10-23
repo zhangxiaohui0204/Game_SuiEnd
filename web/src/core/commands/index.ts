@@ -40,6 +40,7 @@ import {
 } from '../personnelCommands';
 import { enactPolicy, planEnactPolicy, planRepealPolicy, repealPolicy } from '../policy';
 import { assertValid } from '../state';
+import { executeSetHeir, planSetHeir } from '../succession';
 import { resolveTurn } from '../turn';
 import type {
   Command,
@@ -154,6 +155,10 @@ register('event.choose', (state, command, ctx) =>
 
 register('intel.recon', (state, command, ctx) =>
   executeIntelRecon(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('succession.setHeir', (state, command, ctx) =>
+  executeSetHeir(state, ctx.actorFactionId, command.officerId, ctx.balance.succession)
 );
 
 register('ai.run', (state, _command, ctx) => {
@@ -338,6 +343,15 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
       return ctx.actorFactionId === state.playerFactionId
         ? { ok: true }
         : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以运行 AI' };
+    case 'succession.setHeir': {
+      const plan = planSetHeir(
+        state,
+        ctx.actorFactionId,
+        command.officerId,
+        ctx.balance.succession
+      );
+      return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
     case 'intel.recon': {
       const plan = planIntelRecon(state, ctx.actorFactionId, command, ctx.balance);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };

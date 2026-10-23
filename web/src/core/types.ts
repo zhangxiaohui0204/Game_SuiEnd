@@ -288,6 +288,14 @@ export type DomainEvent =
     }
   | { type: 'intel.exposed'; target: string; officerId: string }
   | { type: 'intel.expired'; target: string; level: number }
+  | { type: 'ruler.died'; factionId: string; officerId: string; age: number }
+  | {
+      type: 'ruler.succeeded';
+      factionId: string;
+      oldRulerId: string;
+      newRulerId: string;
+    }
+  | { type: 'faction.split'; factionId: string }
   | {
       type: 'history.anchor';
       anchorId: string;
@@ -356,7 +364,8 @@ export type Command =
       mode: 'recon' | 'infiltrate';
       officerId: string;
       gold?: number;
-    };
+    }
+  | { type: 'succession.setHeir'; officerId: string | null };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: DomainEvent[] }

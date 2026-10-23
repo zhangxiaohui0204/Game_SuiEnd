@@ -50,7 +50,8 @@
       "navy": "B"
     },
     "birthYear": 598,
-    "alive": true
+    "alive": true,
+    "bloodline": true
   },
   {
     "id": "liu_wenjing",
@@ -228,7 +229,8 @@
       "navy": "C"
     },
     "birthYear": 585,
-    "alive": true
+    "alive": true,
+    "bloodline": true
   },
   {
     "id": "su_dingfang",
@@ -356,7 +358,8 @@
       "navy": "C"
     },
     "birthYear": 559,
-    "alive": true
+    "alive": true,
+    "bloodline": true
   },
   {
     "id": "li_xuanba",
@@ -382,7 +385,8 @@
       "navy": "C"
     },
     "birthYear": 562,
-    "alive": true
+    "alive": true,
+    "bloodline": true
   },
   {
     "id": "liu_hongji",
@@ -868,7 +872,8 @@
       "navy": "C"
     },
     "birthYear": 574,
-    "alive": true
+    "alive": true,
+    "bloodline": true
   },
   {
     "id": "wang_hong",
@@ -894,7 +899,8 @@
       "navy": "B"
     },
     "birthYear": 577,
-    "alive": true
+    "alive": true,
+    "bloodline": true
   },
   {
     "id": "guo_shan",
@@ -1404,7 +1410,8 @@
       "navy": "C"
     },
     "birthYear": 592,
-    "alive": true
+    "alive": true,
+    "bloodline": true
   },
   {
     "id": "yu_wenzhi",
@@ -1634,7 +1641,8 @@
       "navy": "C"
     },
     "birthYear": 574,
-    "alive": true
+    "alive": true,
+    "bloodline": true
   },
   {
     "id": "wang_bo",
@@ -1838,7 +1846,8 @@
       "navy": "C"
     },
     "birthYear": 553,
-    "alive": true
+    "alive": true,
+    "bloodline": true
   },
   {
     "id": "wu_zhang_qi",

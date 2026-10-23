@@ -13,6 +13,7 @@ import { formatNumber, formatWan } from '../format';
 import GameMap from '../map/GameMap';
 import CityDrawer from '../city/CityDrawer';
 import BattleReportDialog from '../military/BattleReportDialog';
+import PolicyPanel from '../policy/PolicyPanel';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
 import TurnChecklistDialog from './TurnChecklistDialog';
@@ -101,6 +102,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
   const [saving, setSaving] = useState(false);
+  const [activeView, setActiveView] = useState<'map' | 'policy'>('map');
 
   const checklist = useMemo(
     () => (game && data ? buildTurnChecklist(game, data.balance) : null),
@@ -110,6 +112,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   // 路由是选中态的深链入口：进入 #/city/:id 打开详情，回到 #/game 关闭详情。
   useEffect(() => {
     if (initialCityId) {
+      setActiveView('map');
       selectCity(initialCityId);
       return;
     }
@@ -194,6 +197,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   };
 
   const handleSelectCity = (cityId: string): void => {
+    setActiveView('map');
     selectCity(cityId);
     navigate({ name: 'city', cityId });
   };
@@ -201,6 +205,22 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const handleCloseCity = (): void => {
     closeCityPanel();
     navigate({ name: 'game' });
+  };
+
+  const handleNav = (index: number): void => {
+    if (index === 0) {
+      setActiveView('map');
+      if (ui.selectedCityId !== null) {
+        handleCloseCity();
+      }
+      return;
+    }
+    if (index === 5) {
+      if (ui.selectedCityId !== null) {
+        handleCloseCity();
+      }
+      setActiveView('policy');
+    }
   };
 
   const handleEndTurn = (): void => {
@@ -327,45 +347,61 @@ export default function GameShell({ initialCityId }: GameShellProps) {
 
       <div className="game-body">
         <nav className="game-nav" aria-label="主导航">
-          {NAV_ITEMS.map((item, index) => (
-            <button
-              key={item}
-              type="button"
-              className={index === 0 && ui.selectedCityId === null ? 'active' : undefined}
-              disabled={index !== 0}
-              title={index === 0 ? '返回地图' : 'P1–P3 逐步接入'}
-              onClick={index === 0 && ui.selectedCityId !== null ? handleCloseCity : undefined}
-            >
-              {item}
-            </button>
-          ))}
+          {NAV_ITEMS.map((item, index) => {
+            const enabled = index === 0 || index === 5;
+            const active =
+              (index === 0 && activeView === 'map' && ui.selectedCityId === null) ||
+              (index === 5 && activeView === 'policy');
+            return (
+              <button
+                key={item}
+                type="button"
+                className={active ? 'active' : undefined}
+                disabled={!enabled}
+                title={
+                  index === 0
+                    ? '返回地图'
+                    : index === 5
+                      ? '朝政：政策与法令'
+                      : 'P3 后续面板逐步接入'
+                }
+                onClick={() => handleNav(index)}
+              >
+                {item}
+              </button>
+            );
+          })}
         </nav>
 
         <main className="game-main">
-          <section className="map-stage" aria-label="主地图面板">
-            <div className="map-stage-head">
-              <div>
-                <p className="eyebrow">主地图</p>
-                <p className="muted">
-                  点击城池查看详情，悬停查看人口、驻军与城防；道路与河流图层可在右上角切换。
-                </p>
+          {activeView === 'policy' ? (
+            <PolicyPanel />
+          ) : (
+            <section className="map-stage" aria-label="主地图面板">
+              <div className="map-stage-head">
+                <div>
+                  <p className="eyebrow">主地图</p>
+                  <p className="muted">
+                    点击城池查看详情，悬停查看人口、驻军与城防；道路与河流图层可在右上角切换。
+                  </p>
+                </div>
+                <span className="chip">
+                  {data.cities.length} 城 · {data.factions.length} 势力
+                </span>
               </div>
-              <span className="chip">
-                {data.cities.length} 城 · {data.factions.length} 势力
-              </span>
-            </div>
 
-            {map ? (
-              <GameMap
-                game={game}
-                map={map}
-                selectedCityId={ui.selectedCityId}
-                onSelectCity={handleSelectCity}
-              />
-            ) : (
-              <p className="muted">地图数据未加载。</p>
-            )}
-          </section>
+              {map ? (
+                <GameMap
+                  game={game}
+                  map={map}
+                  selectedCityId={ui.selectedCityId}
+                  onSelectCity={handleSelectCity}
+                />
+              ) : (
+                <p className="muted">地图数据未加载。</p>
+              )}
+            </section>
+          )}
         </main>
       </div>
 

@@ -154,6 +154,7 @@ function collectPolicyModifiers(state, factionId): ModifierSet;
 - 政策冲突在 `validate` 阶段拦截。
 - 政策效果统一进 `modifiers`，不允许在各地临时写 if。
 - P2-06 已实现 `policy.enact` / `policy.repeal`、`advancePolicies` 与 `aggregatePolicyModifiers`；3 槽位、14 项政策，冲突/冷却/欠费进度暂停已覆盖，人事忠诚已消费政策 `loyalty` 修正。
+- P3-01 已接入 `app/policy/PolicyPanel`：朝政导航、槽位卡、分类政策卡、详情、4 次点击颁布/替换、废止确认、冲突/冷却/欠费提示；`advancePolicies` 持久化 `policy.arrears.*` 供 UI 读取。
 
 ### 2.10 `military`
 

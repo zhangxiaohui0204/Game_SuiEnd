@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { execute } from '../../core/commands';
 import { MODIFIER_KEYS, aggregatePolicyModifiers } from '../../core/modifiers';
-import { advancePolicies, policyCooldownKey } from '../../core/policy';
+import { advancePolicies, policyArrearsKey, policyCooldownKey } from '../../core/policy';
 import { assertValid, initGame } from '../../core/state';
 import { resolveTurn } from '../../core/turn';
 import type { GameState } from '../../core/types';
@@ -198,6 +198,7 @@ describe('policy 月度推进与效果', () => {
     expect(advance.state.policies[0]?.progress).toBe(0);
     expect(advance.state.policies[0]?.active).toBe(false);
     expect(advance.events.some((event) => event.type === 'policy.arrears')).toBe(true);
+    expect(advance.state.flags[policyArrearsKey('tang', 'juntian')]).toBeDefined();
     expect(advance.state.log[advance.state.log.length - 1]?.text).toContain('欠费');
   });
 

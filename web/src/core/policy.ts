@@ -20,6 +20,11 @@ export function policyCooldownKey(factionId: string, policyId: string): string {
   return `policy.cooldown.${factionId}.${policyId}`;
 }
 
+/** 欠费标记；P3-01 政策面板用它显示当前欠费，而不是只看瞬时事件。 */
+export function policyArrearsKey(factionId: string, policyId: string): string {
+  return `policy.arrears.${factionId}.${policyId}`;
+}
+
 function cooldownUntil(state: GameState, factionId: string, policyId: string): number {
   const raw = state.flags[policyCooldownKey(factionId, policyId)];
   return typeof raw === 'number' ? raw : 0;
@@ -243,6 +248,7 @@ export interface PolicyAdvance {
  */
 export function advancePolicies(state: GameState, balance: Balance): PolicyAdvance {
   let cities = { ...state.cities };
+  const flags = { ...state.flags };
   let log = state.log;
   const events: DomainEvent[] = [];
   const policies: PolicyState[] = [];
@@ -277,8 +283,10 @@ export function advancePolicies(state: GameState, balance: Balance): PolicyAdvan
           ...cities,
           [payer.id]: { ...payer, gold: payer.gold - config.upkeep }
         };
+        delete flags[policyArrearsKey(policy.factionId, policy.id)];
       } else {
         paid = false;
+        flags[policyArrearsKey(policy.factionId, policy.id)] = monthIndex(state.date);
         events.push({ type: 'policy.arrears', policyId: policy.id, slot: policy.slot });
         log = appendLog({ ...state, log }, `${config.name}欠费，进度暂停`, state.date);
       }
@@ -300,7 +308,7 @@ export function advancePolicies(state: GameState, balance: Balance): PolicyAdvan
     policies.push({ ...policy, progress, active });
   }
 
-  return { state: { ...state, cities, policies, log }, events };
+  return { state: { ...state, cities, flags, policies, log }, events };
 }
 
 export { aggregatePolicyModifiers as collectPolicyModifiers } from './modifiers';

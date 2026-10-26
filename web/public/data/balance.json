@@ -270,6 +270,7 @@
   "events": [
     {
       "id": "jinyang_banner",
+      "category": "historical",
       "name": "晋阳誓师",
       "description": "晋阳城外旌旗蔽日，诸将请命。",
       "conditions": { "minPrestige": 50 },
@@ -295,6 +296,7 @@
     },
     {
       "id": "harvest_festival",
+      "category": "historical",
       "name": "秋收",
       "description": "仓廪渐实，百姓请庆。",
       "conditions": { "minFood": 1000 },
@@ -315,6 +317,7 @@
     },
     {
       "id": "refugees",
+      "category": "historical",
       "name": "流民来投",
       "description": "河东流民携老扶幼而来。",
       "conditions": { "minCities": 2 },
@@ -335,6 +338,7 @@
     },
     {
       "id": "border_raid",
+      "category": "historical",
       "name": "边患",
       "description": "边境烽火，斥候告急。",
       "conditions": { "minCities": 2 },
@@ -355,6 +359,7 @@
     },
     {
       "id": "officer_dispute",
+      "category": "historical",
       "name": "将帅失和",
       "description": "军中两位将领因军功争执。",
       "conditions": { "relationBelow": { "targetFactionId": "zheng", "value": 20 } },
@@ -375,6 +380,7 @@
     },
     {
       "id": "caravan",
+      "category": "historical",
       "name": "商队",
       "description": "西域商队抵达，请求通市。",
       "conditions": { "minGold": 1000 },
@@ -395,6 +401,7 @@
     },
     {
       "id": "plague",
+      "category": "historical",
       "name": "疫病",
       "description": "城中疫气蔓延，医官束手。",
       "conditions": { "maxMorale": 80 },
@@ -415,9 +422,12 @@
     },
     {
       "id": "turkic_raid",
+      "category": "historical",
       "name": "突厥南下",
       "description": "突厥骑兵越境，边城告急。",
       "scheduledOnly": true,
+      "category": "historical",
+      "fallbackEventId": "border_skirmish",
       "conditions": { "flag": "event.chain.started" },
       "options": [
         {
@@ -436,6 +446,7 @@
     },
     {
       "id": "scholar",
+      "category": "historical",
       "name": "贤士来投",
       "description": "有贤士自关中而来，愿效力麾下。",
       "conditions": { "minPrestige": 50 },
@@ -456,6 +467,7 @@
     },
     {
       "id": "omen",
+      "category": "historical",
       "name": "祥瑞",
       "description": "白鹿现于城外，百姓以为吉兆。",
       "conditions": { "minCities": 2 },
@@ -471,6 +483,117 @@
           "label": "献瑞",
           "description": "金 +500，声望 -1。",
           "effects": { "gold": 500, "prestige": -1 }
+        }
+      ]
+    },
+
+    {
+      "id": "spring_rain",
+      "category": "random",
+      "weight": 1,
+      "name": "春雨",
+      "description": "春雨连日，田间积水，百姓既喜且忧。",
+      "conditions": { "minCities": 2 },
+      "options": [
+        {
+          "id": "irrigate",
+          "label": "引水灌溉",
+          "description": "粮 +300，民心 +1。",
+          "effects": { "food": 300, "morale": 1 }
+        },
+        {
+          "id": "store",
+          "label": "蓄水备旱",
+          "description": "金 +150，治安 +1。",
+          "effects": { "gold": 150, "order": 1 }
+        }
+      ]
+    },
+    {
+      "id": "market_fair",
+      "category": "random",
+      "weight": 1,
+      "name": "市集",
+      "description": "四乡商贩云集，市井喧闹。",
+      "conditions": { "minGold": 1000 },
+      "options": [
+        {
+          "id": "trade",
+          "label": "开市通商",
+          "description": "金 +400，治安 -1。",
+          "effects": { "gold": 400, "order": -1 }
+        },
+        {
+          "id": "inspect",
+          "label": "整饬市规",
+          "description": "金 -100，治安 +2。",
+          "effects": { "gold": -100, "order": 2 }
+        }
+      ]
+    },
+    {
+      "id": "wandering_monk",
+      "category": "random",
+      "weight": 1,
+      "name": "游方僧人",
+      "description": "有游方僧人入城，言谈间颇知天命。",
+      "conditions": { "minPrestige": 20 },
+      "options": [
+        {
+          "id": "listen",
+          "label": "听其说法",
+          "description": "声望 +1，正统 +1。",
+          "effects": { "prestige": 1, "legitimacy": 1 }
+        },
+        {
+          "id": "dismiss",
+          "label": "礼送出境",
+          "description": "治安 +1。",
+          "effects": { "order": 1 }
+        }
+      ]
+    },
+    {
+      "id": "bandit_rumor",
+      "category": "random",
+      "weight": 1,
+      "name": "流寇谣言",
+      "description": "市井传闻流寇将至，人心浮动。",
+      "conditions": { "minCities": 2 },
+      "options": [
+        {
+          "id": "hunt",
+          "label": "出兵搜捕",
+          "description": "粮 -200，治安 +2。",
+          "effects": { "food": -200, "order": 2 }
+        },
+        {
+          "id": "ignore",
+          "label": "不予理会",
+          "description": "金 +100，民心 -2。",
+          "effects": { "gold": 100, "morale": -2 }
+        }
+      ]
+    },
+    {
+      "id": "border_skirmish",
+      "category": "random",
+      "weight": 1,
+      "name": "边境小警",
+      "description": "边境有小股骑兵游弋，尚未成大患。",
+      "conditions": { "minCities": 2 },
+      "options": [
+        {
+          "id": "repel",
+          "label": "驱赶",
+          "description": "金 -150，声望 +1。",
+          "effects": { "gold": -150, "prestige": 1 }
+        },
+        {
+          "id": "negotiate",
+          "label": "遣使交涉",
+          "description": "金 -100，民心 +1。",
+          "effects": { "gold": -100, "morale": 1 }
         }
       ]
     }

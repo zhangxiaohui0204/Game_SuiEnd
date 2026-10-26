@@ -70,7 +70,7 @@ describe('命令总线', () => {
         type: 'turn.ended',
         date: { year: 617, month: 2 }
       });
-      expect(result.events.filter((event) => event.type === 'event.show')).toHaveLength(9);
+      expect(result.events.filter((event) => event.type === 'event.show')).toHaveLength(10);
     }
   });
 

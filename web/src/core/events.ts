@@ -5,6 +5,7 @@
 import type { Balance } from '../data/schemas';
 import { changeRelation, relationOf } from './diplomacy';
 import { appendLog } from './log';
+import { fork, nextFloat } from './rng';
 import type {
   City,
   CommandResult,
@@ -159,7 +160,104 @@ export interface EventRoll {
   events: DomainEvent[];
 }
 
-/** 到期延迟事件 + 条件触发；同一事件只生成一次 offer。 */
+/**
+ * 条件不满足的延迟事件转通用降级事件；只在 fallback 本身条件满足时触发。
+ * 返回 null 表示原事件与降级事件都无法触发。
+ */
+function offerScheduledWithFallback(
+  state: GameState,
+  balance: Balance,
+  config: EventConfig,
+  date: GameDate
+): { state: GameState; events: DomainEvent[] } | null {
+  if (conditionsMet(state, state.playerFactionId, config.conditions)) {
+    const offered = offerEvent(state, balance, config.id, date);
+    return offered === null ? null : { state: offered.state, events: [offered.event] };
+  }
+  if (config.fallbackEventId === undefined) {
+    return null;
+  }
+  const fallback = balance.events.find((event) => event.id === config.fallbackEventId);
+  if (fallback === undefined || !conditionsMet(state, state.playerFactionId, fallback.conditions)) {
+    return null;
+  }
+  const offered = offerEvent(state, balance, fallback.id, date);
+  if (offered === null) {
+    return null;
+  }
+  const logged = appendLog(offered.state, `${config.name}条件不满足，转入${fallback.name}`, date);
+  return {
+    state: { ...offered.state, log: logged },
+    events: [
+      {
+        type: 'event.fallback',
+        eventId: config.id,
+        fallbackEventId: fallback.id
+      },
+      offered.event
+    ]
+  };
+}
+
+/** 从随机事件池按 weight 抽 1 个；使用独立 events RNG 流。 */
+function offerRandomEvent(
+  state: GameState,
+  balance: Balance,
+  date: GameDate
+): { state: GameState; events: DomainEvent[] } | null {
+  const hasPendingRandom = state.pendingEvents.some((pending) => {
+    if (pending.eventId !== EVENT_OFFER) {
+      return false;
+    }
+    const eventId = pending.payload?.eventId;
+    return (
+      typeof eventId === 'string' &&
+      balance.events.find((event) => event.id === eventId)?.category === 'random'
+    );
+  });
+  if (hasPendingRandom) {
+    return null;
+  }
+
+  const candidates = balance.events
+    .filter(
+      (event) =>
+        event.category === 'random' &&
+        event.scheduledOnly !== true &&
+        state.flags[eventFiredKey(event.id)] === undefined &&
+        conditionsMet(state, state.playerFactionId, event.conditions)
+    )
+    .sort((a, b) => a.id.localeCompare(b.id));
+  if (candidates.length === 0) {
+    return null;
+  }
+
+  const forkRng = fork(state.rng, 'events');
+  const [roll, nextRng] = nextFloat(forkRng);
+  const withRng: GameState = {
+    ...state,
+    rng: {
+      ...state.rng,
+      forks: { ...state.rng.forks, events: nextRng.counter }
+    }
+  };
+
+  const totalWeight = candidates.reduce((sum, event) => sum + (event.weight ?? 1), 0);
+  let threshold = roll * totalWeight;
+  let picked = candidates[candidates.length - 1]!;
+  for (const candidate of candidates) {
+    threshold -= candidate.weight ?? 1;
+    if (threshold <= 0) {
+      picked = candidate;
+      break;
+    }
+  }
+
+  const offered = offerEvent(withRng, balance, picked.id, date);
+  return offered === null ? null : { state: offered.state, events: [offered.event] };
+}
+
+/** 到期延迟事件 + 条件触发；历史事件全量、随机事件每回合最多 1 个。 */
 export function rollEvents(state: GameState, balance: Balance, date: GameDate): EventRoll {
   let current = state;
   const events: DomainEvent[] = [];
@@ -174,21 +272,18 @@ export function rollEvents(state: GameState, balance: Balance, date: GameDate): 
       continue;
     }
     const config = balance.events.find((event) => event.id === eventId);
-    if (
-      config === undefined ||
-      !conditionsMet(current, current.playerFactionId, config.conditions)
-    ) {
+    if (config === undefined) {
       continue;
     }
-    const offered = offerEvent(current, balance, eventId, date);
+    const offered = offerScheduledWithFallback(current, balance, config, date);
     if (offered !== null) {
       current = offered.state;
-      events.push(offered.event);
+      events.push(...offered.events);
     }
   }
 
   for (const config of [...balance.events].sort((a, b) => a.id.localeCompare(b.id))) {
-    if (config.scheduledOnly === true) {
+    if (config.category !== 'historical' || config.scheduledOnly === true) {
       continue;
     }
     if (current.flags[eventFiredKey(config.id)] !== undefined) {
@@ -202,6 +297,12 @@ export function rollEvents(state: GameState, balance: Balance, date: GameDate): 
       current = offered.state;
       events.push(offered.event);
     }
+  }
+
+  const randomOffered = offerRandomEvent(current, balance, date);
+  if (randomOffered !== null) {
+    current = randomOffered.state;
+    events.push(...randomOffered.events);
   }
 
   return { state: current, events };

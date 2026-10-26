@@ -35,25 +35,33 @@ function choose(state: GameState, eventId: string, optionId: string) {
 }
 
 describe('events 配置与触发', () => {
-  it('10 个样例事件，id 唯一，每个至少 2 个选项', () => {
-    expect(data.balance.events).toHaveLength(10);
-    expect(new Set(data.balance.events.map((event) => event.id)).size).toBe(10);
+  it('15 个样例事件（10 历史 + 5 随机），id 唯一，每个至少 2 个选项', () => {
+    expect(data.balance.events).toHaveLength(15);
+    expect(data.balance.events.filter((event) => event.category === 'historical')).toHaveLength(10);
+    expect(data.balance.events.filter((event) => event.category === 'random')).toHaveLength(5);
+    expect(new Set(data.balance.events.map((event) => event.id)).size).toBe(15);
     for (const event of data.balance.events) {
       expect(event.options.length).toBeGreaterThanOrEqual(2);
     }
   });
 
-  it('首次 roll 生成 9 个 offer，延迟事件不直接触发', () => {
+  it('首次 roll 生成 9 个历史 + 1 个随机 offer，延迟事件不直接触发', () => {
     const rolled = rollEvents(base, data.balance, { year: 617, month: 2 });
-    expect(offers(rolled.state)).toHaveLength(9);
+    expect(offers(rolled.state)).toHaveLength(10);
     expect(rolled.state.flags[eventFiredKey('turkic_raid')]).toBeUndefined();
-    expect(rolled.events.filter((event) => event.type === 'event.show')).toHaveLength(9);
+    expect(rolled.events.filter((event) => event.type === 'event.show')).toHaveLength(10);
+    const randomOffers = offers(rolled.state).filter((offer) =>
+      data.balance.events.some(
+        (event) => event.id === offer.payload?.eventId && event.category === 'random'
+      )
+    );
+    expect(randomOffers).toHaveLength(1);
   });
 
   it('重复 roll 不重复触发同一事件', () => {
     const first = rollEvents(base, data.balance, { year: 617, month: 2 });
     const second = rollEvents(first.state, data.balance, { year: 617, month: 2 });
-    expect(offers(second.state)).toHaveLength(9);
+    expect(offers(second.state)).toHaveLength(10);
     expect(second.events.filter((event) => event.type === 'event.show')).toHaveLength(0);
   });
 
@@ -69,7 +77,7 @@ describe('events 配置与触发', () => {
     const ids = offers(rolled.state).map((offer) => offer.payload?.eventId);
     expect(ids).not.toContain('jinyang_banner');
     expect(ids).not.toContain('scholar');
-    expect(offers(rolled.state)).toHaveLength(7);
+    expect(offers(rolled.state)).toHaveLength(8);
   });
 });
 
@@ -139,7 +147,7 @@ describe('events 选项与效果', () => {
     expect(turkic.ok).toBe(true);
   });
 
-  it('10 个事件可通过初始选项与延迟链全部触发', () => {
+  it('10 个历史事件与首个随机事件可通过初始选项与延迟链触发', () => {
     const rolled = rollEvents(base, data.balance, { year: 617, month: 2 });
     let state = { ...rolled.state, date: { year: 617, month: 2 } };
     const initialIds = offers(state)
@@ -164,15 +172,61 @@ describe('events 选项与效果', () => {
     const finalChoice = choose(due.state, 'turkic_raid', 'resist');
     expect(finalChoice.ok).toBe(true);
     if (finalChoice.ok) {
-      for (const event of data.balance.events) {
+      for (const event of data.balance.events.filter((item) => item.category === 'historical')) {
         expect(finalChoice.state.flags[eventFiredKey(event.id)]).toBeDefined();
       }
     }
   });
 
+  it('延迟链条件被破坏时转入 fallback，并记录日志/事件', () => {
+    const rolled = rollEvents(base, data.balance, { year: 617, month: 2 });
+    const chosen = choose(
+      { ...rolled.state, date: { year: 617, month: 2 } },
+      'jinyang_banner',
+      'raise'
+    );
+    expect(chosen.ok).toBe(true);
+    if (!chosen.ok) {
+      return;
+    }
+
+    const flags = { ...chosen.state.flags };
+    delete flags['event.chain.started'];
+    delete flags[eventFiredKey('border_skirmish')];
+    const cleaned: GameState = {
+      ...chosen.state,
+      flags,
+      pendingEvents: chosen.state.pendingEvents.filter(
+        (pending) =>
+          !(pending.eventId === EVENT_OFFER && pending.payload?.eventId === 'border_skirmish')
+      )
+    };
+
+    const due = rollEvents(cleaned, data.balance, { year: 617, month: 4 });
+    const fallbackOffers = offers(due.state).filter(
+      (offer) => offer.payload?.eventId === 'border_skirmish'
+    );
+    expect(fallbackOffers).toHaveLength(1);
+    expect(due.events.some((event) => event.type === 'event.fallback')).toBe(true);
+    expect(due.state.log.some((entry) => entry.text.includes('转入边境小警'))).toBe(true);
+    expect(due.state.flags[eventFiredKey('border_skirmish')]).toBeDefined();
+  });
+
+  it('随机事件每回合只出现一个，待处理时不重复添加', () => {
+    const first = rollEvents(base, data.balance, { year: 617, month: 2 });
+    const second = rollEvents(first.state, data.balance, { year: 617, month: 3 });
+    const randomCount = offers(second.state).filter((offer) =>
+      data.balance.events.some(
+        (event) => event.id === offer.payload?.eventId && event.category === 'random'
+      )
+    ).length;
+    expect(randomCount).toBe(1);
+    expect(second.events.filter((event) => event.type === 'event.show')).toHaveLength(0);
+  });
+
   it('回合结算会生成事件 offer 与 event.show', () => {
     const turn = resolveTurn(base, data.balance);
-    expect(offers(turn.state)).toHaveLength(9);
-    expect(turn.events.filter((event) => event.type === 'event.show').length).toBe(9);
+    expect(offers(turn.state)).toHaveLength(10);
+    expect(turn.events.filter((event) => event.type === 'event.show').length).toBe(10);
   });
 });

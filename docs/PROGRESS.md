@@ -4,9 +4,9 @@
 | --- | --- |
 | 最后更新 | 2026-10-26 |
 | 当前分支 | `feat/p0-scaffold` |
-| 编写基线 | `0dafa60`（P3-09 签收包提交；本文档改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01 事件工具 DONE，下一步 P4-02 事件样例接入 |
-| 测试基线 | 453 passed；typecheck / lint / build 通过；真实 Firefox 视口检查通过；host smoke 待本机复跑 |
+| 编写基线 | `9e6a651`（P4-01 提交；本文档改动未提交） |
+| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01 事件工具、P4-02 事件样例 DONE，下一步 P4-03 平衡模拟器 |
+| 测试基线 | 455 passed；typecheck / lint / build 通过；真实 Firefox 视口检查通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -48,6 +48,7 @@
 - P3-10 通用组件已接入：Button/Tabs/Modal/Tooltip/Toast/StatBar/EmptyState、动效 token 与 reduced-motion；无 alert。
 - P3-11 响应式/性能已完成：真实 Firefox 1366/1920/1024/911 无横向溢出；HUD 3 列资源卡；Vite 分包后主 JS 241KB、无 >500KB 警告。
 - P4-01 事件工具已完成：事件 schema 严格白名单、重复 ID/选项、schedule/fallback 引用校验、`npm run check:events` 与 CI 拦截。
+- P4-02 事件样例已完成：10 历史 + 5 随机、每回合 1 个随机、突厥链 fallback、事件分类标签与日志。
 
 ## 2. 当前进度
 
@@ -59,7 +60,7 @@
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
-| P4 内容与打磨 | IN PROGRESS | P4-01 事件工具 DONE；P4-02 ~ P4-12 TODO |
+| P4 内容与打磨 | IN PROGRESS | P4-01 事件工具、P4-02 事件样例 DONE；P4-03 ~ P4-12 TODO |
 | P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
 
 ### P1 任务
@@ -116,7 +117,7 @@
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
 | 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、政策面板、军务面板与编成/军令/俘虏弹窗、外交面板与关系矩阵、事件弹窗、通用组件、占位立绘 |
 | 内容 | `web/public/data/` | 40 城、6 势力、80 将、`balance.json`（含官职/AI/历史锚点配置）、`map.json` |
-| 测试 | `web/src/test/` | 453 个用例（core / data / app），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-11 面板/交互、P4-01 事件 schema/lint，以及存档、选槽、历史惯性 |
+| 测试 | `web/src/test/` | 455 个用例（core / data / app），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-11 面板/交互、P4-01 事件 schema/lint、P4-02 事件内容/fallback，以及存档、选槽、历史惯性 |
 
 尚未创建：`history.json`、`ai.json`；新势力 AI 国策与历史锚点待 P4 细化。
 
@@ -482,7 +483,18 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - CI 在 build 后执行 `check:events`，非法事件会拦住构建。
 - 真实事件的关系目标势力由事件测试校验；`validateGameData` 的精简 fixture 不被事件引用破坏。
 
-**下一步**：P4-02 事件样例接入（10 历史 + 5 随机、触发链、fallback、日志）。
+## 6.26 P4-02 已完成：事件样例接入
+
+设计稿 `docs/superpowers/specs/2026-10-26-p4-02-event-content-design.md`，实施计划 `docs/superpowers/plans/2026-10-26-p4-02-event-content.md`。
+
+- 15 个事件：10 历史 + 5 随机；`category`/`weight` 字段。
+- 随机事件每回合最多 1 个；已有未处理随机 offer 时不再抽；使用独立 `events` RNG 流。
+- 突厥链：晋阳誓师 → 2 月后突厥南下；条件破坏时 fallback 到边境小警。
+- fallback 写 `event.fallback` 域事件与日志；fired/choice flag 保持不重复。
+- EventDialog 显示“历史事件/随机事件”标签。
+- 测试：首轮 9 历史 + 1 随机、重复 roll 不重复、fallback、随机节奏、历史链全触发。
+
+**下一步**：P4-03 平衡模拟器（`npm run sim`、无头 1000 局、指标 CSV/JSON）。
 
 ## 7. 已知缺口与风险
 
@@ -580,11 +592,12 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 32. `docs/qa/p3-11-responsive-audit.md`：P3-11 真实浏览器记录。
 33. `docs/qa/p3-09-human-signoff.md`：P3-09 人工签收包（0/3 待执行）。
 34. `docs/superpowers/specs/2026-10-26-p4-01-event-tools-design.md`：事件工具。
+35. `docs/superpowers/specs/2026-10-26-p4-02-event-content-design.md`：事件样例接入。
 
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 453 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 455 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。
@@ -639,6 +652,7 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - [ ] 动效抽查：正常模式有 140/220ms 过渡；系统 reduced-motion 时近零动画。
 - [ ] 事件工具抽查：`npm run check:events` 通过；未知条件/重复 ID/悬空 schedule 均被拒绝。
 - [ ] CI 抽查：workflow 在 build 后执行事件校验；非法事件提交会失败。
+- [ ] 事件内容抽查：15 个事件（10 历史 + 5 随机）；每回合最多 1 个随机；突厥链条件破坏时转边境小警。
 - [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。
 - [ ] 阅读 `04-phase-tasks.md` 的 P2 任务与本文第 6 节。
 - [ ] 完成任务后更新本文件、`04-phase-tasks.md` 状态与测试数。

@@ -87,6 +87,9 @@ export default function EventDialog({
         <Dialog.Content className="event-dialog" aria-label="事件">
           <header className="event-dialog-head">
             <span className="event-queue">待处理事件 {queueCount} 个</span>
+            <span className="event-category">
+              {config.category === 'historical' ? '历史事件' : '随机事件'}
+            </span>
             <span className="event-year">
               {game.date.year} 年 {game.date.month} 月
             </span>

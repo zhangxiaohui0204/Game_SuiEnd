@@ -3694,6 +3694,14 @@ button.danger:disabled {
   color: var(--gold);
 }
 
+.event-category {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
 .event-dialog-body {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);

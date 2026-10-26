@@ -281,6 +281,11 @@ export type DomainEvent =
   | { type: 'event.show'; eventId: string }
   | { type: 'event.resolved'; eventId: string; optionId: string }
   | {
+      type: 'event.fallback';
+      eventId: string;
+      fallbackEventId: string;
+    }
+  | {
       type: 'intel.gained';
       target: string;
       cityId: string;

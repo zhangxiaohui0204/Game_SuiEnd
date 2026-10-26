@@ -105,6 +105,20 @@ function aggregate(results: SimGameResult[], args: SimArgs) {
       avgFood:
         results.reduce((sum, result) => sum + result.totalFood, 0) / Math.max(1, results.length),
       totalBattles: results.reduce((sum, result) => sum + result.battles, 0),
+      totalCityCaptures: results.reduce((sum, result) => sum + result.cityCaptures, 0),
+      totalAttackerWins: results.reduce((sum, result) => sum + result.attackerWins, 0),
+      avgPowerRatio:
+        results.reduce((sum, result) => sum + result.attackerPowerSum, 0) /
+        Math.max(
+          1,
+          results.reduce((sum, result) => sum + result.defenderPowerSum, 0)
+        ),
+      avgTroopRatio:
+        results.reduce((sum, result) => sum + result.attackerTroopsSum, 0) /
+        Math.max(
+          1,
+          results.reduce((sum, result) => sum + result.defenderTroopsSum, 0)
+        ),
       totalEliminations: results.reduce((sum, result) => sum + result.eliminations, 0),
       totalAiCommands: results.reduce((sum, result) => sum + result.aiCommands, 0),
       totalEventChoices: results.reduce((sum, result) => sum + result.eventChoices, 0)
@@ -127,6 +141,12 @@ function toCsv(results: SimGameResult[]): string {
     'totalFood',
     'totalGarrison',
     'battles',
+    'cityCaptures',
+    'attackerWins',
+    'attackerPowerSum',
+    'defenderPowerSum',
+    'attackerTroopsSum',
+    'defenderTroopsSum',
     'eliminations',
     'firstEliminationYear',
     'aiCommands',

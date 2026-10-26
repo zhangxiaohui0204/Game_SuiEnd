@@ -504,6 +504,8 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 固定种子可复现；不同种子产生不同资源曲线。
 - 1000 局实测 **3m17s**，0 错误。
 - 基线信号：6 势力全存活、40 城不变、totalBattles 380,000、totalEliminations 0；需要 P4-04 调整战斗/经济。
+- 诊断指标已补充：`cityCaptures`、`attackerWins`、攻守战力/兵力比；4 个种子 1,520 场与 20 个种子 14,320 场均为 0 攻方胜/0 易主/0 灭国。
+- 诊断记录：`docs/qa/p4-03-combat-diagnosis.md`。
 - `sim-output/` 已加入 `.gitignore`。
 
 **下一步**：P4-04 数值调参第一轮（经济、粮草、忠诚、战斗、反滚雪球）。
@@ -606,6 +608,7 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 34. `docs/superpowers/specs/2026-10-26-p4-01-event-tools-design.md`：事件工具。
 35. `docs/superpowers/specs/2026-10-26-p4-02-event-content-design.md`：事件样例接入。
 36. `docs/superpowers/specs/2026-10-26-p4-03-balance-simulator-design.md`：平衡模拟器。
+37. `docs/qa/p4-03-combat-diagnosis.md`：攻城/经济/兵种诊断。
 
 ## 9. 交接检查清单
 

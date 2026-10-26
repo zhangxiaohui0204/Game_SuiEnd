@@ -52,14 +52,18 @@ npm run sim -- --games=100 --max-years=15 --workers=4
 
 - options、summary、winCounts、per-game results；
 - 统一率、平均/中位年限、存活势力、城池/金/粮、
-  战斗数、灭国数、AI 命令/评估、事件选择数、错误数。
+  战斗数、城池易主、攻方胜、攻守战力/兵力比、灭国数、
+  AI 命令/评估、事件选择数、错误数。
 
 `games.csv`：
 
 - 每局 seed、months、years、endReason、winner、factionsAlive、
   cities、totalGold、totalFood、totalGarrison、battles、
+  cityCaptures、attackerWins、攻守战力/兵力累计、
   eliminations、firstEliminationYear、aiCommands、
   aiEvaluations、eventChoices、error。
+
+诊断：`docs/qa/p4-03-combat-diagnosis.md`。
 
 默认输出到 `web/sim-output/`，已在 `.gitignore` 忽略。
 

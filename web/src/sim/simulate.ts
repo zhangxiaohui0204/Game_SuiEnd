@@ -28,6 +28,12 @@ export interface SimGameResult {
   totalFood: number;
   totalGarrison: number;
   battles: number;
+  cityCaptures: number;
+  attackerWins: number;
+  attackerPowerSum: number;
+  defenderPowerSum: number;
+  attackerTroopsSum: number;
+  defenderTroopsSum: number;
   eliminations: number;
   firstEliminationYear: number | null;
   aiCommands: number;
@@ -88,6 +94,12 @@ export function simulateGame(data: GameData, options: SimGameOptions): SimGameRe
   let state = initGame(data, SUI_617_SCENARIO, options.seed);
   let months = 0;
   let battles = 0;
+  let cityCaptures = 0;
+  let attackerWins = 0;
+  let attackerPowerSum = 0;
+  let defenderPowerSum = 0;
+  let attackerTroopsSum = 0;
+  let defenderTroopsSum = 0;
   let eliminations = 0;
   let firstEliminationYear: number | null = null;
   let aiCommands = 0;
@@ -120,6 +132,14 @@ export function simulateGame(data: GameData, options: SimGameOptions): SimGameRe
       state = turn.state;
       months += 1;
       battles += turn.reports.length;
+      cityCaptures += turn.reports.filter((report) => report.cityCaptured).length;
+      attackerWins += turn.reports.filter((report) => report.winner === 'attacker').length;
+      for (const report of turn.reports) {
+        attackerPowerSum += report.attackerPower;
+        defenderPowerSum += report.defenderPower;
+        attackerTroopsSum += report.attackerTroops;
+        defenderTroopsSum += report.defenderTroops;
+      }
       if (turn.eliminatedFactionIds.length > 0) {
         eliminations += turn.eliminatedFactionIds.length;
         firstEliminationYear ??= state.date.year;
@@ -152,6 +172,12 @@ export function simulateGame(data: GameData, options: SimGameOptions): SimGameRe
       totalFood: cities.reduce((sum, city) => sum + city.food, 0),
       totalGarrison: cities.reduce((sum, city) => sum + city.garrison, 0),
       battles,
+      cityCaptures,
+      attackerWins,
+      attackerPowerSum,
+      defenderPowerSum,
+      attackerTroopsSum,
+      defenderTroopsSum,
       eliminations,
       firstEliminationYear,
       aiCommands,
@@ -173,6 +199,12 @@ export function simulateGame(data: GameData, options: SimGameOptions): SimGameRe
       totalFood: 0,
       totalGarrison: 0,
       battles,
+      cityCaptures,
+      attackerWins,
+      attackerPowerSum,
+      defenderPowerSum,
+      attackerTroopsSum,
+      defenderTroopsSum,
       eliminations,
       firstEliminationYear,
       aiCommands,

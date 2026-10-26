@@ -5,7 +5,7 @@
 | 最后更新 | 2026-10-26 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `db5ece4`（P3-10 提交；本文档改动未提交） |
-| 当前阶段 | **P3 代码任务全部完成**；P2 全部 DONE，P3-01 ~ P3-11 已完成；P3-09 的 3 人人工签收仍待执行；下一步 P4-01/P4-02 或人工走查 |
+| 当前阶段 | **P3 代码任务全部完成**；P2 全部 DONE，P3-01 ~ P3-11 已完成；P3-09 人工签收包已建立、0/3 待执行；下一步人工签收或 P4-01/P4-02 |
 | 测试基线 | 444 passed；typecheck / lint / build 通过；真实 Firefox 视口检查通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
@@ -44,7 +44,7 @@
 - P3-06 人事面板已接入：本势力/在野/俘虏/官职四页签、筛选、赏赐、任命/罢免、招募、立储与俘虏入口。
 - P3-07 事件弹窗已接入：事件队列、君主占位立绘、2–4 选项、后果预览、二次确认与稍后处理。
 - P3-08 鼠标审计已完成：禁用按钮原因补齐、紧凑按钮 ≥32px、输入/键盘依赖清单；文本输入仅保留命名例外（当前未开放）。
-- P3-09 自动化鼠标走查完成：内政导航打开君主城、完成开垦、五面板切换；3 人人工走查仍待执行。
+- P3-09 自动化鼠标走查完成：内政导航打开君主城、完成开垦、五面板切换；人工签收包 `docs/qa/p3-09-human-signoff.md` 已建立，0/3 待真实测试者执行。
 - P3-10 通用组件已接入：Button/Tabs/Modal/Tooltip/Toast/StatBar/EmptyState、动效 token 与 reduced-motion；无 alert。
 - P3-11 响应式/性能已完成：真实 Firefox 1366/1920/1024/911 无横向溢出；HUD 3 列资源卡；Vite 分包后主 JS 241KB、无 >500KB 警告。
 
@@ -439,7 +439,7 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 
 ## 6.22 P3-09 自动化走查完成：纯鼠标
 
-设计稿 `docs/superpowers/specs/2026-10-26-p3-09-mouse-walkthrough-design.md`，实施计划 `docs/superpowers/plans/2026-10-26-p3-09-mouse-walkthrough.md`，记录 `docs/qa/p3-09-mouse-walkthrough.md`。
+设计稿 `docs/superpowers/specs/2026-10-26-p3-09-mouse-walkthrough-design.md`，实施计划 `docs/superpowers/plans/2026-10-26-p3-09-mouse-walkthrough.md`，记录 `docs/qa/p3-09-mouse-walkthrough.md`，人工签收包 `docs/qa/p3-09-human-signoff.md`。
 
 - 左侧“内政”启用：点击打开君主所在城，解决导航禁用问题。
 - 主菜单“五城/P1”过期文案改为 40 城/6 势力/80 将/P3；页脚同步。
@@ -566,6 +566,7 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 30. `docs/superpowers/specs/2026-10-26-p3-10-common-components-design.md`：通用组件与视觉动效。
 31. `docs/superpowers/specs/2026-10-26-p3-11-responsive-performance-design.md`：响应式与性能。
 32. `docs/qa/p3-11-responsive-audit.md`：P3-11 真实浏览器记录。
+33. `docs/qa/p3-09-human-signoff.md`：P3-09 人工签收包（0/3 待执行）。
 
 ## 9. 交接检查清单
 
@@ -620,7 +621,7 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - [ ] 响应式抽查：1366×768、1920×1080、125%/150% 无横向滚动，HUD 数值不重叠。
 - [ ] 性能抽查：主 JS <500KB、构建无 chunk 警告；首屏分包正确加载。
 - [ ] 鼠标走查：左侧“内政”打开君主城，内政开垦与五面板切换全程鼠标。
-- [ ] 人工验收：3 名测试者不碰键盘完成一局（P3-09 待执行；完整通关需 P4 委任/结局）。
+- [ ] 人工验收：按 `docs/qa/p3-09-human-signoff.md` 由 3 名测试者签收（当前 0/3）；完整通关需 P4 委任/结局。
 - [ ] 通用组件抽查：按钮禁用原因、Tabs aria-selected、Modal 关闭、Tooltip、Toast、EmptyState、StatBar meter。
 - [ ] 动效抽查：正常模式有 140/220ms 过渡；系统 reduced-motion 时近零动画。
 - [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。

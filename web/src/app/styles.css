@@ -497,7 +497,7 @@ button.ghost:disabled {
 
 .hud-resources {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
 }
@@ -518,6 +518,7 @@ button.ghost:disabled {
   margin: 4px 0 0;
   font-family: 'SFMono-Regular', Consolas, monospace;
   font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .hud-settings {
@@ -4034,4 +4035,73 @@ button.danger:disabled {
   min-height: 32px;
   padding: 0 10px;
   font-size: 11px;
+}
+
+/* P3-11 响应式与性能：窄视口/缩放兜底 */
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.game-hud > *,
+.hud-resources > *,
+.game-body > *,
+.policy-layout > *,
+.diplomacy-layout > *,
+.personnel-browser > * {
+  min-width: 0;
+}
+
+.event-description,
+.event-option-description,
+.policy-card-desc,
+.diplomacy-action-hint,
+.hud-sub,
+.muted {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .hud-actions {
+    justify-content: flex-start;
+  }
+
+  .game-hud {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  .game-hud {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hud-resources {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .save-slots-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 620px) {
+  .hud-resources {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .slot-actions {
+    flex-direction: column;
+  }
+
+  .event-dialog,
+  .ui-modal,
+  .military-modal,
+  .city-drawer {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+  }
 }

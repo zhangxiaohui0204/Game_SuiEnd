@@ -15,6 +15,27 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) {
+            return undefined;
+          }
+          if (id.includes('@radix-ui') || id.includes('@floating-ui')) {
+            return 'radix';
+          }
+          if (
+            /node_modules\/(react|react-dom|scheduler|zustand|use-sync-external-store)\//.test(id)
+          ) {
+            return 'react';
+          }
+          if (id.includes('zod')) {
+            return 'zod';
+          }
+          return 'vendor';
+        }
+      }
+    }
   }
 });

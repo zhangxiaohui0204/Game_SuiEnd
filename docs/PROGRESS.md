@@ -4,9 +4,9 @@
 | --- | --- |
 | 最后更新 | 2026-10-26 |
 | 当前分支 | `feat/p0-scaffold` |
-| 编写基线 | `82517c0`（P3-09 提交；本文档改动未提交） |
-| 当前阶段 | **P3 面板阶段收尾**；P2 全部 DONE，P3-01 ~ P3-08 DONE；P3-09 自动化完成、人工待签收；P3-10 通用组件/视觉动效 DONE，下一步 P3-11 响应式与性能 |
-| 测试基线 | 444 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
+| 编写基线 | `db5ece4`（P3-10 提交；本文档改动未提交） |
+| 当前阶段 | **P3 代码任务全部完成**；P2 全部 DONE，P3-01 ~ P3-11 已完成；P3-09 的 3 人人工签收仍待执行；下一步 P4-01/P4-02 或人工走查 |
+| 测试基线 | 444 passed；typecheck / lint / build 通过；真实 Firefox 视口检查通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -46,6 +46,7 @@
 - P3-08 鼠标审计已完成：禁用按钮原因补齐、紧凑按钮 ≥32px、输入/键盘依赖清单；文本输入仅保留命名例外（当前未开放）。
 - P3-09 自动化鼠标走查完成：内政导航打开君主城、完成开垦、五面板切换；3 人人工走查仍待执行。
 - P3-10 通用组件已接入：Button/Tabs/Modal/Tooltip/Toast/StatBar/EmptyState、动效 token 与 reduced-motion；无 alert。
+- P3-11 响应式/性能已完成：真实 Firefox 1366/1920/1024/911 无横向溢出；HUD 3 列资源卡；Vite 分包后主 JS 241KB、无 >500KB 警告。
 
 ## 2. 当前进度
 
@@ -457,7 +458,19 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 无 `alert`/`confirm`/`prompt`；
 - 测试：通用组件行为与角色；全量 444 项通过。
 
-**下一步**：P3-11 响应式与性能（1366×768、1920×1080、125%/150%、构建体积/性能）。
+## 6.24 P3-11 已完成：响应式与性能
+
+设计稿 `docs/superpowers/specs/2026-10-26-p3-11-responsive-performance-design.md`，实施计划 `docs/superpowers/plans/2026-10-26-p3-11-responsive-performance.md`，记录 `docs/qa/p3-11-responsive-audit.md`。
+
+- 真实 Firefox headless：1366×768、1920×1080、1024×768（125% 近似）、911×608（150% 近似）；
+- 四个视口 `scrollWidth <= clientWidth`，无横向滚动；
+- 修复 1366/1920 下 HUD 六列资源卡数值重叠：改为 3 列×2 行，`dd` 允许换行；
+- 窄视口重排：HUD 单列/两列、弹窗宽度、长文案换行、min-width:0；
+- 截图抽查主地图/军务/外交/人事/朝政；
+- 性能：Vite 手动分包 react/radix/zod/vendor，主 JS 532KB → **241KB**，构建无 >500KB 警告；
+- 限制：125%/150% 用视口近似；无截图回归基线；P3-09 人工签收仍未执行。
+
+**P3 代码任务全部完成**。下一步：P3-09 人工走查签收，或进入 P4-01/P4-02 内容与调优。
 
 ## 7. 已知缺口与风险
 
@@ -551,6 +564,8 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 28. `docs/superpowers/specs/2026-10-26-p3-09-mouse-walkthrough-design.md`：纯鼠标走查。
 29. `docs/qa/p3-09-mouse-walkthrough.md`：P3-09 走查记录。
 30. `docs/superpowers/specs/2026-10-26-p3-10-common-components-design.md`：通用组件与视觉动效。
+31. `docs/superpowers/specs/2026-10-26-p3-11-responsive-performance-design.md`：响应式与性能。
+32. `docs/qa/p3-11-responsive-audit.md`：P3-11 真实浏览器记录。
 
 ## 9. 交接检查清单
 
@@ -602,6 +617,8 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - [ ] 界面抽查：事件弹窗单击只高亮，确认后才执行；多事件队列与“稍后处理”可用。
 - [ ] 鼠标审计：0 个必须键盘的流程；紧凑按钮 ≥32px；禁用按钮有原因。
 - [ ] 输入抽查：当前无文本输入；未来命名输入仅限势力名/君主名/存档名/显示名。
+- [ ] 响应式抽查：1366×768、1920×1080、125%/150% 无横向滚动，HUD 数值不重叠。
+- [ ] 性能抽查：主 JS <500KB、构建无 chunk 警告；首屏分包正确加载。
 - [ ] 鼠标走查：左侧“内政”打开君主城，内政开垦与五面板切换全程鼠标。
 - [ ] 人工验收：3 名测试者不碰键盘完成一局（P3-09 待执行；完整通关需 P4 委任/结局）。
 - [ ] 通用组件抽查：按钮禁用原因、Tabs aria-selected、Modal 关闭、Tooltip、Toast、EmptyState、StatBar meter。

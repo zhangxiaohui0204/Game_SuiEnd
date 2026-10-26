@@ -18,6 +18,7 @@ import CityDrawer from '../city/CityDrawer';
 import DiplomacyPanel from '../diplomacy/DiplomacyPanel';
 import BattleReportDialog from '../military/BattleReportDialog';
 import CaptiveDialog from '../military/CaptiveDialog';
+import PersonnelScreen from '../personnel/PersonnelScreen';
 import MilitaryOverview from '../military/MilitaryOverview';
 import PolicyPanel from '../policy/PolicyPanel';
 import { navigate } from '../router';
@@ -110,7 +111,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
   const [captivesOpen, setCaptivesOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [activeView, setActiveView] = useState<'map' | 'policy' | 'military' | 'diplomacy'>('map');
+  const [activeView, setActiveView] = useState<
+    'map' | 'policy' | 'military' | 'diplomacy' | 'personnel'
+  >('map');
   const [marchArmyId, setMarchArmyId] = useState<string | null>(null);
   const [marchTargetId, setMarchTargetId] = useState<string | null>(null);
   const [marchNotice, setMarchNotice] = useState<string | null>(null);
@@ -292,6 +295,12 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         handleCloseCity();
       }
       return;
+    }
+    if (index === 2) {
+      if (ui.selectedCityId !== null) {
+        handleCloseCity();
+      }
+      setActiveView('personnel');
     }
     if (index === 3) {
       if (ui.selectedCityId !== null) {
@@ -499,9 +508,10 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       <div className="game-body">
         <nav className="game-nav" aria-label="主导航">
           {NAV_ITEMS.map((item, index) => {
-            const enabled = index === 0 || index === 3 || index === 4 || index === 5;
+            const enabled = index === 0 || index === 2 || index === 3 || index === 4 || index === 5;
             const active =
               (index === 0 && activeView === 'map' && ui.selectedCityId === null) ||
+              (index === 2 && activeView === 'personnel') ||
               (index === 3 && activeView === 'military') ||
               (index === 4 && activeView === 'diplomacy') ||
               (index === 5 && activeView === 'policy');
@@ -514,13 +524,15 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                 title={
                   index === 0
                     ? '返回地图'
-                    : index === 3
-                      ? '军务：军团与编成'
-                      : index === 4
-                        ? '外交：关系、动作与条约'
-                        : index === 5
-                          ? '朝政：政策与法令'
-                          : 'P3 后续面板逐步接入'
+                    : index === 2
+                      ? '人事：文武百官、在野与俘虏'
+                      : index === 3
+                        ? '军务：军团与编成'
+                        : index === 4
+                          ? '外交：关系、动作与条约'
+                          : index === 5
+                            ? '朝政：政策与法令'
+                            : 'P3 后续面板逐步接入'
                 }
                 onClick={() => handleNav(index)}
               >
@@ -533,6 +545,8 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         <main className="game-main">
           {activeView === 'policy' ? (
             <PolicyPanel />
+          ) : activeView === 'personnel' ? (
+            <PersonnelScreen />
           ) : activeView === 'military' ? (
             <MilitaryOverview onStartMarch={handleStartMarch} onOpenCaptives={handleOpenCaptives} />
           ) : activeView === 'diplomacy' ? (

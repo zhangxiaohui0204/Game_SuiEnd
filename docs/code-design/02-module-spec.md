@@ -385,6 +385,7 @@ function formatLog(entry: LogEntry): string;
 | `map` | SVG 地图、势力色、城池节点、部队标记、图层、小地图 | selectors | dispatch |
 | `city` | 城池抽屉、五页签、内政卡、运粮、委任 | selectors | dispatch |
 | `personnel` | 列表、筛选 chips、详情、任命、赏赐、俘虏 | selectors | dispatch |
+| P3-06 人事面板 | `PersonnelScreen`：本势力/在野/俘虏/官职四页签、赏赐、任命/罢免、招募、立储 | `game`/`data` selectors | `dispatch('personnel.*' / 'succession.setHeir')` |
 | `military` | 军团列表、编成、出征目标、战前、战报、俘虏 | selectors | dispatch |
 | `diplomacy` | 势力列表、动作面板、条约、关系矩阵 | selectors | dispatch |
 | P3-05 外交面板 | `DiplomacyPanel`：关系排序/筛选、势力详情、9 类动作、低/中/高区间、6×6 矩阵 | `game`/`data` selectors | `dispatch('diplomacy.action')` |

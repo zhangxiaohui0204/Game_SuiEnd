@@ -3359,3 +3359,297 @@ button.danger:disabled {
     grid-column: auto;
   }
 }
+
+/* P3-06 人事面板 */
+.personnel-screen {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.014);
+}
+
+.personnel-screen-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.personnel-screen-head h2 {
+  margin-bottom: 6px;
+}
+
+.personnel-screen-head .muted {
+  max-width: 720px;
+  margin-bottom: 0;
+}
+
+.personnel-screen-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.personnel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+
+.personnel-tab {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.personnel-tab:hover {
+  color: var(--ink);
+}
+
+.personnel-tab.active {
+  border-color: rgba(200, 168, 106, 0.4);
+  background: rgba(200, 168, 106, 0.1);
+  color: var(--ink);
+}
+
+.personnel-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  align-items: start;
+}
+
+.personnel-list-panel,
+.personnel-action-panel,
+.personnel-captives,
+.personnel-offices {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.personnel-action-panel {
+  position: sticky;
+  top: 12px;
+}
+
+.personnel-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.personnel-filters .filter-group {
+  margin: 0;
+}
+
+.officer-row.selected {
+  border-color: var(--gold);
+  background: rgba(200, 168, 106, 0.08);
+}
+
+.personnel-selected-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.personnel-selected-head h3 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 20px;
+}
+
+.personnel-selected-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.personnel-selected-actions button {
+  min-height: 36px;
+  padding: 0 11px;
+}
+
+.personnel-appoint-list {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.personnel-appoint-list h4,
+.personnel-office-columns h3 {
+  margin: 0 0 7px;
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.personnel-appoint-list button {
+  display: block;
+  width: 100%;
+  margin-bottom: 5px;
+  text-align: left;
+}
+
+.personnel-captives {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.personnel-captive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.personnel-captive-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.personnel-captive-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.personnel-captive-row small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.personnel-office-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 16px;
+}
+
+.office-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 0.8fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+}
+
+.office-row > span {
+  color: var(--muted);
+}
+
+.office-row button {
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 11px;
+}
+
+.office-governor-list {
+  max-height: 420px;
+  overflow: auto;
+}
+
+.office-appoint {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid rgba(200, 168, 106, 0.4);
+  border-radius: 7px;
+  background: rgba(200, 168, 106, 0.06);
+}
+
+.office-appoint header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.office-appoint h3 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 14px;
+}
+
+.office-candidate-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.office-candidate {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.office-candidate:hover {
+  border-color: var(--gold);
+}
+
+.office-candidate span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.office-confirm {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid rgba(200, 168, 106, 0.45);
+  border-radius: 6px;
+  background: rgba(200, 168, 106, 0.07);
+}
+
+.office-confirm p {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 900px) {
+  .personnel-browser {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .personnel-action-panel {
+    position: static;
+  }
+
+  .personnel-office-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .office-candidate-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

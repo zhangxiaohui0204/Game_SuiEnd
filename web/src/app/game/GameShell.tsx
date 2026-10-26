@@ -522,7 +522,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
             className="ghost"
             onClick={() => void handleSave()}
             disabled={saving || activeSlot === null}
-            title={activeSlot === null ? '未选择存档槽位' : '写入活跃槽位'}
+            title={saving ? '正在保存…' : activeSlot === null ? '未选择存档槽位' : '写入活跃槽位'}
           >
             {saving ? '保存中…' : '保存'}
           </button>

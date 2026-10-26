@@ -186,7 +186,13 @@ export default function EventDialog({
                   type="button"
                   className="primary"
                   disabled={!availability?.ok}
-                  title={availability?.ok === false ? availability.message : undefined}
+                  title={
+                    availability === null
+                      ? '请先选择一个选项'
+                      : availability.ok === false
+                        ? availability.message
+                        : undefined
+                  }
                   onClick={confirm}
                 >
                   确认选择

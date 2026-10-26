@@ -3844,3 +3844,28 @@ button.danger:disabled {
     justify-content: flex-start;
   }
 }
+
+/* P3-08 鼠标审计：所有可点击 chip / 紧凑按钮至少 32px 高 */
+.chip-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+}
+
+.log-toggle {
+  min-height: 32px;
+}
+
+.policy-slot-repeal,
+.office-row button,
+.battle-captures button,
+.diplomacy-action {
+  min-height: 32px;
+}
+
+.event-dialog-head .ghost {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 11px;
+}

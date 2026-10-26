@@ -96,6 +96,7 @@ function SlotCard({
             className="primary"
             aria-label={`继续槽位 ${index + 1}`}
             disabled={busy || disabled}
+            title={busy ? '正在读取存档…' : disabled ? '存档数据尚未就绪' : undefined}
             onClick={onEnter}
           >
             {busy ? '读取中…' : '继续'}
@@ -107,6 +108,7 @@ function SlotCard({
             className="primary"
             aria-label={`在槽位 ${index + 1} 开新局`}
             disabled={busy || disabled}
+            title={busy ? '正在创建存档…' : disabled ? '存档数据尚未就绪' : undefined}
             onClick={onEnter}
           >
             {busy ? '创建中…' : '开新局'}
@@ -120,6 +122,7 @@ function SlotCard({
                 className="ghost"
                 aria-label={`确认删除槽位 ${index + 1}`}
                 disabled={busy || disabled}
+                title={busy ? '正在删除…' : disabled ? '存档数据尚未就绪' : undefined}
                 onClick={onDelete}
               >
                 {busy ? '删除中…' : '确认删除'}
@@ -134,6 +137,7 @@ function SlotCard({
               className="ghost"
               aria-label={`删除槽位 ${index + 1}`}
               disabled={busy || disabled}
+              title={busy ? '正在处理…' : disabled ? '存档数据尚未就绪' : undefined}
               onClick={onDelete}
             >
               删除
@@ -309,6 +313,7 @@ export default function MainMenu() {
               className="ghost"
               onClick={() => void refreshSaves()}
               disabled={savesStatus === 'loading'}
+              title={savesStatus === 'loading' ? '正在刷新存档列表…' : undefined}
             >
               {savesStatus === 'loading' ? '刷新中…' : '刷新存档'}
             </button>

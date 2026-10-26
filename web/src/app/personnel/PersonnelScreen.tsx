@@ -428,6 +428,7 @@ export default function PersonnelScreen() {
             type="button"
             className="primary"
             disabled={captives.length === 0}
+            title={captives.length === 0 ? '当前没有俘虏' : '打开俘虏处理'}
             onClick={() => setCaptivesOpen(true)}
           >
             处理俘虏
@@ -625,7 +626,11 @@ export default function PersonnelScreen() {
                         className="primary"
                         disabled={rewardAvailability?.ok !== true}
                         title={
-                          rewardAvailability?.ok === false ? rewardAvailability.message : undefined
+                          rewardAvailability === null
+                            ? '该武将不在可赏赐的城池'
+                            : rewardAvailability.ok === false
+                              ? rewardAvailability.message
+                              : undefined
                         }
                         onClick={() => {
                           if (rewardCommand !== null) {
@@ -648,6 +653,11 @@ export default function PersonnelScreen() {
                           type="button"
                           className="ghost"
                           disabled={selectedVacantPosts.length === 0}
+                          title={
+                            selectedVacantPosts.length === 0
+                              ? '当前没有可任命的空缺职务'
+                              : '选择中央官职或本城太守'
+                          }
                           onClick={() => setAppointingOfficerId(selected.id)}
                         >
                           任命
@@ -681,9 +691,11 @@ export default function PersonnelScreen() {
                       className="primary"
                       disabled={recruitAvailability?.ok !== true}
                       title={
-                        recruitAvailability?.ok === false
-                          ? recruitAvailability.message
-                          : `招募至${game.cities[recruitCityId]?.name ?? '城池'}，礼金 ${formatNumber(recruitGold)}`
+                        recruitAvailability === null
+                          ? '没有可用的招募城池'
+                          : recruitAvailability.ok === false
+                            ? recruitAvailability.message
+                            : `招募至${game.cities[recruitCityId]?.name ?? '城池'}，礼金 ${formatNumber(recruitGold)}`
                       }
                       onClick={() => {
                         if (recruitCommand !== null) {

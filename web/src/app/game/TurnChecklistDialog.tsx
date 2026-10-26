@@ -98,7 +98,13 @@ export default function TurnChecklistDialog({
             <button type="button" className="ghost" onClick={() => onOpenChange(false)}>
               取消
             </button>
-            <button type="button" className="primary" disabled={confirming} onClick={handleConfirm}>
+            <button
+              type="button"
+              className="primary"
+              disabled={confirming}
+              title={confirming ? '正在结算本月…' : undefined}
+              onClick={handleConfirm}
+            >
               确认结束
             </button>
           </div>

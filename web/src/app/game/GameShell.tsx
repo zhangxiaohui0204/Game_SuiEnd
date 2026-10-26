@@ -20,6 +20,8 @@ import EventDialog from '../event/EventDialog';
 import BattleReportDialog from '../military/BattleReportDialog';
 import CaptiveDialog from '../military/CaptiveDialog';
 import PersonnelScreen from '../personnel/PersonnelScreen';
+import Toast from '../common/Toast';
+import Tooltip from '../common/Tooltip';
 import MilitaryOverview from '../military/MilitaryOverview';
 import PolicyPanel from '../policy/PolicyPanel';
 import { navigate } from '../router';
@@ -507,15 +509,16 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         </div>
         <div className="hud-actions">
           {warningLabel !== '' && (
-            <button
-              type="button"
-              className="hud-warning"
-              aria-label={`结算警告：${warningLabel}`}
-              title={critical.map((item) => item.message).join('\n')}
-              onClick={() => setChecklistOpen(true)}
-            >
-              ⚠ {warningLabel}
-            </button>
+            <Tooltip content={critical.map((item) => item.message).join('\n')}>
+              <button
+                type="button"
+                className="hud-warning"
+                aria-label={`结算警告：${warningLabel}`}
+                onClick={() => setChecklistOpen(true)}
+              >
+                ⚠ {warningLabel}
+              </button>
+            </Tooltip>
           )}
           {eventOffers.length > 0 && (
             <button
@@ -701,13 +704,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       <CaptiveDialog open={captivesOpen} onOpenChange={setCaptivesOpen} />
 
       {toast !== null && (
-        <div
-          key={`${toast.tone}-${toast.text}`}
-          className={`toast toast-${toast.tone}`}
-          role={toast.tone === 'error' ? 'alert' : 'status'}
-        >
+        <Toast key={`${toast.tone}-${toast.text}`} tone={toast.tone}>
           {toast.text}
-        </div>
+        </Toast>
       )}
 
       <footer className={logOpen ? 'game-log expanded' : 'game-log'}>

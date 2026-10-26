@@ -3845,6 +3845,172 @@ button.danger:disabled {
   }
 }
 
+/* P3-10 通用组件与动效 */
+:root {
+  --motion-fast: 140ms;
+  --motion-base: 220ms;
+}
+
+.ui-button {
+  transition:
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) ease;
+}
+
+.ui-button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.ui-tab {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ui-tab.active {
+  border-color: rgba(200, 168, 106, 0.4);
+  background: rgba(200, 168, 106, 0.1);
+  color: var(--ink);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 22px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.empty-state.compact {
+  padding: 12px;
+}
+
+.empty-state strong {
+  color: var(--ink);
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.empty-state-action {
+  margin-top: 6px;
+}
+
+.ui-tooltip {
+  z-index: 100;
+  max-width: 280px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #242019;
+  color: var(--ink);
+  font-size: 12px;
+  white-space: pre-line;
+  box-shadow: var(--shadow);
+}
+
+.ui-tooltip-arrow {
+  fill: #242019;
+}
+
+.ui-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(8, 8, 6, 0.72);
+  animation: overlay-in var(--motion-fast) ease-out;
+}
+
+.ui-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 71;
+  width: min(720px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+  transform: translate(-50%, -50%);
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  animation: modal-in var(--motion-base) ease-out;
+}
+
+.ui-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ui-modal-title {
+  margin: 0 0 4px;
+  color: var(--gold);
+  font-size: 22px;
+}
+
+.ui-modal-body {
+  min-width: 0;
+}
+
+.ui-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%);
+  }
+}
+
+.policy-card,
+.diplomacy-faction,
+.event-option,
+.officer-row,
+.action-card,
+.army-overview-card {
+  transition:
+    border-color var(--motion-fast) ease,
+    background var(--motion-fast) ease,
+    transform var(--motion-fast) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* P3-08 鼠标审计：所有可点击 chip / 紧凑按钮至少 32px 高 */
 .chip-button {
   display: inline-flex;

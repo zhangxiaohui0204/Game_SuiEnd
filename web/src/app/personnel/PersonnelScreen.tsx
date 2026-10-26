@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import { heldPostOf, listVacantPosts, officeHolderOf, postLabel } from '../../core/offices';
 import type { Officer, PostRef } from '../../core/types';
+import Tabs from '../common/Tabs';
 import { formatNumber } from '../format';
 import { useGameStore } from '../store/gameStore';
 import CaptiveDialog from '../military/CaptiveDialog';
@@ -246,21 +247,18 @@ export default function PersonnelScreen() {
         </div>
       </header>
 
-      <div className="personnel-tabs" role="tablist" aria-label="人事分页">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            className={`personnel-tab${tab === item.id ? ' active' : ''}`}
-            onClick={() => selectTab(item.id)}
-          >
-            {item.label}
-            {item.id === 'captives' && captives.length > 0 ? ` ${captives.length}` : ''}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={TABS.map((item) => ({
+          value: item.id,
+          label: item.label,
+          count: item.id === 'captives' ? captives.length : undefined
+        }))}
+        value={tab}
+        onChange={selectTab}
+        label="人事分页"
+        className="personnel-tabs"
+        tabClassName="personnel-tab"
+      />
 
       {notice !== null && (
         <p

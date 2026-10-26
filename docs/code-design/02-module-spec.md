@@ -381,7 +381,8 @@ function formatLog(entry: LogEntry): string;
 | --- | --- | --- | --- |
 | `shell` | 应用外壳、HUD、左侧导航、Hash 路由、弹窗栈、Toast | store | UI 状态 |
 | `interaction` | 选中态、目标选择模式、右键取消、点击路径规则 | UI 状态 | UI 状态 |
-| `common` | Button、Tabs、StatBar、Tooltip、ConfirmModal、Portrait、ResourceDelta | props | — |
+| `common` | Button、Tabs、Modal、Tooltip、Toast、StatBar、EmptyState、Portrait、ResourceDelta | props | — |
+| P3-10 通用组件 | Button（禁用原因/loading）、Tabs、Modal、Tooltip、Toast、EmptyState、StatBar meter；动效 token/reduced-motion | props | — |
 | `map` | SVG 地图、势力色、城池节点、部队标记、图层、小地图 | selectors | dispatch |
 | `city` | 城池抽屉、五页签、内政卡、运粮、委任 | selectors | dispatch |
 | `personnel` | 列表、筛选 chips、详情、任命、赏赐、俘虏 | selectors | dispatch |

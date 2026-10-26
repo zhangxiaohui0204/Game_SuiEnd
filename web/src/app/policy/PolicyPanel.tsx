@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import type { Balance } from '../../data/schemas';
 import { aggregatePolicyModifiers } from '../../core/modifiers';
+import Button from '../common/Button';
 import { policyArrearsKey, policyCooldownKey } from '../../core/policy';
 import type { PolicyState } from '../../core/types';
 import { formatNumber } from '../format';
@@ -430,10 +431,10 @@ export default function PolicyPanel() {
                 </div>
               ) : (
                 <div className="policy-detail-actions">
-                  <button
-                    type="button"
-                    className="primary"
+                  <Button
+                    variant="primary"
                     disabled={!actionEnabled}
+                    reason={blockedMessage}
                     title={
                       actionEnabled
                         ? slotPolicy === undefined
@@ -444,7 +445,7 @@ export default function PolicyPanel() {
                     onClick={requestEnact}
                   >
                     {slotPolicy === undefined ? '颁布' : '替换'}
-                  </button>
+                  </Button>
                   {actionAvailability?.ok === false && (
                     <p className="policy-blocked" role="status">
                       {actionAvailability.message}

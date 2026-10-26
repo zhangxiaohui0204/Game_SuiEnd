@@ -4,9 +4,9 @@
 | --- | --- |
 | 最后更新 | 2026-10-26 |
 | 当前分支 | `feat/p0-scaffold` |
-| 编写基线 | `3812bb4`（P3-08 提交；本文档改动未提交） |
-| 当前阶段 | **P3 面板阶段进行中**；P2 全部 DONE，P3-01 ~ P3-08 DONE；P3-09 自动化走查完成、3 人人工签收待执行，下一步 P3-10 视觉与通用组件 |
-| 测试基线 | 439 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
+| 编写基线 | `82517c0`（P3-09 提交；本文档改动未提交） |
+| 当前阶段 | **P3 面板阶段收尾**；P2 全部 DONE，P3-01 ~ P3-08 DONE；P3-09 自动化完成、人工待签收；P3-10 通用组件/视觉动效 DONE，下一步 P3-11 响应式与性能 |
+| 测试基线 | 444 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -45,6 +45,7 @@
 - P3-07 事件弹窗已接入：事件队列、君主占位立绘、2–4 选项、后果预览、二次确认与稍后处理。
 - P3-08 鼠标审计已完成：禁用按钮原因补齐、紧凑按钮 ≥32px、输入/键盘依赖清单；文本输入仅保留命名例外（当前未开放）。
 - P3-09 自动化鼠标走查完成：内政导航打开君主城、完成开垦、五面板切换；3 人人工走查仍待执行。
+- P3-10 通用组件已接入：Button/Tabs/Modal/Tooltip/Toast/StatBar/EmptyState、动效 token 与 reduced-motion；无 alert。
 
 ## 2. 当前进度
 
@@ -111,9 +112,9 @@
 | C++ 宿主 | `host/src/`、`cmake/` | P0 完成：端口探测、单实例、静态文件、`/api/health`、`/api/version`；P1-10a 新增 `/api/saves` 双文件存取 |
 | 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`personnelSettle`、`personnelCommands`、`offices`、`battle`、`military`、`diplomacy`、`policy`、`modifiers`、`events`、`ai`、`history`、`save`、`log`、`geo`、`map` |
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
-| 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、政策面板、军务面板与编成/军令/俘虏弹窗、外交面板与关系矩阵、事件弹窗、占位立绘 |
+| 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、政策面板、军务面板与编成/军令/俘虏弹窗、外交面板与关系矩阵、事件弹窗、通用组件、占位立绘 |
 | 内容 | `web/public/data/` | 40 城、6 势力、80 将、`balance.json`（含官职/AI/历史锚点配置）、`map.json` |
-| 测试 | `web/src/test/` | 439 个用例（core / data / app），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-08 面板/交互、P3-09 鼠标走查，以及存档、选槽、历史惯性 |
+| 测试 | `web/src/test/` | 444 个用例（core / data / app），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-08 面板/交互、P3-09 鼠标走查、P3-10 通用组件，以及存档、选槽、历史惯性 |
 
 尚未创建：`history.json`、`ai.json`；新势力 AI 国策与历史锚点待 P4 细化。
 
@@ -445,7 +446,18 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 已复用的鼠标路径：政策 4 击、外交 4 击、编成/出征、战前军令、俘虏四动作、事件确认。
 - 未完成：3 名真实测试者签收；10 城委任（P4-12）；完整通关/结局；真实浏览器 1366×768/1920×1080（P3-11）。
 
-**下一步**：P3-10 视觉与通用组件（Button/Tabs/Modal/Tooltip/Toast/StatBar/Portrait/EmptyState）。
+## 6.23 P3-10 已完成：通用组件与视觉动效
+
+设计稿 `docs/superpowers/specs/2026-10-26-p3-10-common-components-design.md`，实施计划 `docs/superpowers/plans/2026-10-26-p3-10-common-components.md`。
+
+- 新增 `Button`（变体/禁用原因/loading）、`Tabs`、`Modal`、`Tooltip`、`Toast`、`EmptyState`；
+- `StatBar` 增加 meter 语义；
+- 接入：人事四页签、军事/外交空状态、HUD toast、结算警告 tooltip、政策颁布按钮；
+- 动效：统一 140/220ms token、Modal 淡入、卡片/按钮过渡、`prefers-reduced-motion` 降级；
+- 无 `alert`/`confirm`/`prompt`；
+- 测试：通用组件行为与角色；全量 444 项通过。
+
+**下一步**：P3-11 响应式与性能（1366×768、1920×1080、125%/150%、构建体积/性能）。
 
 ## 7. 已知缺口与风险
 
@@ -538,11 +550,12 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 27. `docs/superpowers/specs/2026-10-26-p3-08-mouse-audit-design.md`：鼠标审计。
 28. `docs/superpowers/specs/2026-10-26-p3-09-mouse-walkthrough-design.md`：纯鼠标走查。
 29. `docs/qa/p3-09-mouse-walkthrough.md`：P3-09 走查记录。
+30. `docs/superpowers/specs/2026-10-26-p3-10-common-components-design.md`：通用组件与视觉动效。
 
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 439 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 444 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。
@@ -591,6 +604,8 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - [ ] 输入抽查：当前无文本输入；未来命名输入仅限势力名/君主名/存档名/显示名。
 - [ ] 鼠标走查：左侧“内政”打开君主城，内政开垦与五面板切换全程鼠标。
 - [ ] 人工验收：3 名测试者不碰键盘完成一局（P3-09 待执行；完整通关需 P4 委任/结局）。
+- [ ] 通用组件抽查：按钮禁用原因、Tabs aria-selected、Modal 关闭、Tooltip、Toast、EmptyState、StatBar meter。
+- [ ] 动效抽查：正常模式有 140/220ms 过渡；系统 reduced-motion 时近零动画。
 - [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。
 - [ ] 阅读 `04-phase-tasks.md` 的 P2 任务与本文第 6 节。
 - [ ] 完成任务后更新本文件、`04-phase-tasks.md` 状态与测试数。

@@ -13,6 +13,7 @@ import {
 } from '../../core/diplomacy';
 import { isAdjacentFactions } from '../../core/intel';
 import type { DiploAction, DiploOffer, Faction, GameState, Treaty } from '../../core/types';
+import EmptyState from '../common/EmptyState';
 import { formatNumber } from '../format';
 import { useGameStore } from '../store/gameStore';
 
@@ -386,9 +387,7 @@ export default function DiplomacyPanel() {
         </aside>
 
         {selected === undefined ? (
-          <section className="diplomacy-empty">
-            <p className="muted">没有可外交的势力。</p>
-          </section>
+          <EmptyState title="没有可外交的势力" description="当前没有存活且可接触的势力。" />
         ) : (
           <>
             <section className="diplomacy-detail" aria-label="势力详情">

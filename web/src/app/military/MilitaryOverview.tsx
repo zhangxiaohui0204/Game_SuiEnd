@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { troopFoodCost } from '../../core/economy';
 import { currentCityOf, routeOf, troopTotal } from '../../core/military';
 import type { Army, Command } from '../../core/types';
+import EmptyState from '../common/EmptyState';
 import { formatNumber } from '../format';
 import { useGameStore } from '../store/gameStore';
 import ArmyFormDialog from './ArmyFormDialog';
@@ -127,10 +128,7 @@ export default function MilitaryOverview({
       )}
 
       {armies.length === 0 ? (
-        <div className="military-empty">
-          <h3>尚无军团</h3>
-          <p className="muted">选择一座有驻军与武将的城池，点“编成军团”开始。</p>
-        </div>
+        <EmptyState title="尚无军团" description="选择一座有驻军与武将的城池，点“编成军团”开始。" />
       ) : (
         <div className="army-overview-list" role="list" aria-label="军团列表">
           {armies.map((army) => {

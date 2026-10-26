@@ -9,7 +9,14 @@ export default function StatBar({ label, value, max = 100 }: StatBarProps) {
   const width = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
 
   return (
-    <div className="stat-bar">
+    <div
+      className="stat-bar"
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+    >
       <div className="stat-bar-head">
         <span>{label}</span>
         <span>{value}</span>

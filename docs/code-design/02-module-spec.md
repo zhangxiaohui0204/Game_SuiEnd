@@ -387,6 +387,7 @@ function formatLog(entry: LogEntry): string;
 | `personnel` | 列表、筛选 chips、详情、任命、赏赐、俘虏 | selectors | dispatch |
 | `military` | 军团列表、编成、出征目标、战前、战报、俘虏 | selectors | dispatch |
 | `diplomacy` | 势力列表、动作面板、条约、关系矩阵 | selectors | dispatch |
+| P3-05 外交面板 | `DiplomacyPanel`：关系排序/筛选、势力详情、9 类动作、低/中/高区间、6×6 矩阵 | `game`/`data` selectors | `dispatch('diplomacy.action')` |
 | `policy` | 槽位、政策卡、详情、颁布/废止 | selectors | dispatch |
 | `event` | 事件弹窗、选项高亮、后果预览 | store | dispatch |
 | `report` | 战斗报告、回合摘要 | props | — |

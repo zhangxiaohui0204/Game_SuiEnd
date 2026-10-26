@@ -2981,3 +2981,381 @@ button.danger:disabled {
     max-height: 180px;
   }
 }
+
+/* P3-05 外交面板 */
+.diplomacy-panel {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.014);
+}
+
+.diplomacy-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.diplomacy-head h2 {
+  margin-bottom: 6px;
+}
+
+.diplomacy-head .muted {
+  max-width: 720px;
+  margin-bottom: 0;
+}
+
+.diplomacy-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(260px, 1fr) 320px;
+  gap: 14px;
+  align-items: start;
+}
+
+.diplomacy-list-panel,
+.diplomacy-detail,
+.diplomacy-actions {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.diplomacy-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.diplomacy-faction-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diplomacy-faction {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  gap: 3px 8px;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.diplomacy-faction:hover,
+.diplomacy-faction.selected {
+  border-color: var(--gold);
+  background: rgba(200, 168, 106, 0.09);
+}
+
+.diplomacy-emblem {
+  grid-row: 1 / span 2;
+  width: 10px;
+  height: 28px;
+  border-radius: 2px;
+}
+
+.diplomacy-faction-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.diplomacy-faction-main span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diplomacy-relation {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.diplomacy-relation.hostile {
+  color: #e4a19a;
+}
+
+.diplomacy-relation.wary {
+  color: #d4b28a;
+}
+
+.diplomacy-relation.neutral {
+  color: var(--muted);
+}
+
+.diplomacy-relation.friendly {
+  color: #9fd3a4;
+}
+
+.diplomacy-attitude {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  text-align: center;
+}
+
+.attitude-allied,
+.attitude-friendly {
+  border-color: rgba(63, 125, 68, 0.55);
+  color: #9fd3a4;
+}
+
+.attitude-hostile {
+  border-color: rgba(163, 59, 46, 0.55);
+  color: #e4a19a;
+}
+
+.attitude-wary {
+  border-color: rgba(200, 168, 106, 0.45);
+  color: #d4b28a;
+}
+
+.attitude-neutral {
+  color: var(--muted);
+}
+
+.diplomacy-bar {
+  grid-column: 2 / -1;
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.diplomacy-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+}
+
+.diplomacy-bar-fill.hostile {
+  background: #a33b2e;
+}
+
+.diplomacy-bar-fill.wary {
+  background: #b08a3e;
+}
+
+.diplomacy-bar-fill.friendly {
+  background: #3f7d44;
+}
+
+.diplomacy-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.diplomacy-detail h3 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.diplomacy-detail .muted {
+  margin: 0;
+}
+
+.diplomacy-relation-big {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.diplomacy-relation-big strong {
+  font-size: 24px;
+}
+
+.diplomacy-detail h4 {
+  margin: 16px 0 6px;
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.diplomacy-treaty-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diplomacy-treaty-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.diplomacy-treaty-list .muted {
+  font-size: 10px;
+}
+
+.diplomacy-actions h3 {
+  margin: 0 0 9px;
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.diplomacy-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.diplomacy-action {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.diplomacy-action:hover,
+.diplomacy-action.selected {
+  border-color: var(--gold);
+  background: rgba(200, 168, 106, 0.09);
+}
+
+.diplomacy-action-name {
+  font-weight: 700;
+}
+
+.diplomacy-action-cost {
+  color: var(--gold);
+  font-size: 11px;
+  text-align: right;
+}
+
+.diplomacy-action-hint {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.diplomacy-action-blocked {
+  grid-column: 1 / -1;
+  color: #e4a19a;
+  font-size: 10px;
+}
+
+.diplomacy-action-detail {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.diplomacy-action-detail h4 {
+  margin: 0 0 5px;
+  color: var(--gold);
+}
+
+.diplomacy-action-detail p {
+  font-size: 12px;
+}
+
+.diplomacy-action-facts {
+  margin-top: 10px;
+}
+
+.diplomacy-empty {
+  grid-column: 2 / -1;
+  padding: 18px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+
+.diplomacy-matrix {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.diplomacy-matrix-row {
+  display: grid;
+  grid-template-columns: 54px repeat(6, minmax(38px, 1fr));
+  min-width: 320px;
+}
+
+.diplomacy-matrix-row > span {
+  padding: 4px 3px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 10px;
+  text-align: center;
+}
+
+.diplomacy-matrix-head > span {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.diplomacy-matrix-row.player-row > span {
+  background: rgba(200, 168, 106, 0.06);
+}
+
+.diplomacy-matrix-cell.hostile {
+  color: #e4a19a;
+}
+
+.diplomacy-matrix-cell.friendly {
+  color: #9fd3a4;
+}
+
+.diplomacy-matrix-cell.self {
+  color: var(--muted);
+}
+
+@media (max-width: 1120px) {
+  .diplomacy-layout {
+    grid-template-columns: minmax(220px, 0.8fr) minmax(280px, 1fr);
+  }
+
+  .diplomacy-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .diplomacy-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .diplomacy-empty {
+    grid-column: auto;
+  }
+}

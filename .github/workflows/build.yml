@@ -25,6 +25,10 @@ jobs:
         working-directory: web
         run: npm ci && npm run build
 
+      - name: Check event definitions
+        working-directory: web
+        run: npm run check:events
+
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 

@@ -395,6 +395,7 @@ function formatLog(entry: LogEntry): string;
 | P3-07 事件弹窗 | `EventDialog`：自动队列、君主占位立绘、2–4 选项、预览、确认、稍后处理 | `pendingEvents`/`balance.events` | `dispatch('event.choose')` |
 | P3-08 鼠标审计 | 禁用按钮原因、32px 点击目标、键盘只作可选加速 | UI 层 | 不新增命令 |
 | P3-11 响应式/性能 | HUD 3 列资源卡、窄视口重排、overflow-x 兜底、Vite manualChunks | CSS/构建配置 | 不新增命令 |
+| P4-01 事件工具 | 事件条件/效果/选项/事件严格白名单、重复 ID、schedule/fallback 引用、CI lint | `BalanceSchema`、`check:events` | 不新增命令 |
 | `report` | 战斗报告、回合摘要 | props | — |
 | `gallery` | 人物图鉴、筛选、剪影 | selectors | UI 状态 |
 | `save` | 存档槽、设置、读档确认 | store | dispatch/IO |

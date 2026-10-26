@@ -316,6 +316,16 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       }
       return;
     }
+    if (index === 1) {
+      setActiveView('map');
+      const capitalId =
+        faction === undefined ? null : (game.officers[faction.rulerId]?.cityId ?? null);
+      const targetId = capitalId ?? ownedCities[0]?.id ?? null;
+      if (targetId !== null) {
+        handleSelectCity(targetId);
+      }
+      return;
+    }
     if (index === 2) {
       if (ui.selectedCityId !== null) {
         handleCloseCity();
@@ -538,9 +548,16 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       <div className="game-body">
         <nav className="game-nav" aria-label="主导航">
           {NAV_ITEMS.map((item, index) => {
-            const enabled = index === 0 || index === 2 || index === 3 || index === 4 || index === 5;
+            const enabled =
+              index === 0 ||
+              index === 1 ||
+              index === 2 ||
+              index === 3 ||
+              index === 4 ||
+              index === 5;
             const active =
               (index === 0 && activeView === 'map' && ui.selectedCityId === null) ||
+              (index === 1 && activeView === 'map' && ui.selectedCityId !== null) ||
               (index === 2 && activeView === 'personnel') ||
               (index === 3 && activeView === 'military') ||
               (index === 4 && activeView === 'diplomacy') ||
@@ -554,15 +571,17 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                 title={
                   index === 0
                     ? '返回地图'
-                    : index === 2
-                      ? '人事：文武百官、在野与俘虏'
-                      : index === 3
-                        ? '军务：军团与编成'
-                        : index === 4
-                          ? '外交：关系、动作与条约'
-                          : index === 5
-                            ? '朝政：政策与法令'
-                            : 'P3 后续面板逐步接入'
+                    : index === 1
+                      ? '内政：打开君主所在城'
+                      : index === 2
+                        ? '人事：文武百官、在野与俘虏'
+                        : index === 3
+                          ? '军务：军团与编成'
+                          : index === 4
+                            ? '外交：关系、动作与条约'
+                            : index === 5
+                              ? '朝政：政策与法令'
+                              : 'P4 内容面板逐步接入'
                 }
                 onClick={() => handleNav(index)}
               >

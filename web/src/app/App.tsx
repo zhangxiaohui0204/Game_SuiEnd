@@ -42,7 +42,7 @@ export default function App() {
       {route.name === 'notFound' && <NotFound path={route.path} />}
 
       <footer>
-        <span>隋末·天下 · P1 垂直切片</span>
+        <span>隋末·天下 · P3 面板阶段</span>
         <span>本地单机 · 不联网 · 不收集数据</span>
         <span>
           路由：

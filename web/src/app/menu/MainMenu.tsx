@@ -241,10 +241,10 @@ export default function MainMenu() {
       <main>
         <section className="hero">
           <div>
-            <p className="eyebrow">P1 垂直切片</p>
-            <h2>五城起家，先跑通内政与回合。</h2>
+            <p className="eyebrow">隋末群雄 · 617</p>
+            <h2>四十城起兵，合纵连横定天下。</h2>
             <p className="lede">
-              以太原为起点，管理五座城池的粮草、金钱与民心。选择一个存档槽位开始新局，
+              唐、郑、夏、隋、魏、吴六势力并立，八十名武将同场。选择一个存档槽位开始新局，
               或读取已有存档继续；结束回合后会自动写回活跃槽位。
             </p>
             <div className="actions">
@@ -355,8 +355,8 @@ export default function MainMenu() {
         <section className="cards" aria-label="当前范围">
           <article className="card">
             <p className="card-index">01</p>
-            <h3>五城起点</h3>
-            <p>太原、河东、洛阳、虎牢、洺州，三势力十将，617 年正月开局。</p>
+            <h3>四十城开局</h3>
+            <p>唐/郑/夏/隋/魏/吴六势力、八十将，40 城全连通，617 年正月开局。</p>
           </article>
           <article className="card">
             <p className="card-index">02</p>

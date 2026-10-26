@@ -10,6 +10,7 @@ import type { Army, Command } from '../../core/types';
 import { formatNumber } from '../format';
 import { useGameStore } from '../store/gameStore';
 import ArmyFormDialog from './ArmyFormDialog';
+import ArmyOrdersDialog from './ArmyOrdersDialog';
 
 const STANCE_LABELS: Record<Army['stance'], string> = {
   defend: '驻守',
@@ -19,9 +20,11 @@ const STANCE_LABELS: Record<Army['stance'], string> = {
 };
 
 export default function MilitaryOverview({
-  onStartMarch
+  onStartMarch,
+  onOpenCaptives
 }: {
   onStartMarch?: (armyId: string) => void;
+  onOpenCaptives?: () => void;
 }) {
   const game = useGameStore((state) => state.game);
   const data = useGameStore((state) => state.data);
@@ -29,6 +32,7 @@ export default function MilitaryOverview({
   const dispatch = useGameStore((state) => state.dispatch);
 
   const [formOpen, setFormOpen] = useState(false);
+  const [ordersArmyId, setOrdersArmyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const armies = useMemo(() => {
@@ -58,6 +62,9 @@ export default function MilitaryOverview({
   );
   const totalTroops = armies.reduce((sum, army) => sum + troopTotal(army.troops), 0);
   const totalFood = armies.reduce((sum, army) => sum + army.food, 0);
+  const captives = game.personnel.captives.filter(
+    (captive) => captive.holderFactionId === game.playerFactionId
+  );
 
   const runAction = (label: string, command: Command): void => {
     const result = dispatch(command);
@@ -82,6 +89,15 @@ export default function MilitaryOverview({
           <span className="chip">军团 {armies.length}</span>
           <span className="chip">兵力 {formatNumber(totalTroops)}</span>
           <span className="chip">随军粮 {formatNumber(totalFood)}</span>
+          <button
+            type="button"
+            className="ghost"
+            disabled={captives.length === 0}
+            title={captives.length === 0 ? '当前没有俘虏' : '处理俘虏：招降/释放/处决'}
+            onClick={onOpenCaptives}
+          >
+            俘虏 {captives.length}
+          </button>
         </div>
       </header>
 
@@ -171,6 +187,20 @@ export default function MilitaryOverview({
                       {army.morale} / {army.training}
                     </dd>
                   </div>
+                  <div>
+                    <dt>军令</dt>
+                    <dd>
+                      {game.officers[army.leaderId]?.name ?? army.leaderId} ·{' '}
+                      {data.balance.combat.formations[army.formation ?? 'fish_scale']?.name ??
+                        army.formation ??
+                        '鱼鳞'}
+                      {army.tactics && army.tactics.length > 0
+                        ? ` · ${army.tactics
+                            .map((id) => data.balance.combat.tactics[id]?.name ?? id)
+                            .join('、')}`
+                        : ''}
+                    </dd>
+                  </div>
                   {army.stance === 'march' && (
                     <div>
                       <dt>路线</dt>
@@ -182,6 +212,18 @@ export default function MilitaryOverview({
                 </dl>
 
                 <div className="army-overview-actions">
+                  {army.stance !== 'retreat' && (
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => {
+                        setOrdersArmyId(army.id);
+                        setNotice(null);
+                      }}
+                    >
+                      战前军令
+                    </button>
+                  )}
                   {army.stance === 'march' && (
                     <button
                       type="button"
@@ -235,6 +277,16 @@ export default function MilitaryOverview({
         open={formOpen}
         onOpenChange={setFormOpen}
         onCreated={(message) => setNotice({ ok: true, text: message })}
+      />
+      <ArmyOrdersDialog
+        armyId={ordersArmyId}
+        open={ordersArmyId !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setOrdersArmyId(null);
+          }
+        }}
+        onSaved={(message) => setNotice({ ok: true, text: message })}
       />
     </section>
   );

@@ -1,17 +1,30 @@
 /**
- * 战报弹窗（P1-09）：展示月底结算产生的瞬时战报。
- * 战报不写存档，关闭即丢弃；P2 再加入逐回合回放与俘虏操作。
+ * 战报弹窗（P1-09 / P3-04）：阵法、战法、单挑、伤亡、俘获、围城与城池归属。
+ * 战报不写存档，关闭即丢弃；俘虏本体仍在 GameState，可从军务面板继续处理。
  */
 import * as Dialog from '@radix-ui/react-dialog';
 import type { BattleReport } from '../../core/types';
 import { formatNumber } from '../format';
+import { useGameStore } from '../store/gameStore';
 
 interface BattleReportDialogProps {
   reports: BattleReport[];
   onClose: () => void;
+  onOpenCaptives?: () => void;
 }
 
-export default function BattleReportDialog({ reports, onClose }: BattleReportDialogProps) {
+export default function BattleReportDialog({
+  reports,
+  onClose,
+  onOpenCaptives
+}: BattleReportDialogProps) {
+  const data = useGameStore((state) => state.data);
+  const game = useGameStore((state) => state.game);
+
+  const formationName = (id: string): string => data?.balance.combat.formations[id]?.name ?? id;
+  const tacticName = (id: string): string => data?.balance.combat.tactics[id]?.name ?? id;
+  const officerName = (id: string): string => game?.officers[id]?.name ?? id;
+
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
@@ -30,58 +43,97 @@ export default function BattleReportDialog({ reports, onClose }: BattleReportDia
           </header>
 
           <div className="battle-report-list">
-            {reports.map((report) => (
-              <article className="battle-report" key={report.id}>
-                <header className="battle-report-head">
-                  <h3>
-                    {report.attackerFactionName} · {report.attackerLeaderName} → {report.cityName}
-                  </h3>
-                  <span
-                    className={`battle-result battle-result-${report.winner}`}
-                    aria-label={report.cityCaptured ? '攻城成功' : '进攻失败'}
-                  >
-                    {report.cityCaptured ? '攻城成功' : '进攻失败'}
-                  </span>
-                </header>
+            {reports.map((report) => {
+              const capturedNames = report.capturedOfficerIds.map(officerName);
+              return (
+                <article className="battle-report" key={report.id}>
+                  <header className="battle-report-head">
+                    <h3>
+                      {report.attackerFactionName} · {report.attackerLeaderName} → {report.cityName}
+                    </h3>
+                    <span
+                      className={`battle-result battle-result-${report.winner}`}
+                      aria-label={report.cityCaptured ? '攻城成功' : '进攻失败'}
+                    >
+                      {report.cityCaptured ? '攻城成功' : '进攻失败'}
+                    </span>
+                  </header>
 
-                <dl className="facts battle-facts">
-                  <div>
-                    <dt>攻方兵力 / 伤亡</dt>
-                    <dd>
-                      {formatNumber(report.attackerTroops)} / {formatNumber(report.attackerLosses)}
-                    </dd>
+                  <div className="battle-report-tags">
+                    <span className="chip">阵法 {formationName(report.formation)}</span>
+                    <span className="chip">
+                      战法{' '}
+                      {report.tactics.length === 0
+                        ? '无'
+                        : report.tactics.map(tacticName).join('、')}
+                    </span>
+                    <span className="chip">
+                      单挑{' '}
+                      {report.duel === null
+                        ? '未触发'
+                        : `${report.duel.winner === 'attacker' ? '攻方胜' : '守方胜'} ${report.duel.attackerScore} / ${report.duel.defenderScore}`}
+                    </span>
+                    <span className="chip">围城 {report.siegeLevel} 级</span>
+                    <span className="chip">
+                      士气 {report.attackerMorale} / {report.defenderMorale}
+                    </span>
                   </div>
-                  <div>
-                    <dt>守方兵力 / 伤亡</dt>
-                    <dd>
-                      {formatNumber(report.defenderTroops)} / {formatNumber(report.defenderLosses)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>攻方战力</dt>
-                    <dd>{formatNumber(report.attackerPower)}</dd>
-                  </div>
-                  <div>
-                    <dt>守方战力</dt>
-                    <dd>{formatNumber(report.defenderPower)}</dd>
-                  </div>
-                  <div>
-                    <dt>攻方残军</dt>
-                    <dd>{formatNumber(report.attackerSurvivors)}</dd>
-                  </div>
-                  <div>
-                    <dt>守方残军</dt>
-                    <dd>{formatNumber(report.defenderSurvivors)}</dd>
-                  </div>
-                </dl>
 
-                <ul className="battle-lines">
-                  {report.lines.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              </article>
-            ))}
+                  <dl className="facts battle-facts">
+                    <div>
+                      <dt>攻方兵力 / 伤亡</dt>
+                      <dd>
+                        {formatNumber(report.attackerTroops)} /{' '}
+                        {formatNumber(report.attackerLosses)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>守方兵力 / 伤亡</dt>
+                      <dd>
+                        {formatNumber(report.defenderTroops)} /{' '}
+                        {formatNumber(report.defenderLosses)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>攻方战力</dt>
+                      <dd>{formatNumber(report.attackerPower)}</dd>
+                    </div>
+                    <div>
+                      <dt>守方战力</dt>
+                      <dd>{formatNumber(report.defenderPower)}</dd>
+                    </div>
+                    <div>
+                      <dt>攻方残军</dt>
+                      <dd>{formatNumber(report.attackerSurvivors)}</dd>
+                    </div>
+                    <div>
+                      <dt>守方残军</dt>
+                      <dd>{formatNumber(report.defenderSurvivors)}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="battle-captures">
+                    <strong>俘获：</strong>
+                    {capturedNames.length === 0 ? (
+                      <span className="muted">无</span>
+                    ) : (
+                      <span>{capturedNames.join('、')}</span>
+                    )}
+                    {capturedNames.length > 0 && onOpenCaptives !== undefined && (
+                      <button type="button" className="ghost" onClick={onOpenCaptives}>
+                        处理战俘
+                      </button>
+                    )}
+                  </div>
+
+                  <ul className="battle-lines">
+                    {report.lines.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </article>
+              );
+            })}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

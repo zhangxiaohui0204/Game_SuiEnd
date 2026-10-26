@@ -9,6 +9,7 @@ import { troopFoodCost } from '../../core/economy';
 import { troopTotal } from '../../core/military';
 import { formatNumber } from '../format';
 import { useGameStore } from '../store/gameStore';
+import ArmyOrdersDialog from './ArmyOrdersDialog';
 
 type TroopPreset = 'balanced' | 'cavalry' | 'siege' | 'naval';
 
@@ -94,6 +95,7 @@ export default function MilitaryPanel({ city, readOnly }: MilitaryPanelProps) {
   });
   const [targetId, setTargetId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [ordersOpen, setOrdersOpen] = useState(false);
 
   if (!game || !data) {
     return null;
@@ -372,6 +374,12 @@ export default function MilitaryPanel({ city, readOnly }: MilitaryPanelProps) {
             </div>
           </dl>
 
+          <div className="army-overview-actions">
+            <button type="button" className="ghost" onClick={() => setOrdersOpen(true)}>
+              战前军令
+            </button>
+          </div>
+
           {army.stance === 'defend' && (
             <>
               <div className="filter-group" role="group" aria-label="出征目标">
@@ -421,6 +429,13 @@ export default function MilitaryPanel({ city, readOnly }: MilitaryPanelProps) {
           {notice.text}
         </p>
       )}
+
+      <ArmyOrdersDialog
+        armyId={army?.id ?? null}
+        open={ordersOpen}
+        onOpenChange={setOrdersOpen}
+        onSaved={(message) => setNotice({ text: message, ok: true })}
+      />
     </div>
   );
 }

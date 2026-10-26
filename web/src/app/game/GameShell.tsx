@@ -16,6 +16,7 @@ import GameMap, { type MarchMapConfig } from '../map/GameMap';
 import MarchRoutePanel from '../map/MarchRoutePanel';
 import CityDrawer from '../city/CityDrawer';
 import BattleReportDialog from '../military/BattleReportDialog';
+import CaptiveDialog from '../military/CaptiveDialog';
 import MilitaryOverview from '../military/MilitaryOverview';
 import PolicyPanel from '../policy/PolicyPanel';
 import { navigate } from '../router';
@@ -106,6 +107,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [logOpen, setLogOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
+  const [captivesOpen, setCaptivesOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activeView, setActiveView] = useState<'map' | 'policy' | 'military'>('map');
   const [marchArmyId, setMarchArmyId] = useState<string | null>(null);
@@ -360,6 +362,11 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       ? marchPreviewResult.preview.route.map((cityId) => game.cities[cityId]?.name ?? cityId)
       : [];
 
+  const handleOpenCaptives = (): void => {
+    setBattleReports([]);
+    setCaptivesOpen(true);
+  };
+
   const handleEndTurn = (): void => {
     const before = sumResources(game, game.playerFactionId);
     const result = dispatch({ type: 'turn.end' });
@@ -517,7 +524,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           {activeView === 'policy' ? (
             <PolicyPanel />
           ) : activeView === 'military' ? (
-            <MilitaryOverview onStartMarch={handleStartMarch} />
+            <MilitaryOverview onStartMarch={handleStartMarch} onOpenCaptives={handleOpenCaptives} />
           ) : (
             <section className="map-stage" aria-label="主地图面板">
               <div className="map-stage-head">
@@ -599,8 +606,14 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       )}
 
       {battleReports.length > 0 && (
-        <BattleReportDialog reports={battleReports} onClose={() => setBattleReports([])} />
+        <BattleReportDialog
+          reports={battleReports}
+          onClose={() => setBattleReports([])}
+          onOpenCaptives={handleOpenCaptives}
+        />
       )}
+
+      <CaptiveDialog open={captivesOpen} onOpenChange={setCaptivesOpen} />
 
       {toast !== null && (
         <div

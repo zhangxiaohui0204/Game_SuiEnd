@@ -385,7 +385,7 @@ function formatLog(entry: LogEntry): string;
 | `map` | SVG 地图、势力色、城池节点、部队标记、图层、小地图 | selectors | dispatch |
 | `city` | 城池抽屉、五页签、内政卡、运粮、委任 | selectors | dispatch |
 | `personnel` | 列表、筛选 chips、详情、任命、赏赐、俘虏 | selectors | dispatch |
-| `military` | 军团列表、编成、出征目标、战前、战报 | selectors | dispatch |
+| `military` | 军团列表、编成、出征目标、战前、战报、俘虏 | selectors | dispatch |
 | `diplomacy` | 势力列表、动作面板、条约、关系矩阵 | selectors | dispatch |
 | `policy` | 槽位、政策卡、详情、颁布/废止 | selectors | dispatch |
 | `event` | 事件弹窗、选项高亮、后果预览 | store | dispatch |

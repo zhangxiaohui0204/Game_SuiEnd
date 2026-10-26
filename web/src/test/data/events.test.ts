@@ -15,10 +15,11 @@ describe('P4-01 事件工具：schema 与 lint', () => {
   it('真实 balance.json 的 15 个事件全部通过严格校验', () => {
     const result = BalanceSchema.safeParse(validBalance);
     expect(result.success).toBe(true);
-    expect(validBalance.events).toHaveLength(15);
+    expect(validBalance.events).toHaveLength(16);
     expect(validBalance.events.filter((event) => event.category === 'historical')).toHaveLength(10);
     expect(validBalance.events.filter((event) => event.category === 'random')).toHaveLength(5);
-    expect(new Set(validBalance.events.map((event) => event.id)).size).toBe(15);
+    expect(validBalance.events.filter((event) => event.category === 'fallback')).toHaveLength(1);
+    expect(new Set(validBalance.events.map((event) => event.id)).size).toBe(16);
   });
 
   it('拒绝未知条件字段（防止条件 DSL 漂移）', () => {

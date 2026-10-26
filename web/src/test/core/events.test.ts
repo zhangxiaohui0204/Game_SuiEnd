@@ -36,10 +36,11 @@ function choose(state: GameState, eventId: string, optionId: string) {
 
 describe('events 配置与触发', () => {
   it('15 个样例事件（10 历史 + 5 随机），id 唯一，每个至少 2 个选项', () => {
-    expect(data.balance.events).toHaveLength(15);
+    expect(data.balance.events).toHaveLength(16);
     expect(data.balance.events.filter((event) => event.category === 'historical')).toHaveLength(10);
     expect(data.balance.events.filter((event) => event.category === 'random')).toHaveLength(5);
-    expect(new Set(data.balance.events.map((event) => event.id)).size).toBe(15);
+    expect(data.balance.events.filter((event) => event.category === 'fallback')).toHaveLength(1);
+    expect(new Set(data.balance.events.map((event) => event.id)).size).toBe(16);
     for (const event of data.balance.events) {
       expect(event.options.length).toBeGreaterThanOrEqual(2);
     }
@@ -192,24 +193,24 @@ describe('events 选项与效果', () => {
 
     const flags = { ...chosen.state.flags };
     delete flags['event.chain.started'];
-    delete flags[eventFiredKey('border_skirmish')];
+    delete flags[eventFiredKey('turkic_skirmish')];
     const cleaned: GameState = {
       ...chosen.state,
       flags,
       pendingEvents: chosen.state.pendingEvents.filter(
         (pending) =>
-          !(pending.eventId === EVENT_OFFER && pending.payload?.eventId === 'border_skirmish')
+          !(pending.eventId === EVENT_OFFER && pending.payload?.eventId === 'turkic_skirmish')
       )
     };
 
     const due = rollEvents(cleaned, data.balance, { year: 617, month: 4 });
     const fallbackOffers = offers(due.state).filter(
-      (offer) => offer.payload?.eventId === 'border_skirmish'
+      (offer) => offer.payload?.eventId === 'turkic_skirmish'
     );
     expect(fallbackOffers).toHaveLength(1);
     expect(due.events.some((event) => event.type === 'event.fallback')).toBe(true);
-    expect(due.state.log.some((entry) => entry.text.includes('转入边境小警'))).toBe(true);
-    expect(due.state.flags[eventFiredKey('border_skirmish')]).toBeDefined();
+    expect(due.state.log.some((entry) => entry.text.includes('转入突厥游骑'))).toBe(true);
+    expect(due.state.flags[eventFiredKey('turkic_skirmish')]).toBeDefined();
   });
 
   it('随机事件每回合只出现一个，待处理时不重复添加', () => {

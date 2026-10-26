@@ -427,7 +427,7 @@
       "description": "突厥骑兵越境，边城告急。",
       "scheduledOnly": true,
       "category": "historical",
-      "fallbackEventId": "border_skirmish",
+      "fallbackEventId": "turkic_skirmish",
       "conditions": { "flag": "event.chain.started" },
       "options": [
         {
@@ -592,6 +592,27 @@
         {
           "id": "negotiate",
           "label": "遣使交涉",
+          "description": "金 -100，民心 +1。",
+          "effects": { "gold": -100, "morale": 1 }
+        }
+      ]
+    },
+    {
+      "id": "turkic_skirmish",
+      "category": "fallback",
+      "name": "突厥游骑",
+      "description": "突厥主力未至，只有游骑越境试探。",
+      "conditions": { "minCities": 2 },
+      "options": [
+        {
+          "id": "drive_off",
+          "label": "击退游骑",
+          "description": "粮 -100，声望 +1。",
+          "effects": { "food": -100, "prestige": 1 }
+        },
+        {
+          "id": "pay_off",
+          "label": "厚赐遣散",
           "description": "金 -100，民心 +1。",
           "effects": { "gold": -100, "morale": 1 }
         }

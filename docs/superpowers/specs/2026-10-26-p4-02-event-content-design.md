@@ -12,8 +12,9 @@
 
 - 10 个历史事件：保留 P2-07 的晋阳誓师、秋收、流民、边患、将帅失和、商队、疫病、突厥南下、贤士、祥瑞；
 - 5 个随机事件：春雨、市集、游方僧人、流寇谣言、边境小警；
-- 事件对象增加 `category: historical | random` 与随机 `weight`；
-- 突厥南下增加 `fallbackEventId: border_skirmish`。
+- 1 个专用降级事件：突厥游骑，不进入随机池，避免被随机消耗；
+- 事件对象增加 `category: historical | random | fallback` 与随机 `weight`；
+- 突厥南下增加 `fallbackEventId: turkic_skirmish`。
 
 ## 2. 触发节奏
 
@@ -33,9 +34,9 @@ jinyang_banner（举义）
   → turkic_raid
 ```
 
-- 到期时 `turkic_raid` 条件不满足，尝试 `fallbackEventId: border_skirmish`；
+- 到期时 `turkic_raid` 条件不满足，尝试 `fallbackEventId: turkic_skirmish`；
 - fallback 自身条件必须满足；
-- fallback 触发 `event.fallback` 域事件并写日志“条件不满足，转入边境小警”；
+- fallback 触发 `event.fallback` 域事件并写日志“条件不满足，转入突厥游骑”；
 - fallback 同样受 fired 去重约束。
 
 ## 4. 日志与回放
@@ -48,11 +49,11 @@ jinyang_banner（举义）
 
 ## 5. UI
 
-`EventDialog` 顶部增加“历史事件/随机事件”标签；队列仍按 `pendingEvents` 顺序处理。
+`EventDialog` 顶部增加“历史事件/随机事件/降级事件”标签；队列仍按 `pendingEvents` 顺序处理。
 
 ## 6. 测试
 
-- 15 个事件全部通过严格 schema（10 历史 + 5 随机）；
+- 16 个事件全部通过严格 schema（10 历史 + 5 随机 + 1 专用 fallback）；
 - 首轮 9 历史 + 1 随机；
 - 重复 roll 不重复，随机每回合最多 1 个；
 - 触发链条件破坏走 fallback，写 `event.fallback` 与日志；

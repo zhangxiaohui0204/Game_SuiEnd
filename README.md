@@ -172,7 +172,7 @@ P1 已完成：
 - P3-10：Button/Tabs/Modal/Tooltip/Toast/StatBar/EmptyState、动效 token、reduced-motion 与通用组件测试。
 - P3-11：真实 Firefox 多视口无横向溢出、HUD 3 列资源卡、Vite 分包后主 JS 241KB。
 - P4-01：事件 schema 严格白名单、重复 ID/引用校验、`npm run check:events` 与 CI 拦截。
-- P4-02：10 历史 + 5 随机事件、每回合 1 个随机、突厥链 fallback、分类标签与日志。
+- P4-02：10 历史 + 5 随机 + 1 专用 fallback 事件、每回合 1 个随机、突厥链 fallback、分类标签与日志。
 
 ## 文档
 

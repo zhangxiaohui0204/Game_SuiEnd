@@ -48,7 +48,7 @@
 - P3-10 通用组件已接入：Button/Tabs/Modal/Tooltip/Toast/StatBar/EmptyState、动效 token 与 reduced-motion；无 alert。
 - P3-11 响应式/性能已完成：真实 Firefox 1366/1920/1024/911 无横向溢出；HUD 3 列资源卡；Vite 分包后主 JS 241KB、无 >500KB 警告。
 - P4-01 事件工具已完成：事件 schema 严格白名单、重复 ID/选项、schedule/fallback 引用校验、`npm run check:events` 与 CI 拦截。
-- P4-02 事件样例已完成：10 历史 + 5 随机、每回合 1 个随机、突厥链 fallback、事件分类标签与日志。
+- P4-02 事件样例已完成：10 历史 + 5 随机 + 1 专用 fallback、每回合 1 个随机、突厥链 fallback、事件分类标签与日志。
 
 ## 2. 当前进度
 
@@ -487,7 +487,7 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 
 设计稿 `docs/superpowers/specs/2026-10-26-p4-02-event-content-design.md`，实施计划 `docs/superpowers/plans/2026-10-26-p4-02-event-content.md`。
 
-- 15 个事件：10 历史 + 5 随机；`category`/`weight` 字段。
+- 16 个事件：10 历史 + 5 随机 + 1 专用 fallback；`category`/`weight` 字段。
 - 随机事件每回合最多 1 个；已有未处理随机 offer 时不再抽；使用独立 `events` RNG 流。
 - 突厥链：晋阳誓师 → 2 月后突厥南下；条件破坏时 fallback 到边境小警。
 - fallback 写 `event.fallback` 域事件与日志；fired/choice flag 保持不重复。
@@ -652,7 +652,7 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - [ ] 动效抽查：正常模式有 140/220ms 过渡；系统 reduced-motion 时近零动画。
 - [ ] 事件工具抽查：`npm run check:events` 通过；未知条件/重复 ID/悬空 schedule 均被拒绝。
 - [ ] CI 抽查：workflow 在 build 后执行事件校验；非法事件提交会失败。
-- [ ] 事件内容抽查：15 个事件（10 历史 + 5 随机）；每回合最多 1 个随机；突厥链条件破坏时转边境小警。
+- [ ] 事件内容抽查：16 个事件（10 历史 + 5 随机 + 1 fallback）；每回合最多 1 个随机；突厥链条件破坏时转突厥游骑。
 - [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。
 - [ ] 阅读 `04-phase-tasks.md` 的 P2 任务与本文第 6 节。
 - [ ] 完成任务后更新本文件、`04-phase-tasks.md` 状态与测试数。

@@ -338,7 +338,7 @@ const EventOptionSchema = z
 const EventConfigSchema = z
   .object({
     id: EventKeySchema,
-    category: z.enum(['historical', 'random']),
+    category: z.enum(['historical', 'random', 'fallback']),
     /** 随机事件权重；缺省 1。 */
     weight: z.number().positive().optional(),
     name: z.string().min(1),

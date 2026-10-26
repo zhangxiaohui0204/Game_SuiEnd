@@ -5,6 +5,7 @@ node_modules/
 web/dist/
 logs/
 saves/
+sim-output/
 *.log
 .DS_Store
 .idea/

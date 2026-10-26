@@ -384,12 +384,18 @@ function runFaction(
   };
 }
 
+export interface AiRunOptions {
+  /** 模拟器用：让玩家势力也交给 AI 操作。 */
+  includePlayer?: boolean;
+}
+
 /** 依次运行所有非玩家势力；每势力独立预算，顺序固定。 */
 export function runAiFactions(
   state: GameState,
   balance: Balance,
   config: AiConfig,
-  deps: AiDeps
+  deps: AiDeps,
+  options: AiRunOptions = {}
 ): AiRunResult {
   let current = state;
   const events: DomainEvent[] = [];
@@ -397,7 +403,7 @@ export function runAiFactions(
   const reports: Record<string, AiFactionReport> = {};
 
   for (const factionId of Object.keys(current.factions).sort()) {
-    if (factionId === current.playerFactionId) {
+    if (factionId === current.playerFactionId && options.includePlayer !== true) {
       continue;
     }
     if (!Object.values(current.cities).some((city) => city.factionId === factionId)) {

@@ -397,6 +397,7 @@ function formatLog(entry: LogEntry): string;
 | P3-11 响应式/性能 | HUD 3 列资源卡、窄视口重排、overflow-x 兜底、Vite manualChunks | CSS/构建配置 | 不新增命令 |
 | P4-01 事件工具 | 事件条件/效果/选项/事件严格白名单、重复 ID、schedule/fallback 引用、CI lint | `BalanceSchema`、`check:events` | 不新增命令 |
 | P4-02 事件样例 | 10 历史 + 5 随机、每回合 1 个随机、fallback 链、分类标签 | `balance.json`、`rollEvents` | 不新增命令 |
+| P4-03 平衡模拟器 | 全 AI 无头、事件自动选择、1000 局、JSON/CSV、worker 并行 | `sim/simulate`、`sim/run` | 复用命令层 |
 | `report` | 战斗报告、回合摘要 | props | — |
 | `gallery` | 人物图鉴、筛选、剪影 | selectors | UI 状态 |
 | `save` | 存档槽、设置、读档确认 | store | dispatch/IO |

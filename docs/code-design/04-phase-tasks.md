@@ -139,7 +139,7 @@
 
 **目标**：事件批量接入、平衡工具、双平台发布包、性能与存档达标。
 
-**任务状态**：P4-01 DONE（事件 schema 白名单、重复 ID、引用校验、check:events/CI）、P4-02 DONE（10 历史 + 5 随机、随机节奏、fallback、日志）；P4-03 ~ P4-12 TODO。
+**任务状态**：P4-01 DONE（事件 schema 白名单、重复 ID、引用校验、check:events/CI）、P4-02 DONE（10 历史 + 5 随机 + 1 fallback、随机节奏、fallback、日志）、P4-03 DONE（无头 1000 局、JSON/CSV、并行 worker）；P4-04 ~ P4-12 TODO。
 
 | ID | 任务 | 交付物 | 依赖 | 人日 | 验收 |
 | --- | --- | --- | --- | --- | --- |

@@ -16,6 +16,7 @@ import GameMap, { type MarchMapConfig } from '../map/GameMap';
 import MarchRoutePanel from '../map/MarchRoutePanel';
 import CityDrawer from '../city/CityDrawer';
 import DiplomacyPanel from '../diplomacy/DiplomacyPanel';
+import EventDialog from '../event/EventDialog';
 import BattleReportDialog from '../military/BattleReportDialog';
 import CaptiveDialog from '../military/CaptiveDialog';
 import PersonnelScreen from '../personnel/PersonnelScreen';
@@ -110,6 +111,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
   const [captivesOpen, setCaptivesOpen] = useState(false);
+  const [eventOpen, setEventOpen] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeView, setActiveView] = useState<
     'map' | 'policy' | 'military' | 'diplomacy' | 'personnel'
@@ -130,6 +132,24 @@ export default function GameShell({ initialCityId }: GameShellProps) {
     }
     return marchTargetOptions(game, game.playerFactionId, marchArmyId);
   }, [game, marchArmyId]);
+
+  const eventOffers = useMemo(() => {
+    if (game === null) {
+      return [];
+    }
+    return game.pendingEvents.filter(
+      (event) => event.eventId === 'event.offer' && typeof event.payload?.eventId === 'string'
+    );
+  }, [game]);
+  const nextEventId =
+    eventOffers[0]?.payload?.eventId !== undefined ? String(eventOffers[0].payload.eventId) : null;
+
+  // 新事件出现时自动弹出；玩家点“稍后处理”后，可用 HUD 的事件按钮重新打开。
+  useEffect(() => {
+    if (nextEventId !== null) {
+      setEventOpen(true);
+    }
+  }, [nextEventId]);
 
   const marchPreviewResult = useMemo(() => {
     if (!game || !data || marchArmyId === null || marchTargetId === null) {
@@ -487,6 +507,16 @@ export default function GameShell({ initialCityId }: GameShellProps) {
               ⚠ {warningLabel}
             </button>
           )}
+          {eventOffers.length > 0 && (
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setEventOpen(true)}
+              title="打开待处理事件"
+            >
+              事件 {eventOffers.length}
+            </button>
+          )}
           <button
             type="button"
             className="ghost"
@@ -636,6 +666,16 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           reports={battleReports}
           onClose={() => setBattleReports([])}
           onOpenCaptives={handleOpenCaptives}
+        />
+      )}
+
+      {eventOpen && battleReports.length === 0 && nextEventId !== null && (
+        <EventDialog
+          key={nextEventId}
+          eventId={nextEventId}
+          queueCount={eventOffers.length}
+          onResolved={(eventId) => setToast({ tone: 'success', text: `事件已处理：${eventId}` })}
+          onClose={() => setEventOpen(false)}
         />
       )}
 

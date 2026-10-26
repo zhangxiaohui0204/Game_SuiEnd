@@ -106,6 +106,10 @@ describe('HUD 与结束回合', () => {
 
     await user.click(screen.getByRole('button', { name: '结束回合' }));
     await user.click(screen.getByRole('button', { name: '确认结束' }));
+    const later = screen.queryByRole('button', { name: '稍后处理' });
+    if (later !== null) {
+      await user.click(later);
+    }
     await user.click(screen.getByRole('button', { name: '日志' }));
 
     const list = screen.getByRole('list', { name: '完整日志' });

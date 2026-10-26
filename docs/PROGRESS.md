@@ -4,9 +4,9 @@
 | --- | --- |
 | 最后更新 | 2026-10-26 |
 | 当前分支 | `feat/p0-scaffold` |
-| 编写基线 | `63339b5`（P3-05 提交；本文档改动未提交） |
-| 当前阶段 | **P3 面板阶段进行中**；P2 全部 DONE，P3-01 政策、P3-02 军务、P3-03 出征、P3-04 战前/战报/俘虏、P3-05 外交、P3-06 人事 DONE，下一步 P3-07 事件弹窗 |
-| 测试基线 | 434 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
+| 编写基线 | `86f3303`（P3-06 提交；本文档改动未提交） |
+| 当前阶段 | **P3 面板阶段进行中**；P2 全部 DONE，P3-01 政策、P3-02 军务、P3-03 出征、P3-04 战前/战报/俘虏、P3-05 外交、P3-06 人事、P3-07 事件弹窗 DONE，下一步 P3-08 鼠标审计 |
+| 测试基线 | 437 passed；typecheck / lint / build 通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -42,6 +42,7 @@
 - P3-04 战前/战报/俘虏已接入：阵型/战法/单挑/围城军令、战报增强、俘虏招降/收押/释放/处决与危险色二次确认。
 - P3-05 外交面板已接入：接壤/交战/条约筛选、势力详情、9 类动作、低/中/高成功率区间、条约与 6×6 关系矩阵。
 - P3-06 人事面板已接入：本势力/在野/俘虏/官职四页签、筛选、赏赐、任命/罢免、招募、立储与俘虏入口。
+- P3-07 事件弹窗已接入：事件队列、君主占位立绘、2–4 选项、后果预览、二次确认与稍后处理。
 
 ## 2. 当前进度
 
@@ -108,9 +109,9 @@
 | C++ 宿主 | `host/src/`、`cmake/` | P0 完成：端口探测、单实例、静态文件、`/api/health`、`/api/version`；P1-10a 新增 `/api/saves` 双文件存取 |
 | 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`personnelSettle`、`personnelCommands`、`offices`、`battle`、`military`、`diplomacy`、`policy`、`modifiers`、`events`、`ai`、`history`、`save`、`log`、`geo`、`map` |
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
-| 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、政策面板、军务面板与编成/军令/俘虏弹窗、外交面板与关系矩阵、占位立绘 |
+| 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、政策面板、军务面板与编成/军令/俘虏弹窗、外交面板与关系矩阵、事件弹窗、占位立绘 |
 | 内容 | `web/public/data/` | 40 城、6 势力、80 将、`balance.json`（含官职/AI/历史锚点配置）、`map.json` |
-| 测试 | `web/src/test/` | 434 个用例（core / data / app），含 P2-01 至 P2-12 全部规则、P3-01 政策、P3-02 军务、P3-03 出征、P3-04 战前/战报/俘虏、P3-05 外交、P3-06 人事，以及存档、选槽、历史惯性 |
+| 测试 | `web/src/test/` | 437 个用例（core / data / app），含 P2-01 至 P2-12 全部规则、P3-01 政策、P3-02 军务、P3-03 出征、P3-04 战前/战报/俘虏、P3-05 外交、P3-06 人事、P3-07 事件，以及存档、选槽、历史惯性 |
 
 尚未创建：`history.json`、`ai.json`；新势力 AI 国策与历史锚点待 P4 细化。
 
@@ -410,7 +411,18 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 忠诚“为何”复用 `OfficerDetailDialog`。
 - 测试：四页签/筛选、忠诚拆解/赏赐、中央官职任命、立储/撤销、在野、俘虏入口、官职列表。
 
-**下一步**：P3-07 事件弹窗（立绘、文本、2–4 选项、后果预览、二次确认）。
+## 6.20 P3-07 已完成：事件弹窗
+
+设计稿 `docs/superpowers/specs/2026-10-26-p3-07-event-dialog-design.md`，实施计划 `docs/superpowers/plans/2026-10-26-p3-07-event-dialog.md`。
+
+- 入口：`pendingEvents` 中 `event.offer` 自动弹窗；战报优先，关闭战报后显示事件。
+- 结构：君主占位立绘、事件名/描述、2–4 选项、后果预览、数值/flag/延迟事件 chip。
+- 交互：单击选项只高亮，再点“确认选择”才发 `event.choose`；不会单击误选。
+- 队列：多个 offer 按 `pendingEvents` 顺序逐个处理，顶部显示待处理数量。
+- 稍后处理：关闭不丢 offer，HUD 出现“事件 N”按钮可重新打开。
+- 测试：单击不执行/确认执行、后果预览、队列、稍后处理与 HUD 重开。
+
+**下一步**：P3-08 鼠标审计（全按钮 `can()` 原因、移除键盘依赖、点击目标 ≥32px）。
 
 ## 7. 已知缺口与风险
 
@@ -423,9 +435,9 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 劝降吞并会删除目标势力，并清理条约/关系/待答复事件；历史锚点 flags 等跨系统引用尚未清理，P2-08b 接入时需补。
 - 政策效果目前只在人事忠诚接入；金/粮/攻防/建设等修正已聚合但尚未接入经济、战斗、内政公式，P3/P4 继续统一消费。
 - 政策面板已接入；分类与效果中文文案是 UI 常量，配置新增政策时需同步。政策仍放在 `balance.json`，未单独建 `policies.json`。
-- 事件配置放在 `balance.json` 的 `events` 组，未单独建 `events.json`；事件弹窗（P3-07）尚未接入，当前事件 offer 只能通过命令选择。
+- 事件配置放在 `balance.json` 的 `events` 组，未单独建 `events.json`；P3-07 已接入事件弹窗，事件 offer 可通过 UI 选择。
 - 事件只面向玩家势力，AI 事件与 AI 选项在 P2-08a；条件为确定性字段比较，暂无随机权重/降级事件。
-- 首回合可能同时生成 9 个事件 offer，P3-07 需要队列/折叠展示；延迟事件条件在到期时重算，不满足则丢弃。
+- 首回合可能同时生成 9 个事件 offer；P3-07 已做逐个队列与稍后处理；延迟事件条件在到期时重算，不满足则丢弃。
 - AI 默认关闭（`settings.ai.enabled` 未设置）；P3-08 打开开关并接入 UI。`ai.run` 与开关同时使用会重复运行。
 - AI 首版是启发式：目标只看最弱邻城，未接入外交、情报可见性、历史锚点与完整战略评分；P2-08b/P2-11 继续。
 - AI 配置暂放 `balance.json` 的 `ai` 组，未单独建 `ai.json`；历史锚点同样放在 `balance.history`，未单独建 `history.json`，P2-09/P4 统一数据层时再迁移。
@@ -499,11 +511,12 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 23. `docs/superpowers/specs/2026-10-26-p3-04-battle-report-captives-design.md`：战前/战报/俘虏。
 24. `docs/superpowers/specs/2026-10-26-p3-05-diplomacy-panel-design.md`：外交面板。
 25. `docs/superpowers/specs/2026-10-26-p3-06-personnel-panel-design.md`：人事面板。
+26. `docs/superpowers/specs/2026-10-26-p3-07-event-dialog-design.md`：事件弹窗。
 
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 434 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 437 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。
@@ -547,6 +560,7 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - [ ] 界面抽查：关系不足动作禁用并显示原因；关系矩阵 6×6 可展开。
 - [ ] 界面抽查：人事四页签、城池筛选、忠诚拆解、赏赐、中央官职任命。
 - [ ] 界面抽查：在野招募、俘虏入口、官职空缺候选人、立储/撤销储君。
+- [ ] 界面抽查：事件弹窗单击只高亮，确认后才执行；多事件队列与“稍后处理”可用。
 - [ ] 结束回合两次点击进入下月，toast 与日志同步；冬季欠饷警告可见。
 - [ ] 阅读 `04-phase-tasks.md` 的 P2 任务与本文第 6 节。
 - [ ] 完成任务后更新本文件、`04-phase-tasks.md` 状态与测试数。

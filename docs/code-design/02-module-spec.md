@@ -399,6 +399,7 @@ function formatLog(entry: LogEntry): string;
 | P4-02 事件样例 | 10 历史 + 5 随机、每回合 1 个随机、fallback 链、分类标签 | `balance.json`、`rollEvents` | 不新增命令 |
 | P4-03 平衡模拟器 | 全 AI 无头、事件自动选择、1000 局、JSON/CSV、worker 并行 | `sim/simulate`、`sim/run` | 复用命令层 |
 | P4-04a 战斗核心 | 质量分布、兵种克制、三阶段、概率城破、AI 战前门槛 | `battle`、`military`、`city`、`ai` | 复用命令层 |
+| P4-05a AI 推进 | 低驻军征兵、边境编军、最多 3 军团、持续进攻 | `ai`、`balance.ai` | 复用命令层 |
 | `report` | 战斗报告、回合摘要 | props | — |
 | `gallery` | 人物图鉴、筛选、剪影 | selectors | UI 状态 |
 | `save` | 存档槽、设置、读档确认 | store | dispatch/IO |

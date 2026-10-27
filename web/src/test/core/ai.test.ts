@@ -94,6 +94,28 @@ describe('ai 配置与预算', () => {
     expect(Object.keys(result.reports).sort()).toEqual(['sui', 'wei', 'wu', 'xia', 'zheng']);
   });
 
+  it('低驻军时 AI 会征兵，且军团数不超过配置上限', () => {
+    const lowGarrison: GameState = {
+      ...base,
+      cities: {
+        ...base.cities,
+        luoyang: { ...base.cities['luoyang']!, garrison: 100 }
+      }
+    };
+    const result = run(lowGarrison);
+    expect(
+      result.commands.some(
+        (record) => record.command.type === 'city.develop' && record.command.action === 'recruit'
+      )
+    ).toBe(true);
+    const zhengArmies = Object.values(result.state.armies).filter(
+      (army) => army.factionId === 'zheng'
+    );
+    expect(zhengArmies.length).toBeLessThanOrEqual(
+      result.state ? (data.balance.ai.maxArmiesPerFaction ?? 3) : 3
+    );
+  });
+
   it('调低预算后每势力命令/评估均被截断', () => {
     const capped = {
       ...data.balance,

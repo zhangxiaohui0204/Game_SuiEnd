@@ -671,6 +671,8 @@ export const BalanceSchema = z
         maxCommands: z.number().int().positive(),
         maxEvaluations: z.number().int().positive()
       }),
+      /** P4-05a：一势力最多同时存在的 AI 军团数。 */
+      maxArmiesPerFaction: z.number().int().positive().optional(),
       defaultProfile: z.object({
         aggression: z.number().min(0).max(1),
         economy: z.number().min(0).max(1),
@@ -693,6 +695,7 @@ export const BalanceSchema = z
           caution: z.number().min(0).max(1),
           minGarrison: z.number().int().min(0),
           armyRatio: z.number().min(0).max(1),
+          attackThreshold: z.number().min(0).max(1).optional(),
           minMorale: z.number().min(0).max(100),
           recruitGold: z.number().int().min(0),
           preferredPolicyId: z.string().min(1),

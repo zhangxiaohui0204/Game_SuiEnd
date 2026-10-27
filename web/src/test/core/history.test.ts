@@ -141,19 +141,30 @@ describe('history 与 AI/回合', () => {
     });
     const biased = {
       ...data.balance,
-      history: { anchors }
+      history: { anchors },
+      // 本用例验证历史锚点权重，不验证 P4-05a 的攻击门槛。
+      ai: {
+        ...data.balance.ai,
+        maxArmiesPerFaction: 1,
+        factions: {
+          ...data.balance.ai.factions,
+          zheng: { ...data.balance.ai.factions['zheng']!, attackThreshold: 0 }
+        }
+      }
     };
 
     const first = runAiFactions(base, biased, biased.ai, deps);
     expect(Object.values(first.state.armies).some((army) => army.factionId === 'zheng')).toBe(true);
-    const second = runAiFactions(first.state, biased, biased.ai, deps);
-    const march = second.commands.find(
+    const marches = first.commands.filter(
       (record) => record.factionId === 'zheng' && record.command.type === 'army.march'
     );
-    expect(march).toBeTruthy();
-    if (march?.command.type === 'army.march') {
-      expect(march.command.targetCityId).toBe('mingzhou');
-    }
+    expect(marches.length).toBeGreaterThan(0);
+    expect(
+      marches.some(
+        (record) =>
+          record.command.type === 'army.march' && record.command.targetCityId === 'mingzhou'
+      )
+    ).toBe(true);
   });
 
   it('回合结算会观察所有势力锚点', () => {

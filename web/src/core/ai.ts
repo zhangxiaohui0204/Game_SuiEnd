@@ -3,7 +3,7 @@
  * 只通过 can/execute 发命令，不直接改 GameState；预算按评估/命令次数而非墙钟。
  */
 import type { Balance } from '../data/schemas';
-import { troopTotal } from './battle';
+import { scaleTroops, troopTotal } from './battle';
 import { observeAnchors } from './history';
 import { estimateBattle } from './military';
 import { garrisonEstimate, intelLevel } from './intel';
@@ -58,6 +58,13 @@ function factionCities(state: GameState, factionId: string): City[] {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
+function isFrontlineCity(state: GameState, factionId: string, city: City): boolean {
+  return city.adjacent.some((cityId) => {
+    const adjacent = state.cities[cityId];
+    return adjacent !== undefined && adjacent.factionId !== factionId;
+  });
+}
+
 function factionArmies(state: GameState, factionId: string): Army[] {
   return Object.values(state.armies)
     .filter((army) => army.factionId === factionId)
@@ -91,7 +98,7 @@ function bestBy<T>(items: T[], score: (item: T) => number): T | undefined {
 function armyTroops(city: City, profile: AiProfile): Army['troops'] | null {
   const available = city.garrison - profile.minGarrison;
   // 出征必须形成合力：旧 40%–55% 会把大部分守军留在城里，导致攻方永远少于守方。
-  const total = Math.floor(available * Math.max(0.8, profile.armyRatio));
+  const total = Math.floor(available);
   if (total < 100) {
     return null;
   }
@@ -270,13 +277,20 @@ function runFaction(
     });
   }
 
-  // 2. 运营：每城一名政治最高的可用武将，按国策顺序试一条内政。
+  // 2. 运营：每城一名政治最高的可用武将；低驻军优先征兵，再按国策开发。
   for (const city of factionCities(current, factionId)) {
     const candidates = officersInCity(current, factionId, city.id).filter(
       (officer) => !inArmy(current, officer.id)
     );
     const officer = bestBy(candidates, (item) => item.stats.politics);
-    for (const action of preferredAction(profile, balance)) {
+    const baseActions = preferredAction(profile, balance);
+    const needsRecruit =
+      city.garrison < profile.minGarrison * 2 &&
+      city.food >= balance.cityAction.actions.recruit.foodCost;
+    const actions: DevelopAction[] = needsRecruit
+      ? ['recruit', ...baseActions.filter((action) => action !== 'recruit')]
+      : baseActions;
+    for (const action of actions) {
       const command: Command = {
         type: 'city.develop',
         cityId: city.id,
@@ -310,13 +324,27 @@ function runFaction(
     }
   }
 
-  // 4. 军事：无军团则编军；有军团则低士气/断粮撤退，否则整队后出征。
-  const armies = factionArmies(current, factionId);
-  if (armies.length === 0) {
-    const city = [...factionCities(current, factionId)].sort((a, b) => {
-      const delta = b.garrison - a.garrison;
-      return delta !== 0 ? delta : a.id.localeCompare(b.id);
-    })[0];
+  // 4. 军事：补员、编军、多军团、低士气/断粮撤退、优势出征。
+  const maxArmies = config.maxArmiesPerFaction ?? 3;
+  let armies = factionArmies(current, factionId);
+  if (armies.length < maxArmies) {
+    const occupiedCities = new Set(
+      Object.values(current.armies)
+        .filter((army) => army.factionId === factionId)
+        .map((army) => army.fromCityId)
+    );
+    const candidates = factionCities(current, factionId)
+      .filter((city) => !occupiedCities.has(city.id) && city.garrison >= profile.minGarrison + 500)
+      .sort((a, b) => {
+        const aFront = isFrontlineCity(current, factionId, a) ? 1 : 0;
+        const bFront = isFrontlineCity(current, factionId, b) ? 1 : 0;
+        if (aFront !== bFront) {
+          return bFront - aFront;
+        }
+        const delta = b.garrison - a.garrison;
+        return delta !== 0 ? delta : a.id.localeCompare(b.id);
+      });
+    const city = candidates[0];
     if (city !== undefined) {
       const troops = armyTroops(city, profile);
       const leader = bestBy(
@@ -326,28 +354,30 @@ function runFaction(
         (officer) => officer.stats.lead
       );
       if (troops !== null && leader !== undefined) {
+        const cap = leader.stats.lead * 100;
+        const actualTroops = troopTotal(troops) > cap ? scaleTroops(troops, cap) : troops;
         attempt({
           type: 'army.create',
           cityId: city.id,
           leaderId: leader.id,
-          troops,
+          troops: actualTroops,
           food: Math.min(city.food, Math.max(1000, Math.floor(city.garrison * 0.5)))
         });
+        armies = factionArmies(current, factionId);
       }
     }
-  } else {
-    const army = armies[0];
+  }
+
+  for (const snapshot of armies) {
+    const army = current.armies[snapshot.id];
     if (army === undefined) {
-      return {
-        state: current,
-        events,
-        commands,
-        report: { evaluations: budget.evaluations, commands: budget.commands }
-      };
+      continue;
     }
     if (army.stance === 'march' && (army.morale < profile.minMorale || army.food <= 0)) {
       attempt({ type: 'army.retreat', armyId: army.id });
-    } else if (army.stance === 'defend') {
+      continue;
+    }
+    if (army.stance === 'defend') {
       attempt({
         type: 'army.orders',
         armyId: army.id,
@@ -377,7 +407,9 @@ function runFaction(
           }
         }
       }
-    } else if (army.stance === 'siege' && (army.morale < profile.minMorale || army.food <= 0)) {
+      continue;
+    }
+    if (army.stance === 'siege' && (army.morale < profile.minMorale || army.food <= 0)) {
       attempt({ type: 'army.retreat', armyId: army.id });
     }
   }

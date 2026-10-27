@@ -5,7 +5,7 @@
  * 时间只在 endTurn/resolveTurn 内推进一次；顺序变化必须更新文档并重跑固定种子回归。
  */
 import { resolveDiplomacyReplies, tickDiplomacy } from './diplomacy';
-import { settleCity, seasonOfMonth } from './economy';
+import { replenishFactionHorses, settleCity, seasonOfMonth } from './economy';
 import { rollEvents } from './events';
 import { observeAllAnchors } from './history';
 import { resolveIntelExpiry } from './intel';
@@ -44,7 +44,8 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
     ])
   );
 
-  const policyAdvance = advancePolicies({ ...movement.state, cities }, balance);
+  const factions = replenishFactionHorses(movement.state.factions, balance);
+  const policyAdvance = advancePolicies({ ...movement.state, cities, factions }, balance);
   const settled = settlePersonnel(policyAdvance.state, balance, nextDate);
   const diplomacyTick = tickDiplomacy(settled.state, balance);
   const dated: GameState = { ...diplomacyTick.state, date: nextDate };

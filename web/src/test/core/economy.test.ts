@@ -37,7 +37,9 @@ describe('economy 结算（纯函数）', () => {
     const forecast = forecastCityMonth(taiyuan, data.balance, 'spring');
     const settled = settleCity(taiyuan, data.balance, 'spring');
     // settle 直接应用 forecast 的收支（扣驻军粮耗）；delta 可由差值还原
-    expect(settled.food - taiyuan.food).toBe(forecast.foodDelta - Math.floor(taiyuan.garrison / 10));
+    expect(settled.food - taiyuan.food).toBe(
+      forecast.foodDelta - Math.floor(taiyuan.garrison / 10)
+    );
     expect(settled.gold - taiyuan.gold).toBe(forecast.goldDelta);
   });
 
@@ -51,6 +53,13 @@ describe('economy 结算（纯函数）', () => {
     expect(settled.population).toBeGreaterThanOrEqual(0);
     expect(settled.morale).toBeGreaterThanOrEqual(0);
     expect(settled.morale).toBeLessThanOrEqual(100);
+  });
+
+  it('兵役池每月恢复，且不超过可征兵役上限', () => {
+    const drained = { ...taiyuan, manpower: 0 };
+    const settled = settleCity(drained, data.balance, 'spring');
+    expect(settled.manpower ?? 0).toBeGreaterThan(0);
+    expect(settled.manpower ?? 0).toBeLessThanOrEqual(Math.max(0, 52200 - settled.garrison));
   });
 
   it('settleMonth 汇总所有城池结算结果（同长度）', () => {

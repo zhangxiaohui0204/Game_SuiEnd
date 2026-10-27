@@ -263,6 +263,73 @@ describe('城池指令：其余指令', () => {
     }
   });
 
+  it('征兵消耗兵役池与势力马匹', () => {
+    const plan = planDevelop(base, 'tang', { cityId: 'taiyuan', action: 'recruit' }, data.balance);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) {
+      return;
+    }
+    expect(plan.preview.garrisonDelta).toBeGreaterThan(0);
+    expect(plan.preview.horseCost).toBeGreaterThan(0);
+    expect(plan.city.manpower).toBe(
+      Math.max(0, (taiyuan.manpower ?? 0) - plan.preview.garrisonDelta)
+    );
+    const result = developAt(base, 'recruit');
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.state.factions['tang']?.horses).toBe(
+      (base.factions['tang']?.horses ?? 0) - plan.preview.horseCost
+    );
+  });
+
+  it('兵役池不足时征兵量被截断', () => {
+    const low = withCity(base, 'taiyuan', { manpower: 10 });
+    const plan = planDevelop(low, 'tang', { cityId: 'taiyuan', action: 'recruit' }, data.balance);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) {
+      return;
+    }
+    expect(plan.preview.garrisonDelta).toBe(10);
+    expect(plan.city.manpower).toBe(0);
+  });
+
+  it('兵役池为空时征兵返回 E_NO_RESOURCE 且状态不变', () => {
+    const empty = withCity(base, 'taiyuan', { manpower: 0 });
+    const before = JSON.stringify(empty);
+    const result = developAt(empty, 'recruit');
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe('E_NO_RESOURCE');
+    }
+    expect(JSON.stringify(empty)).toBe(before);
+  });
+
+  it('马匹不足时骑兵转为步兵，总兵力不变', () => {
+    const xia = {
+      ...base,
+      factions: {
+        ...base.factions,
+        xia: { ...base.factions['xia']!, horses: 0 }
+      }
+    };
+    const plan = planDevelop(xia, 'xia', { cityId: 'mingzhou', action: 'recruit' }, data.balance);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) {
+      return;
+    }
+    expect(plan.preview.garrisonDelta).toBeGreaterThan(0);
+    expect(plan.preview.recruitMix.cavalry).toBe(0);
+    expect(plan.preview.horseCost).toBe(0);
+    expect(
+      plan.preview.recruitMix.infantry +
+        plan.preview.recruitMix.cavalry +
+        plan.preview.recruitMix.archer +
+        plan.preview.recruitMix.navy
+    ).toBe(plan.preview.garrisonDelta);
+  });
+
   it('练兵在训练阈值后把新卒转为劲旅', () => {
     const drilling = withCity(base, 'taiyuan', {
       garrison: 100,

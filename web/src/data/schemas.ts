@@ -47,7 +47,9 @@ export const CitySchema = z
     siege: z.number().int().min(0),
     /** P4-04a：缺省时按地形推导。 */
     garrisonMix: GarrisonMixSchema.optional(),
-    garrisonQuality: GarrisonQualitySchema.optional()
+    garrisonQuality: GarrisonQualitySchema.optional(),
+    /** 可选：当前可征兵役人口；旧档按 serviceCap - garrison 推导。 */
+    manpower: z.number().int().min(0).optional()
   })
   .refine((city) => !city.adjacent.includes(city.id), {
     message: 'adjacent 不能包含城池自身',
@@ -114,6 +116,21 @@ const CityActionConfigSchema = z.object({
       eliteShare: z.number().min(0).max(1)
     })
     .optional()
+});
+
+const TroopWeightsSchema = z.object({
+  infantry: z.number().min(0).max(1),
+  cavalry: z.number().min(0).max(1),
+  archer: z.number().min(0).max(1),
+  navy: z.number().min(0).max(1)
+});
+
+const FactionTraitSchema = z.object({
+  initialHorses: z.number().int().min(0),
+  horseRegen: z.number().int().min(0),
+  horseCap: z.number().int().min(0),
+  horsesPerCavalry: z.number().min(0),
+  recruitMix: TroopWeightsSchema.optional()
 });
 
 export const CityActionMapSchema = z.object({
@@ -212,7 +229,9 @@ export const FactionSchema = z.object({
   heirId: z.string().min(1).nullable().optional(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'color 必须是 #RRGGBB 格式'),
   prestige: z.number().int().min(0).max(100),
-  legitimacy: z.number().int().min(0).max(100)
+  legitimacy: z.number().int().min(0).max(100),
+  /** 可选：势力马匹池；旧档缺省 0。 */
+  horses: z.number().int().min(0).optional()
 });
 export type Faction = z.infer<typeof FactionSchema>;
 
@@ -689,6 +708,7 @@ export const BalanceSchema = z
         caution: z.number().min(0).max(1),
         minGarrison: z.number().int().min(0),
         armyRatio: z.number().min(0).max(1),
+        troopMix: TroopWeightsSchema.optional(),
         /** P4-04a：低于该预计城破概率不出兵；缺省 0.6。 */
         attackThreshold: z.number().min(0).max(1).optional(),
         maxArmies: z.number().int().positive().optional(),
@@ -706,6 +726,7 @@ export const BalanceSchema = z
           caution: z.number().min(0).max(1),
           minGarrison: z.number().int().min(0),
           armyRatio: z.number().min(0).max(1),
+          troopMix: TroopWeightsSchema.optional(),
           attackThreshold: z.number().min(0).max(1).optional(),
           maxArmies: z.number().int().positive().optional(),
           minMorale: z.number().min(0).max(100),
@@ -716,6 +737,8 @@ export const BalanceSchema = z
         })
       )
     }),
+    /** P4-04b：势力马匹与兵种经济。 */
+    factionTraits: z.record(z.string().min(1), FactionTraitSchema).optional(),
     succession: z.object({
       ageThreshold: z.number().int().min(0).max(100),
       middleAgeMax: z.number().int().min(0).max(120),
@@ -773,6 +796,8 @@ export const BalanceSchema = z
         /** 兵役上限：每万人口可征兵数（GAME_DESIGN §5.1）。 */
         servicePerTenThousand: z.number().positive(),
         serviceMoraleDivisor: z.number().positive(),
+        /** 每月恢复的兵役池比例；缺省 0.05。 */
+        manpowerRegen: z.number().min(0).max(1).optional(),
         actions: CityActionMapSchema
       })
       .refine((config) => config.jitterMax >= config.jitterMin, {

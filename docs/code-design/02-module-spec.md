@@ -406,6 +406,7 @@ function formatLog(entry: LogEntry): string;
 | P4-05c-d 势力战斗修正 | attack/defense 修正、攻击门槛 | `balance.json`、`battle` | 复用命令层 |
 | P4-05c-e 多胜者 | 魏 AI profile、魏/夏修正、验收测试 | `balance.ai`、`balance.combat` | 复用命令层 |
 | P4-05c-f 唐回摆 | 唐修正/门槛/按势力军团上限 | `balance.ai`、`balance.combat` | 复用命令层 |
+| P4-04b 兵役/马匹 | 城池兵役池、势力马匹、骑兵经济、AI 兵种偏好 | `city`、`economy`、`ai`、`state` | 复用命令层 |
 | `report` | 战斗报告、回合摘要 | props | — |
 | `gallery` | 人物图鉴、筛选、剪影 | selectors | UI 状态 |
 | `save` | 存档槽、设置、读档确认 | store | dispatch/IO |

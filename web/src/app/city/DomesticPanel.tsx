@@ -251,10 +251,24 @@ export default function DomesticPanel({ city, readOnly }: DomesticPanelProps) {
                 </div>
               )}
               {preview.garrisonDelta > 0 && (
-                <div>
-                  <dt>驻军</dt>
-                  <dd>+{formatNumber(preview.garrisonDelta)}</dd>
-                </div>
+                <>
+                  <div>
+                    <dt>驻军</dt>
+                    <dd>+{formatNumber(preview.garrisonDelta)}</dd>
+                  </div>
+                  <div>
+                    <dt>兵役池</dt>
+                    <dd>
+                      {formatNumber(preview.manpowerBefore)} → {formatNumber(preview.manpowerAfter)}
+                    </dd>
+                  </div>
+                  {preview.horseCost > 0 && (
+                    <div>
+                      <dt>马匹</dt>
+                      <dd>-{formatNumber(preview.horseCost)}</dd>
+                    </div>
+                  )}
+                </>
               )}
               {preview.moraleDelta !== 0 && (
                 <div>

@@ -200,6 +200,21 @@ export function proportionalQuality(
   return picked;
 }
 
+/** 按权重生成精确总数；余数补步兵。 */
+export function weightedTroopMix(total: number, weights: Partial<TroopMix>): TroopMix {
+  if (total <= 0) {
+    return emptyTroops();
+  }
+  const mix: TroopMix = {
+    infantry: Math.floor(total * (weights.infantry ?? 0)),
+    cavalry: Math.floor(total * (weights.cavalry ?? 0)),
+    archer: Math.floor(total * (weights.archer ?? 0)),
+    navy: Math.floor(total * (weights.navy ?? 0))
+  };
+  mix.infantry += total - troopTotal(mix);
+  return mix;
+}
+
 export function defaultTroopMix(
   total: number,
   terrain: Terrain,

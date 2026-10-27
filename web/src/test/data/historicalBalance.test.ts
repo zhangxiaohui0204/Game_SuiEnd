@@ -18,14 +18,29 @@ const factionById = new Map(data.factions.map((faction) => [faction.id, faction]
 const officerById = new Map(data.officers.map((officer) => [officer.id, officer]));
 
 describe('P4-05c-b 历史版图与武将分布', () => {
+  it('夏骑兵经济与 AI 编成偏好高于唐', () => {
+    expect(balanceJson.factionTraits?.xia?.initialHorses).toBeGreaterThan(
+      balanceJson.factionTraits?.tang?.initialHorses ?? 0
+    );
+    expect(balanceJson.factionTraits?.xia?.horsesPerCavalry).toBeLessThan(
+      balanceJson.factionTraits?.tang?.horsesPerCavalry ?? 1
+    );
+    expect(balanceJson.factionTraits?.xia?.recruitMix?.cavalry).toBeGreaterThan(
+      balanceJson.factionTraits?.tang?.recruitMix?.cavalry ?? 0
+    );
+    expect(balanceJson.ai.factions['xia']?.troopMix?.cavalry).toBeGreaterThan(
+      balanceJson.ai.factions['tang']?.troopMix?.cavalry ?? 0
+    );
+  });
+
   it('势力战斗修正已配置且唐/夏修正生效', () => {
     expect(balanceJson.combat.factionModifiers?.tang).toEqual({
       attack: 1.5,
       defense: 1.3
     });
     expect(balanceJson.combat.factionModifiers?.xia).toEqual({
-      attack: 1.8,
-      defense: 1.5
+      attack: 2.1,
+      defense: 1.6
     });
     expect(balanceJson.ai.factions['tang']?.attackThreshold).toBe(0.3);
     expect(balanceJson.ai.factions['tang']?.maxArmies).toBe(4);

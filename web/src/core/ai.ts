@@ -3,7 +3,7 @@
  * 只通过 can/execute 发命令，不直接改 GameState；预算按评估/命令次数而非墙钟。
  */
 import type { Balance } from '../data/schemas';
-import { scaleTroops, troopTotal } from './battle';
+import { scaleTroops, troopTotal, weightedTroopMix } from './battle';
 import { observeAnchors } from './history';
 import { estimateBattle } from './military';
 import { garrisonEstimate, intelLevel } from './intel';
@@ -145,14 +145,10 @@ function armyTroops(city: City, profile: AiProfile): Army['troops'] | null {
   if (total < 100) {
     return null;
   }
-  const infantry = Math.floor(total * 0.6);
-  const cavalry = Math.floor(total * 0.2);
-  return {
-    infantry,
-    cavalry,
-    archer: total - infantry - cavalry,
-    navy: 0
-  };
+  return weightedTroopMix(
+    total,
+    profile.troopMix ?? { infantry: 0.6, cavalry: 0.2, archer: 0.2, navy: 0 }
+  );
 }
 
 function preferredAction(profile: AiProfile, balance: Balance): DevelopAction[] {

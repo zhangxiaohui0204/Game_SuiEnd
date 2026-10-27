@@ -48,7 +48,7 @@
     "factionModifiers": {
       "tang": { "attack": 1.5, "defense": 1.3 },
       "zheng": { "attack": 1.0, "defense": 1.0 },
-      "xia": { "attack": 1.8, "defense": 1.5 },
+      "xia": { "attack": 2.1, "defense": 1.6 },
       "sui": { "attack": 1.0, "defense": 1.0 },
       "wei": { "attack": 1.8, "defense": 1.5 },
       "wu": { "attack": 1.0, "defense": 1.0 }
@@ -686,6 +686,7 @@
         "caution": 0.4,
         "minGarrison": 1000,
         "armyRatio": 0.5,
+        "troopMix": { "infantry": 0.5, "cavalry": 0.25, "archer": 0.25, "navy": 0.0 },
         "attackThreshold": 0.3,
         "maxArmies": 4,
         "minMorale": 45,
@@ -713,6 +714,7 @@
         "caution": 0.35,
         "minGarrison": 800,
         "armyRatio": 0.55,
+        "troopMix": { "infantry": 0.2, "cavalry": 0.7, "archer": 0.1, "navy": 0.0 },
         "attackThreshold": 0.45,
         "minMorale": 40,
         "recruitGold": 250,
@@ -726,6 +728,7 @@
         "caution": 0.35,
         "minGarrison": 1000,
         "armyRatio": 0.5,
+        "troopMix": { "infantry": 0.55, "cavalry": 0.15, "archer": 0.3, "navy": 0.0 },
         "attackThreshold": 0.4,
         "minMorale": 40,
         "recruitGold": 250,
@@ -734,6 +737,14 @@
         "develop": ["reclaim", "commerce", "drill", "patrol"]
       }
     }
+  },
+  "factionTraits": {
+    "tang": { "initialHorses": 300, "horseRegen": 20, "horseCap": 900, "horsesPerCavalry": 0.1, "recruitMix": { "infantry": 0.5, "cavalry": 0.25, "archer": 0.25, "navy": 0.0 } },
+    "zheng": { "initialHorses": 200, "horseRegen": 15, "horseCap": 600, "horsesPerCavalry": 0.1, "recruitMix": { "infantry": 0.6, "cavalry": 0.15, "archer": 0.25, "navy": 0.0 } },
+    "xia": { "initialHorses": 2500, "horseRegen": 120, "horseCap": 5000, "horsesPerCavalry": 0.05, "recruitMix": { "infantry": 0.2, "cavalry": 0.7, "archer": 0.1, "navy": 0.0 } },
+    "sui": { "initialHorses": 200, "horseRegen": 15, "horseCap": 600, "horsesPerCavalry": 0.1, "recruitMix": { "infantry": 0.45, "cavalry": 0.15, "archer": 0.2, "navy": 0.2 } },
+    "wei": { "initialHorses": 350, "horseRegen": 20, "horseCap": 800, "horsesPerCavalry": 0.1, "recruitMix": { "infantry": 0.55, "cavalry": 0.15, "archer": 0.3, "navy": 0.0 } },
+    "wu": { "initialHorses": 150, "horseRegen": 10, "horseCap": 500, "horsesPerCavalry": 0.15, "recruitMix": { "infantry": 0.4, "cavalry": 0.1, "archer": 0.2, "navy": 0.3 } }
   },
   "succession": {
     "ageThreshold": 45,
@@ -868,6 +879,7 @@
     "capCultureFactor": 0.3,
     "servicePerTenThousand": 800,
     "serviceMoraleDivisor": 200,
+    "manpowerRegen": 0.05,
     "actions": {
       "reclaim": {
         "name": "开垦",

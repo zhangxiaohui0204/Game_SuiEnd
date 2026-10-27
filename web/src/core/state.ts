@@ -3,6 +3,7 @@
  * 确定性：initGame 不引入任何随机数或时钟，同参数必然得到相同结果。
  */
 import { defaultTroopMix } from './battle';
+import { manpowerCap } from './economy';
 import { relationKey } from './diplomacy';
 import type { GameState, Scenario } from './types';
 import type { GameData } from '../data/schemas';
@@ -23,14 +24,23 @@ export function deepFreeze<T>(value: T): T {
  * 数据必须先经 loader 的 schema 与交叉校验（validateGameData）。
  */
 export function initGame(data: GameData, scenario: Scenario, seed: number): GameState {
-  const factions = Object.fromEntries(data.factions.map((faction) => [faction.id, faction]));
+  const factions = Object.fromEntries(
+    data.factions.map((faction) => [
+      faction.id,
+      {
+        ...faction,
+        horses: data.balance.factionTraits?.[faction.id]?.initialHorses ?? 0
+      }
+    ])
+  );
   const cities = Object.fromEntries(
     data.cities.map((city) => [
       city.id,
       {
         ...city,
         garrisonMix: defaultTroopMix(city.garrison, city.terrain, data.balance, 'initial'),
-        garrisonQuality: { rookie: 0, veteran: city.garrison, elite: 0 }
+        garrisonQuality: { rookie: 0, veteran: city.garrison, elite: 0 },
+        manpower: Math.max(0, manpowerCap(city, data.balance) - city.garrison)
       }
     ])
   );

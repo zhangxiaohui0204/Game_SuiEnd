@@ -9,8 +9,8 @@
  * - 所有系数来自 balance.json，本文件不写死数值。
  */
 import type { Balance, City, CityStatName, Officer } from '../data/schemas';
-import { cityGarrisonMix, defaultTroopMix } from './battle';
-import { forecastCityMonth, seasonOfMonth } from './economy';
+import { cityGarrisonMix, defaultTroopMix, weightedTroopMix } from './battle';
+import { forecastCityMonth, manpowerCap, seasonOfMonth } from './economy';
 import { appendLog } from './log';
 import { nextFloat } from './rng';
 import type {
@@ -64,6 +64,10 @@ export interface DevelopPreview {
   moraleDelta: number;
   garrisonDelta: number;
   foodGain: number;
+  manpowerBefore: number;
+  manpowerAfter: number;
+  horseCost: number;
+  recruitMix: TroopMix;
 }
 
 interface PlanFailure {
@@ -141,13 +145,6 @@ export function developEfficiency(
   const config = balance.cityAction;
   const politics = officer?.stats.politics ?? 0;
   return config.efficiencyBase + politics / config.politicsDivisor + extraEfficiency;
-}
-
-/** 兵役上限 = 人口(万) × 系数 × (0.5 + 民心 / 除数)（GAME_DESIGN §5.1）。 */
-function serviceCap(city: City, balance: Balance): number {
-  const config = balance.cityAction;
-  const popWan = city.population / 10000;
-  return popWan * config.servicePerTenThousand * (0.5 + city.morale / config.serviceMoraleDivisor);
 }
 
 /** 解析执行人：显式指定必须可用；缺省时用太守，太守不可用则按无官员处理。 */
@@ -345,7 +342,13 @@ export function planDevelop(
     nextCity = { ...nextCity, morale: clamp(nextCity.morale + moraleDelta, 0, STAT_MAX) };
   }
 
-  const garrisonDelta = recruitShare > 0 ? Math.round(serviceCap(city, balance) * recruitShare) : 0;
+  const manpowerBefore = city.manpower ?? Math.max(0, manpowerCap(city, balance) - city.garrison);
+  const desiredGarrison =
+    recruitShare > 0 ? Math.round(manpowerCap(city, balance) * recruitShare) : 0;
+  const garrisonDelta = Math.min(desiredGarrison, manpowerBefore);
+  if (recruitShare > 0 && garrisonDelta <= 0) {
+    return fail('E_NO_RESOURCE', `${city.name}兵役池不足，暂时无法征兵`);
+  }
   // TODO(balance): 屯田“占用驻军 3 个月”尚未实现，P2 用 pendingEvents/flags 记账补齐。
   const foodGain =
     foodYieldRatio > 0
@@ -356,10 +359,27 @@ export function planDevelop(
       : 0;
 
   const currentMix = cityGarrisonMix(city, balance);
+  const trait = balance.factionTraits?.[city.factionId];
   const recruitMix: TroopMix =
     garrisonDelta > 0
-      ? defaultTroopMix(garrisonDelta, city.terrain, balance, 'recruit')
+      ? trait?.recruitMix !== undefined
+        ? weightedTroopMix(garrisonDelta, trait.recruitMix)
+        : defaultTroopMix(garrisonDelta, city.terrain, balance, 'recruit')
       : { ...emptyTroopMix() };
+
+  let horseCost = 0;
+  const horsesPerCavalry = trait?.horsesPerCavalry ?? 0;
+  const horses = state.factions[city.factionId]?.horses ?? 0;
+  if (recruitMix.cavalry > 0 && horsesPerCavalry > 0) {
+    horseCost = Math.ceil(recruitMix.cavalry * horsesPerCavalry);
+    if (horseCost > horses) {
+      const affordableCavalry = Math.floor(horses / horsesPerCavalry);
+      const removed = recruitMix.cavalry - affordableCavalry;
+      recruitMix.cavalry = affordableCavalry;
+      recruitMix.infantry += removed;
+      horseCost = Math.ceil(affordableCavalry * horsesPerCavalry);
+    }
+  }
   const currentQuality = city.garrisonQuality ?? {
     rookie: 0,
     veteran: city.garrison,
@@ -394,7 +414,8 @@ export function planDevelop(
     food: city.food - config.foodCost + foodGain,
     garrison: city.garrison + garrisonDelta,
     garrisonMix: addTroopMix(currentMix, recruitMix),
-    garrisonQuality: nextQuality
+    garrisonQuality: nextQuality,
+    manpower: Math.max(0, manpowerBefore - garrisonDelta)
   };
 
   const preview: DevelopPreview = {
@@ -412,7 +433,11 @@ export function planDevelop(
     delta: statDelta,
     moraleDelta: nextCity.morale - city.morale,
     garrisonDelta,
-    foodGain
+    foodGain,
+    manpowerBefore,
+    manpowerAfter: Math.max(0, manpowerBefore - garrisonDelta),
+    horseCost,
+    recruitMix
   };
 
   return {
@@ -442,6 +467,19 @@ export function develop(
     state: {
       ...state,
       cities: { ...state.cities, [city.id]: city },
+      factions:
+        preview.horseCost > 0
+          ? {
+              ...state.factions,
+              [actorFactionId]: {
+                ...(state.factions[actorFactionId] as (typeof state.factions)[string]),
+                horses: Math.max(
+                  0,
+                  (state.factions[actorFactionId]?.horses ?? 0) - preview.horseCost
+                )
+              }
+            }
+          : state.factions,
       rng,
       flags,
       log: appendLog(state, describeDevelop(city.name, preview))
@@ -473,6 +511,9 @@ function describeDevelop(cityName: string, preview: DevelopPreview): string {
   }
   if (preview.foodCost > 0) {
     parts.push(`粮 -${preview.foodCost}`);
+  }
+  if (preview.horseCost > 0) {
+    parts.push(`马 -${preview.horseCost}`);
   }
   return `${cityName}：${preview.label}（${parts.join('，')}）`;
 }

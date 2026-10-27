@@ -65,6 +65,49 @@ function isFrontlineCity(state: GameState, factionId: string, city: City): boole
   });
 }
 
+/** BFS 最近友方边境城；用于把驻在腹地的军团调往可进攻方向。 */
+function nearestFrontlineCity(
+  state: GameState,
+  factionId: string,
+  fromCityId: string
+): City | undefined {
+  const start = state.cities[fromCityId];
+  if (start === undefined) {
+    return undefined;
+  }
+  const queue: string[] = [fromCityId];
+  const visited = new Set<string>([fromCityId]);
+  while (queue.length > 0) {
+    const cityId = queue.shift();
+    if (cityId === undefined) {
+      break;
+    }
+    const city = state.cities[cityId];
+    if (city === undefined) {
+      continue;
+    }
+    if (
+      city.id !== fromCityId &&
+      city.factionId === factionId &&
+      isFrontlineCity(state, factionId, city)
+    ) {
+      return city;
+    }
+    for (const nextId of [...city.adjacent].sort()) {
+      if (visited.has(nextId)) {
+        continue;
+      }
+      const next = state.cities[nextId];
+      if (next === undefined || next.factionId !== factionId) {
+        continue;
+      }
+      visited.add(nextId);
+      queue.push(nextId);
+    }
+  }
+  return undefined;
+}
+
 function factionArmies(state: GameState, factionId: string): Army[] {
   return Object.values(state.armies)
     .filter((army) => army.factionId === factionId)
@@ -344,8 +387,7 @@ function runFaction(
         const delta = b.garrison - a.garrison;
         return delta !== 0 ? delta : a.id.localeCompare(b.id);
       });
-    const city = candidates[0];
-    if (city !== undefined) {
+    for (const city of candidates) {
       const troops = armyTroops(city, profile);
       const leader = bestBy(
         officersInCity(current, factionId, city.id).filter(
@@ -353,17 +395,22 @@ function runFaction(
         ),
         (officer) => officer.stats.lead
       );
-      if (troops !== null && leader !== undefined) {
-        const cap = leader.stats.lead * 100;
-        const actualTroops = troopTotal(troops) > cap ? scaleTroops(troops, cap) : troops;
+      if (troops === null || leader === undefined) {
+        continue;
+      }
+      const cap = leader.stats.lead * 100;
+      const actualTroops = troopTotal(troops) > cap ? scaleTroops(troops, cap) : troops;
+      if (
         attempt({
           type: 'army.create',
           cityId: city.id,
           leaderId: leader.id,
           troops: actualTroops,
           food: Math.min(city.food, Math.max(1000, Math.floor(city.garrison * 0.5)))
-        });
+        })
+      ) {
         armies = factionArmies(current, factionId);
+        break;
       }
     }
   }
@@ -375,6 +422,16 @@ function runFaction(
     }
     if (army.stance === 'march' && (army.morale < profile.minMorale || army.food <= 0)) {
       attempt({ type: 'army.retreat', armyId: army.id });
+      continue;
+    }
+    if (
+      army.stance === 'defend' &&
+      (army.food <= 0 ||
+        army.morale < profile.minMorale ||
+        troopTotal(army.troops) < Math.max(500, profile.minGarrison * 0.3))
+    ) {
+      // 残军/断粮军团会长期占用“每城一军团”和 maxArmies 名额，先解散回城再重建。
+      attempt({ type: 'army.disband', armyId: army.id });
       continue;
     }
     if (army.stance === 'defend') {
@@ -403,6 +460,16 @@ function runFaction(
               type: 'army.march',
               armyId: army.id,
               targetCityId: target.id
+            });
+          }
+        }
+        if (current.armies[army.id]?.stance === 'defend') {
+          const frontline = nearestFrontlineCity(current, factionId, army.fromCityId);
+          if (frontline !== undefined && frontline.id !== army.fromCityId) {
+            attempt({
+              type: 'army.march',
+              armyId: army.id,
+              targetCityId: frontline.id
             });
           }
         }

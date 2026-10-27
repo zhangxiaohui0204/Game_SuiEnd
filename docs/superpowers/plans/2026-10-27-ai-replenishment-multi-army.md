@@ -12,7 +12,7 @@
 
 ### Task 1: 配置
 
-- [x] `ai.maxArmiesPerFaction`（默认 3）
+- [x] `ai.maxArmiesPerFaction`（P4-05a 默认 3，P4-05b 校准为 2）
 - [x] `attackThreshold` 进入势力 profile
 - [x] 降低 AI 最低守军，出征使用 `available` 兵力
 

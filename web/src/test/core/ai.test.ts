@@ -3,7 +3,7 @@ import { AI_ENABLED_FLAG, assessFaction, runAiFactions } from '../../core/ai';
 import { can, execute } from '../../core/commands';
 import { assertValid, initGame } from '../../core/state';
 import { resolveTurn } from '../../core/turn';
-import type { GameState } from '../../core/types';
+import type { Army, GameState } from '../../core/types';
 import { validateGameData } from '../../data/loader';
 import { SUI_617_SCENARIO } from '../../data/scenario';
 import balanceJson from '../../../public/data/balance.json';
@@ -114,6 +114,47 @@ describe('ai 配置与预算', () => {
     expect(zhengArmies.length).toBeLessThanOrEqual(
       result.state ? (data.balance.ai.maxArmiesPerFaction ?? 3) : 3
     );
+  });
+
+  it('AI 会解散断粮残军，释放军团名额', () => {
+    const city = Object.values(base.cities).find((item) => item.factionId === 'zheng');
+    expect(city).toBeTruthy();
+    if (city === undefined) {
+      return;
+    }
+    const leader = Object.values(base.officers).find(
+      (officer) => officer.alive && officer.factionId === 'zheng' && officer.cityId === city.id
+    );
+    expect(leader).toBeTruthy();
+    if (leader === undefined) {
+      return;
+    }
+    const weakArmy: Army = {
+      id: 'army-test-weak',
+      factionId: 'zheng',
+      leaderId: leader.id,
+      deputyIds: [],
+      troops: { infantry: 100, cavalry: 0, archer: 0, navy: 0 },
+      quality: { rookie: 0, veteran: 100, elite: 0 },
+      food: 0,
+      morale: 20,
+      training: 50,
+      fromCityId: city.id,
+      toCityId: null,
+      daysLeft: 0,
+      stance: 'defend',
+      route: [],
+      formation: 'fish_scale',
+      tactics: [],
+      duel: false,
+      siegeOnFailure: false
+    };
+    const result = run({ ...base, armies: { [weakArmy.id]: weakArmy } });
+    expect(
+      result.commands.some(
+        (record) => record.command.type === 'army.disband' && record.command.armyId === weakArmy.id
+      )
+    ).toBe(true);
   });
 
   it('调低预算后每势力命令/评估均被截断', () => {

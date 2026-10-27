@@ -383,8 +383,10 @@ export function attackerPower(
     leader,
     balance
   );
+  const factionAttack = balance.combat.factionModifiers?.[army.factionId]?.attack ?? 1;
   return Math.floor(
     Math.pow(effective, 0.9) *
+      factionAttack *
       (0.5 + leader.stats.lead / 100) *
       (1 + leader.stats.might / 500) *
       (0.5 + clamp(morale, 0, 100) / 150) *
@@ -417,8 +419,10 @@ export function defenderPower(
   );
   const terrainDefense = balance.combat.terrain?.[city.terrain]?.defense ?? 1;
   const divisor = balance.combat.cityDefenseDivisor ?? DEFAULT_CITY_DEFENSE_DIVISOR;
+  const factionDefense = balance.combat.factionModifiers?.[city.factionId]?.defense ?? 1;
   return Math.floor(
     Math.pow(effective, 0.9) *
+      factionDefense *
       (0.5 + lead / 100) *
       (1 + (leader?.stats.intel ?? 50) / 1000) *
       (0.5 + clamp(morale, 0, 100) / 150) *

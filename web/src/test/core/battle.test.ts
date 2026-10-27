@@ -79,6 +79,35 @@ describe('battle 战力', () => {
   });
 });
 
+describe('battle 势力战斗修正', () => {
+  it('势力 attack/defense 修正会改变攻守战力', () => {
+    const noModifiers = {
+      ...data.balance,
+      combat: { ...data.balance.combat, factionModifiers: {} }
+    };
+    const boosted = {
+      ...data.balance,
+      combat: {
+        ...data.balance.combat,
+        factionModifiers: {
+          tang: { attack: 1.5, defense: 1.0 },
+          xia: { attack: 1.0, defense: 1.5 }
+        }
+      }
+    };
+    const army = makeArmy();
+    const leader = base.officers['li_shimin']!;
+    const mingzhou = base.cities['mingzhou']!;
+
+    expect(attackerPower(army, leader, boosted, 0.5)).toBeGreaterThan(
+      attackerPower(army, leader, noModifiers, 0.5)
+    );
+    expect(defenderPower(mingzhou, null, boosted, 80)).toBeGreaterThan(
+      defenderPower(mingzhou, null, noModifiers, 80)
+    );
+  });
+});
+
 describe('battle 质量与兵种克制', () => {
   it('同等兵力下猛士战力高于新卒', () => {
     const rookie = makeArmy({

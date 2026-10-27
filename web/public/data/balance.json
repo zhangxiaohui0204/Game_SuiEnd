@@ -45,6 +45,14 @@
       "moraleWeight": 0.2,
       "defenseWeight": 0.15
     },
+    "factionModifiers": {
+      "tang": { "attack": 0.75, "defense": 0.95 },
+      "zheng": { "attack": 1.0, "defense": 1.0 },
+      "xia": { "attack": 1.8, "defense": 1.5 },
+      "sui": { "attack": 1.0, "defense": 1.0 },
+      "wei": { "attack": 1.25, "defense": 1.15 },
+      "wu": { "attack": 1.0, "defense": 1.0 }
+    },
     "cityDefenseDivisor": 100,
     "terrain": {
       "plain": { "infantry": 1.0, "cavalry": 1.1, "archer": 0.95, "navy": 0.3, "defense": 1.0, "initialMix": { "infantry": 0.6, "cavalry": 0.25, "archer": 0.15, "navy": 0.0 }, "recruitMix": { "infantry": 0.6, "cavalry": 0.25, "archer": 0.15, "navy": 0.0 } },
@@ -678,7 +686,7 @@
         "caution": 0.4,
         "minGarrison": 1000,
         "armyRatio": 0.5,
-        "attackThreshold": 0.6,
+        "attackThreshold": 0.7,
         "minMorale": 45,
         "recruitGold": 300,
         "preferredPolicyId": "juntian",
@@ -691,7 +699,7 @@
         "caution": 0.7,
         "minGarrison": 1500,
         "armyRatio": 0.4,
-        "attackThreshold": 0.72,
+        "attackThreshold": 0.5,
         "minMorale": 50,
         "recruitGold": 200,
         "preferredPolicyId": "fortify",
@@ -704,7 +712,7 @@
         "caution": 0.35,
         "minGarrison": 800,
         "armyRatio": 0.55,
-        "attackThreshold": 0.55,
+        "attackThreshold": 0.45,
         "minMorale": 40,
         "recruitGold": 250,
         "preferredPolicyId": "fubing",

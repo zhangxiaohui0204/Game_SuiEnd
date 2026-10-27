@@ -500,6 +500,16 @@ export const BalanceSchema = z
           defenseWeight: z.number().min(0)
         })
         .optional(),
+      /** P4-05c-d：按势力配置战斗修正；缺省 1。 */
+      factionModifiers: z
+        .record(
+          z.string().min(1),
+          z.object({
+            attack: z.number().positive().optional(),
+            defense: z.number().positive().optional()
+          })
+        )
+        .optional(),
       cityDefenseDivisor: z.number().positive().optional(),
       terrain: z
         .record(

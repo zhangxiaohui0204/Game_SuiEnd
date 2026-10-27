@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-26 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `df82445`（P4-02 提交；本文档改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 唐强度消融完成，暂不落无效数据，下一步 P4-05c-d 结构机制 |
-| 测试基线 | 474 passed；typecheck / lint / build 通过；20 局 × 15 年历史版图模拟 16.4s；真实 Firefox 视口检查通过；host smoke 待本机复跑 |
+| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL（夏 40% 统一），下一步 P4-05c-e 多胜者 |
+| 测试基线 | 477 passed；typecheck / lint / build 通过；100 局 × 15 年势力修正模拟 57.2s；真实 Firefox 视口检查通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -64,7 +64,7 @@
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
-| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c/P4-05c-b PARTIAL；P4-05c-c 消融完成；P4-04b、P4-05c-d ~ P4-12 TODO |
+| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c/P4-05c-b/P4-05c-d PARTIAL；P4-04b、P4-05c-e ~ P4-12 TODO |
 | P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
 
 ### P1 任务
@@ -121,7 +121,7 @@
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
 | 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、政策面板、军务面板与编成/军令/俘虏弹窗、外交面板与关系矩阵、事件弹窗、通用组件、占位立绘 |
 | 内容 | `web/public/data/` | 40 城、6 势力、80 将、`balance.json`（含官职/AI/历史锚点配置）、`map.json` |
-| 测试 | `web/src/test/` | 474 个用例（core / data / app / sim），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-11 面板/交互、P4-01 事件 schema/lint、P4-02 事件内容/fallback、P4-03 模拟器、P4-04a 质量/克制/三阶段、P4-05a AI 补员/多军团、P4-05b AI 推进、P4-05c 公平模拟/历史版图，以及存档、选槽、历史惯性 |
+| 测试 | `web/src/test/` | 477 个用例（core / data / app / sim），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-11 面板/交互、P4-01 事件 schema/lint、P4-02 事件内容/fallback、P4-03 模拟器、P4-04a 质量/克制/三阶段、P4-05a AI 补员/多军团、P4-05b AI 推进、P4-05c 公平模拟/历史版图、P4-05c-d 势力战斗修正，以及存档、选槽、历史惯性 |
 
 尚未创建：`history.json`、`ai.json`；新势力 AI 国策与历史锚点待 P4 细化。
 
@@ -586,7 +586,19 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 结论：问题是“唯一能完成收尾的 AI”，不是单点数值；
 - 未把实验数据写入主线，保持历史版图与 474 passed。
 
-**下一步**：P4-05c-d 结构机制（势力战斗修正、反唐同盟、AI 跨区推进），或 P4-04b 领地经济/征兵上限。
+## 6.34 P4-05c-d 已完成第一步：势力战斗修正
+
+计划 `docs/superpowers/plans/2026-10-27-faction-combat-modifiers.md`。
+
+- `combat.factionModifiers` 配置 attack/defense；
+- 唐 0.75/0.95，夏 1.8/1.5，魏 1.25/1.15；
+- 唐/郑/夏攻击门槛 0.7/0.5/0.45；
+- 新增势力修正单测、配置锁定测试、10 局非唐胜者验收；
+- 100 局 × 15 年：**40/100（40%）统一，全部夏**，0 错误；
+- 唐胜率从 100% 降到 0%，但仍是单一胜者；
+- 结论：第二极已出现，多胜者仍需 P4-05c-e。
+
+**下一步**：P4-05c-e 多胜者与唐回摆，或 P4-04b 领地经济/征兵上限。
 
 ## 7. 已知缺口与风险
 
@@ -694,11 +706,12 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 42. `docs/superpowers/plans/2026-10-27-balance-fairness.md`：P4-05c 公平模拟计划。
 43. `docs/superpowers/plans/2026-10-27-historical-scenario.md`：P4-05c-b 历史版图计划。
 44. `docs/qa/p4-05c-tang-strength.md`：唐强度消融记录。
+45. `docs/superpowers/plans/2026-10-27-faction-combat-modifiers.md`：P4-05c-d 势力战斗修正计划。
 
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 474 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 477 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。

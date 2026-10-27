@@ -10,7 +10,19 @@
  * battle 保持纯函数；本模块负责把战报结果落盘为新的 GameState。
  */
 import type { Balance } from '../data/schemas';
-import { battlePowers, resolveBattle, scaleTroops, troopTotal, type BattleContext } from './battle';
+import {
+  battlePowers,
+  captureChanceOf,
+  cityGarrisonMix,
+  cityGarrisonQuality,
+  proportionalMix,
+  proportionalQuality,
+  resolveBattle,
+  scaleQuality,
+  scaleTroops,
+  troopTotal,
+  type BattleContext
+} from './battle';
 import { troopFoodCost } from './economy';
 import { appendLog } from './log';
 import { takeCaptive } from './personnelCommands';
@@ -22,6 +34,7 @@ import type {
   ErrorCode,
   GameState,
   Officer,
+  QualityMix,
   TroopMix
 } from './types';
 
@@ -29,6 +42,78 @@ export { scaleTroops, troopTotal };
 
 const MAX_DEPUTIES = 2;
 const INITIAL_ARMY_MORALE = 80;
+
+function addMix(a: TroopMix, b: TroopMix): TroopMix {
+  return {
+    infantry: a.infantry + b.infantry,
+    cavalry: a.cavalry + b.cavalry,
+    archer: a.archer + b.archer,
+    navy: a.navy + b.navy
+  };
+}
+
+function addQuality(a: QualityMix, b: QualityMix): QualityMix {
+  return {
+    rookie: a.rookie + b.rookie,
+    veteran: a.veteran + b.veteran,
+    elite: a.elite + b.elite
+  };
+}
+
+function subtractMix(a: TroopMix, b: TroopMix): TroopMix {
+  return {
+    infantry: Math.max(0, a.infantry - b.infantry),
+    cavalry: Math.max(0, a.cavalry - b.cavalry),
+    archer: Math.max(0, a.archer - b.archer),
+    navy: Math.max(0, a.navy - b.navy)
+  };
+}
+
+function subtractQuality(a: QualityMix, b: QualityMix): QualityMix {
+  return {
+    rookie: Math.max(0, a.rookie - b.rookie),
+    veteran: Math.max(0, a.veteran - b.veteran),
+    elite: Math.max(0, a.elite - b.elite)
+  };
+}
+
+function normalizeMix(mix: TroopMix, total: number): TroopMix {
+  const next = { ...mix };
+  const diff = total - troopTotal(next);
+  if (diff >= 0) {
+    next.infantry += diff;
+    return next;
+  }
+  let remove = -diff;
+  for (const key of ['infantry', 'cavalry', 'archer', 'navy'] as const) {
+    const cut = Math.min(next[key], remove);
+    next[key] -= cut;
+    remove -= cut;
+    if (remove === 0) {
+      break;
+    }
+  }
+  return next;
+}
+
+function normalizeQuality(quality: QualityMix, total: number): QualityMix {
+  const next = { ...quality };
+  const diff = total - (next.rookie + next.veteran + next.elite);
+  if (diff >= 0) {
+    next.veteran += diff;
+    return next;
+  }
+  let remove = -diff;
+  for (const key of ['rookie', 'veteran', 'elite'] as const) {
+    const cut = Math.min(next[key], remove);
+    next[key] -= cut;
+    remove -= cut;
+    if (remove === 0) {
+      break;
+    }
+  }
+  return next;
+}
 
 type MilitaryFailure = { ok: false; code: ErrorCode; message: string };
 
@@ -261,12 +346,20 @@ export function createArmy(
   }
 
   const { city, leader, deputies, total } = plan;
+  const cityMix = cityGarrisonMix(city);
+  const cityQuality = cityGarrisonQuality(city);
+  const armyTroops = normalizeMix(request.troops, total);
+  const armyQuality = proportionalQuality(cityQuality, total, city.garrison);
+  const takenMix = proportionalMix(cityMix, total, city.garrison);
+  const remainingMix = normalizeMix(subtractMix(cityMix, takenMix), city.garrison - total);
+  const remainingQuality = subtractQuality(cityQuality, armyQuality);
   const army: Army = {
     id: armyIdFor(state, city.id),
     factionId: actorFactionId,
     leaderId: leader.id,
     deputyIds: deputies.map((deputy) => deputy.id),
-    troops: { ...request.troops },
+    troops: armyTroops,
+    quality: armyQuality,
     food: request.food,
     morale: INITIAL_ARMY_MORALE,
     training: city.training,
@@ -290,6 +383,8 @@ export function createArmy(
         [city.id]: {
           ...city,
           garrison: city.garrison - total,
+          garrisonMix: remainingMix,
+          garrisonQuality: normalizeQuality(remainingQuality, city.garrison - total),
           food: city.food - request.food
         }
       },
@@ -436,6 +531,14 @@ export function disband(state: GameState, actorFactionId: string, armyId: string
         [city.id]: {
           ...city,
           garrison: city.garrison + total,
+          garrisonMix: addMix(cityGarrisonMix(city), army.troops),
+          garrisonQuality: normalizeQuality(
+            addQuality(
+              cityGarrisonQuality(city),
+              army.quality ?? { rookie: 0, veteran: total, elite: 0 }
+            ),
+            city.garrison + total
+          ),
           food: city.food + army.food
         }
       },
@@ -720,6 +823,8 @@ export interface BattleEstimate {
   defenderPower: number;
   attackerMin: number;
   attackerMax: number;
+  winChance: number;
+  captureChance: number;
   formation: string;
   tactics: string[];
   duel: boolean;
@@ -755,11 +860,23 @@ export function estimateBattle(
   const mid = battlePowers(context, 0.5);
   const min = battlePowers(context, 0);
   const max = battlePowers(context, 1);
+  const captureChance = captureChanceOf(
+    mid.attackerPower,
+    mid.defenderPower,
+    city.morale,
+    city,
+    balance
+  );
   return {
     attackerPower: mid.attackerPower,
     defenderPower: mid.defenderPower,
     attackerMin: min.attackerPower,
     attackerMax: max.attackerPower,
+    winChance: Math.min(
+      0.95,
+      Math.max(0.05, 0.5 + (mid.attackerPower / Math.max(1, mid.defenderPower) - 1) * 0.35)
+    ),
+    captureChance,
     formation: army.formation ?? 'fish_scale',
     tactics: [...(army.tactics ?? [])],
     duel: army.duel === true,
@@ -933,6 +1050,11 @@ function applyCapture(state: GameState, army: Army, target: City, report: Battle
     factionId: army.factionId,
     governorId: army.leaderId,
     garrison: report.attackerSurvivors,
+    garrisonMix: scaleTroops(army.troops, report.attackerSurvivors),
+    garrisonQuality: scaleQuality(
+      army.quality ?? { rookie: 0, veteran: troopTotal(army.troops), elite: 0 },
+      report.attackerSurvivors
+    ),
     training: army.training,
     morale: clampStat(target.morale - 20),
     order: clampStat(target.order - 30),
@@ -973,7 +1095,13 @@ function applyCapture(state: GameState, army: Army, target: City, report: Battle
 function applyDefense(state: GameState, army: Army, target: City, report: BattleReport): GameState {
   const cities = {
     ...state.cities,
-    [target.id]: { ...target, garrison: report.defenderSurvivors, siege: 0 }
+    [target.id]: {
+      ...target,
+      garrison: report.defenderSurvivors,
+      garrisonMix: scaleTroops(cityGarrisonMix(target), report.defenderSurvivors),
+      garrisonQuality: scaleQuality(cityGarrisonQuality(target), report.defenderSurvivors),
+      siege: 0
+    }
   };
   const origin = state.cities[army.fromCityId];
   if (origin === undefined || origin.factionId !== army.factionId) {
@@ -995,6 +1123,10 @@ function applyDefense(state: GameState, army: Army, target: City, report: Battle
       [army.id]: {
         ...army,
         troops: scaleTroops(army.troops, report.attackerSurvivors),
+        quality: scaleQuality(
+          army.quality ?? { rookie: 0, veteran: troopTotal(army.troops), elite: 0 },
+          report.attackerSurvivors
+        ),
         toCityId: null,
         daysLeft: 0,
         stance: 'defend',
@@ -1119,6 +1251,14 @@ function stationArmy(state: GameState, army: Army, city: City, leaderName: strin
         [city.id]: {
           ...targetCity,
           garrison: targetCity.garrison + troopTotal(army.troops),
+          garrisonMix: addMix(cityGarrisonMix(targetCity), army.troops),
+          garrisonQuality: normalizeQuality(
+            addQuality(
+              cityGarrisonQuality(targetCity),
+              army.quality ?? { rookie: 0, veteran: troopTotal(army.troops), elite: 0 }
+            ),
+            targetCity.garrison + troopTotal(army.troops)
+          ),
           food: targetCity.food + army.food
         }
       },
@@ -1269,6 +1409,11 @@ function resolveArrival(
         [city.id]: {
           ...postCity,
           garrison: outcome.report.defenderSurvivors,
+          garrisonMix: scaleTroops(cityGarrisonMix(postCity), outcome.report.defenderSurvivors),
+          garrisonQuality: scaleQuality(
+            cityGarrisonQuality(postCity),
+            outcome.report.defenderSurvivors
+          ),
           siege: siegeLevel
         }
       },
@@ -1277,6 +1422,14 @@ function resolveArrival(
         [army.id]: {
           ...postArmy,
           troops: scaleTroops(postArmy.troops, outcome.report.attackerSurvivors),
+          quality: scaleQuality(
+            postArmy.quality ?? {
+              rookie: 0,
+              veteran: troopTotal(postArmy.troops),
+              elite: 0
+            },
+            outcome.report.attackerSurvivors
+          ),
           stance: 'siege',
           toCityId: city.id,
           daysLeft: 0,

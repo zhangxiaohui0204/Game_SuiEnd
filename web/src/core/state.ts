@@ -2,6 +2,7 @@
  * 状态初始化与不变式校验（P1-01）。
  * 确定性：initGame 不引入任何随机数或时钟，同参数必然得到相同结果。
  */
+import { defaultTroopMix } from './battle';
 import { relationKey } from './diplomacy';
 import type { GameState, Scenario } from './types';
 import type { GameData } from '../data/schemas';
@@ -23,7 +24,16 @@ export function deepFreeze<T>(value: T): T {
  */
 export function initGame(data: GameData, scenario: Scenario, seed: number): GameState {
   const factions = Object.fromEntries(data.factions.map((faction) => [faction.id, faction]));
-  const cities = Object.fromEntries(data.cities.map((city) => [city.id, city]));
+  const cities = Object.fromEntries(
+    data.cities.map((city) => [
+      city.id,
+      {
+        ...city,
+        garrisonMix: defaultTroopMix(city.garrison, city.terrain, data.balance, 'initial'),
+        garrisonQuality: { rookie: 0, veteran: city.garrison, elite: 0 }
+      }
+    ])
+  );
   const officers = Object.fromEntries(data.officers.map((officer) => [officer.id, officer]));
 
   // 每名武将初始为无官职、未闲置、未受赏
@@ -144,6 +154,13 @@ export function assertValid(state: GameState): void {
     ];
     if (troopValues.some((value) => !Number.isInteger(value) || value < 0)) {
       errors.push(`军团 "${armyId}" 的兵力必须是非负整数`);
+    }
+    if (army.quality !== undefined) {
+      const qualityTotal = army.quality.rookie + army.quality.veteran + army.quality.elite;
+      const troopTotal = troopValues.reduce((sum, value) => sum + value, 0);
+      if (qualityTotal !== troopTotal) {
+        errors.push(`军团 "${armyId}" 的质量构成总数 ${qualityTotal} 与兵力 ${troopTotal} 不一致`);
+      }
     }
     if (army.food < 0) {
       errors.push(`军团 "${armyId}" 的粮草不能为负`);

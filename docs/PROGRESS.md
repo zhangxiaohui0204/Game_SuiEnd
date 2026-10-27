@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-26 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `df82445`（P4-02 提交；本文档改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01 事件工具、P4-02 事件样例、P4-03 平衡模拟器 DONE，下一步 P4-04 数值调参 |
-| 测试基线 | 457 passed；typecheck / lint / build 通过；1000 局模拟 3m17s；真实 Firefox 视口检查通过；host smoke 待本机复跑 |
+| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03 DONE；P4-04a 战斗质量/兵种/三阶段核心 DONE，下一步 P4-04b 领地经济或 P4-05 AI 补员 |
+| 测试基线 | 461 passed；typecheck / lint / build 通过；1000 局模拟 3m17s；真实 Firefox 视口检查通过；host smoke 待本机复跑 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -50,6 +50,7 @@
 - P4-01 事件工具已完成：事件 schema 严格白名单、重复 ID/选项、schedule/fallback 引用校验、`npm run check:events` 与 CI 拦截。
 - P4-02 事件样例已完成：10 历史 + 5 随机 + 1 专用 fallback、每回合 1 个随机、突厥链 fallback、事件分类标签与日志。
 - P4-03 平衡模拟器已完成：`npm run sim`、全 AI 无头、JSON/CSV、4 worker；1000 局 3m17s。
+- P4-04a 战斗核心已完成：质量/兵种克制/三阶段/概率城破/AI 门槛；20 局 15 年出现 63 次攻城，但灭国仍为 0，转 P4-05。
 
 ## 2. 当前进度
 
@@ -61,7 +62,7 @@
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
-| P4 内容与打磨 | IN PROGRESS | P4-01 事件工具、P4-02 事件样例、P4-03 平衡模拟器 DONE；P4-04 ~ P4-12 TODO |
+| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03 DONE；P4-04a 战斗核心 DONE；P4-04b/P4-05 ~ P4-12 TODO |
 | P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
 
 ### P1 任务
@@ -118,7 +119,7 @@
 | 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
 | 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、政策面板、军务面板与编成/军令/俘虏弹窗、外交面板与关系矩阵、事件弹窗、通用组件、占位立绘 |
 | 内容 | `web/public/data/` | 40 城、6 势力、80 将、`balance.json`（含官职/AI/历史锚点配置）、`map.json` |
-| 测试 | `web/src/test/` | 457 个用例（core / data / app / sim），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-11 面板/交互、P4-01 事件 schema/lint、P4-02 事件内容/fallback、P4-03 模拟器确定性，以及存档、选槽、历史惯性 |
+| 测试 | `web/src/test/` | 461 个用例（core / data / app / sim），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-11 面板/交互、P4-01 事件 schema/lint、P4-02 事件内容/fallback、P4-03 模拟器、P4-04a 质量/克制/三阶段，以及存档、选槽、历史惯性 |
 
 尚未创建：`history.json`、`ai.json`；新势力 AI 国策与历史锚点待 P4 细化。
 
@@ -508,7 +509,22 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 诊断记录：`docs/qa/p4-03-combat-diagnosis.md`。
 - `sim-output/` 已加入 `.gitignore`。
 
-**下一步**：P4-04 数值调参第一轮（经济、粮草、忠诚、战斗、反滚雪球）。
+## 6.28 P4-04a 已完成：战斗质量/兵种/三阶段
+
+设计稿 `docs/superpowers/specs/2026-10-27-battle-quality-counters-design.md`，实施计划 `docs/superpowers/plans/2026-10-27-battle-quality-counters.md`。
+
+- `QualityMix`：新卒/劲旅/猛士，全军统一分布；
+- 城市驻军记录 `garrisonMix`/`garrisonQuality`，旧档按地形与劲旅推导；
+- 兵种克制：骑 > 弓 > 步 > 骑，水军按地形；
+- 三阶段：接战 → 3 回合消耗 → 阈值+概率城破；
+- 武将：统率、武力、智力、适性进入战力；
+- 征兵产出新卒、练兵按阈值升级；
+- 编成/解散/驻防/占领/战败同步质量；
+- AI 战前看 `captureChance`，低于阈值不出兵，并提高出击兵力；
+- 编成显示质量构成，战报显示三阶段与城破概率；
+- 20 局 × 15 年：63 次攻城、0 灭国；攻城链路已通，战略推进留给 P4-05。
+
+**下一步**：P4-04b 领地经济/征兵上限，或 P4-05 AI 补员/多军团。
 
 ## 7. 已知缺口与风险
 
@@ -609,11 +625,13 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 35. `docs/superpowers/specs/2026-10-26-p4-02-event-content-design.md`：事件样例接入。
 36. `docs/superpowers/specs/2026-10-26-p4-03-balance-simulator-design.md`：平衡模拟器。
 37. `docs/qa/p4-03-combat-diagnosis.md`：攻城/经济/兵种诊断。
+38. `docs/superpowers/specs/2026-10-27-battle-quality-counters-design.md`：战斗质量/兵种/三阶段。
+39. `docs/superpowers/plans/2026-10-27-battle-quality-counters.md`：P4-04a 实施计划。
 
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 457 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 461 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。

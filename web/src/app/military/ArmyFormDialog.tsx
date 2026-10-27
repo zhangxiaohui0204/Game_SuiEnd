@@ -411,6 +411,14 @@ export default function ArmyFormDialog({
                   </dd>
                 </div>
                 <div>
+                  <dt>质量构成</dt>
+                  <dd>
+                    新 {formatNumber(city?.garrisonQuality?.rookie ?? 0)} / 劲{' '}
+                    {formatNumber(city?.garrisonQuality?.veteran ?? city?.garrison ?? 0)} / 猛{' '}
+                    {formatNumber(city?.garrisonQuality?.elite ?? 0)}
+                  </dd>
+                </div>
+                <div>
                   <dt>统率上限</dt>
                   <dd>{formatNumber(leaderCap)}</dd>
                 </div>

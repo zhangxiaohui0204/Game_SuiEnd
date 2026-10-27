@@ -9,10 +9,19 @@
  * - 所有系数来自 balance.json，本文件不写死数值。
  */
 import type { Balance, City, CityStatName, Officer } from '../data/schemas';
+import { cityGarrisonMix, defaultTroopMix } from './battle';
 import { forecastCityMonth, seasonOfMonth } from './economy';
 import { appendLog } from './log';
 import { nextFloat } from './rng';
-import type { CommandResult, DevelopAction, ErrorCode, GameState, Rng } from './types';
+import type {
+  CommandResult,
+  DevelopAction,
+  ErrorCode,
+  GameState,
+  QualityMix,
+  Rng,
+  TroopMix
+} from './types';
 
 const STAT_MAX = 100;
 /**
@@ -196,6 +205,19 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function emptyTroopMix(): TroopMix {
+  return { infantry: 0, cavalry: 0, archer: 0, navy: 0 };
+}
+
+function addTroopMix(a: TroopMix, b: TroopMix): TroopMix {
+  return {
+    infantry: a.infantry + b.infantry,
+    cavalry: a.cavalry + b.cavalry,
+    archer: a.archer + b.archer,
+    navy: a.navy + b.navy
+  };
+}
+
 /** 按属性名写回城池，避免用字符串下标改写 City（保持类型收窄）。 */
 function withStat(city: City, stat: CityStatName, value: number): City {
   switch (stat) {
@@ -333,11 +355,46 @@ export function planDevelop(
         )
       : 0;
 
+  const currentMix = cityGarrisonMix(city, balance);
+  const recruitMix: TroopMix =
+    garrisonDelta > 0
+      ? defaultTroopMix(garrisonDelta, city.terrain, balance, 'recruit')
+      : { ...emptyTroopMix() };
+  const currentQuality = city.garrisonQuality ?? {
+    rookie: 0,
+    veteran: city.garrison,
+    elite: 0
+  };
+  const nextQuality: QualityMix = {
+    ...currentQuality,
+    rookie: currentQuality.rookie + garrisonDelta
+  };
+
+  const qualityUpgrade = config.qualityUpgrade;
+  if (qualityUpgrade !== undefined && nextCity.training >= qualityUpgrade.veteranAtTraining) {
+    const rookieToVeteran = Math.min(
+      nextQuality.rookie,
+      Math.ceil(nextQuality.rookie * qualityUpgrade.veteranShare)
+    );
+    nextQuality.rookie -= rookieToVeteran;
+    nextQuality.veteran += rookieToVeteran;
+  }
+  if (qualityUpgrade !== undefined && nextCity.training >= qualityUpgrade.eliteAtTraining) {
+    const veteranToElite = Math.min(
+      nextQuality.veteran,
+      Math.ceil(nextQuality.veteran * qualityUpgrade.eliteShare)
+    );
+    nextQuality.veteran -= veteranToElite;
+    nextQuality.elite += veteranToElite;
+  }
+
   nextCity = {
     ...nextCity,
     gold: city.gold - config.goldCost,
     food: city.food - config.foodCost + foodGain,
-    garrison: city.garrison + garrisonDelta
+    garrison: city.garrison + garrisonDelta,
+    garrisonMix: addTroopMix(currentMix, recruitMix),
+    garrisonQuality: nextQuality
   };
 
   const preview: DevelopPreview = {

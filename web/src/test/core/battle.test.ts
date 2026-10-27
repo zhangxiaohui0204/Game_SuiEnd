@@ -79,6 +79,58 @@ describe('battle 战力', () => {
   });
 });
 
+describe('battle 质量与兵种克制', () => {
+  it('同等兵力下猛士战力高于新卒', () => {
+    const rookie = makeArmy({
+      quality: { rookie: 5000, veteran: 0, elite: 0 }
+    });
+    const elite = makeArmy({
+      quality: { rookie: 0, veteran: 0, elite: 5000 }
+    });
+    const rookiePower = attackerPower(rookie, base.officers['li_shimin']!, data.balance, 0.5);
+    const elitePower = attackerPower(elite, base.officers['li_shimin']!, data.balance, 0.5);
+    expect(elitePower).toBeGreaterThan(rookiePower);
+  });
+
+  it('骑兵对弓兵的克制高于步兵对弓兵', () => {
+    const cavalry = makeArmy({
+      troops: { infantry: 0, cavalry: 5000, archer: 0, navy: 0 }
+    });
+    const infantry = makeArmy({
+      troops: { infantry: 5000, cavalry: 0, archer: 0, navy: 0 }
+    });
+    const enemyMix = { infantry: 0, cavalry: 0, archer: 5000, navy: 0 };
+    const cavalryPower = attackerPower(
+      cavalry,
+      base.officers['li_shimin']!,
+      data.balance,
+      0.5,
+      cavalry.morale,
+      enemyMix,
+      'plain'
+    );
+    const infantryPower = attackerPower(
+      infantry,
+      base.officers['li_shimin']!,
+      data.balance,
+      0.5,
+      infantry.morale,
+      enemyMix,
+      'plain'
+    );
+    expect(cavalryPower).toBeGreaterThan(infantryPower);
+  });
+
+  it('三阶段战报记录阶段、质量与城破概率', () => {
+    const outcome = resolveBattle(makeContext());
+    const report = outcome.report;
+    expect(report.stages?.length).toBeGreaterThan(0);
+    expect(report.attackerQuality?.veteran).toBe(5000);
+    expect(report.captureChance).toBeGreaterThanOrEqual(0.6);
+    expect(report.outcome).toBeDefined();
+  });
+});
+
 describe('battle 单挑与俘获', () => {
   it('高武力主将单挑必胜并写入战报', () => {
     const strong = base.officers['li_shimin']!;
@@ -143,10 +195,15 @@ describe('battle 固定种子稳定性', () => {
       expect(report.defenderSurvivors).toBe(
         report.cityCaptured ? 0 : report.defenderTroops - report.defenderLosses
       );
-      expect(report.winner).toBe(
-        report.attackerPower > report.defenderPower ? 'attacker' : 'defender'
-      );
       expect(report.cityCaptured).toBe(report.winner === 'attacker');
+      if (!report.cityCaptured) {
+        expect(report.winner).toBe('defender');
+      }
+      expect(report.captureChance).toBeGreaterThanOrEqual(0);
+      expect(report.captureChance).toBeLessThanOrEqual(1);
+      expect(report.stages?.length ?? 0).toBeLessThanOrEqual(4);
+      expect(report.attackerQuality).toBeDefined();
+      expect(report.defenderQuality).toBeDefined();
       expect(new Set(report.capturedOfficerIds).size).toBe(report.capturedOfficerIds.length);
       expect(report.siegeLevel).toBeGreaterThanOrEqual(0);
     }

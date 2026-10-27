@@ -253,6 +253,33 @@ describe('城池指令：其余指令', () => {
     expect(after.morale).toBeLessThan(taiyuan.morale);
     expect(after.food).toBe(taiyuan.food - 200);
     expect(after.gold).toBe(taiyuan.gold);
+    expect(after.garrisonQuality?.rookie ?? 0).toBeGreaterThan(
+      taiyuan.garrisonQuality?.rookie ?? 0
+    );
+    const mix = after.garrisonMix;
+    expect(mix).toBeTruthy();
+    if (mix !== undefined) {
+      expect(mix.infantry + mix.cavalry + mix.archer + mix.navy).toBe(after.garrison);
+    }
+  });
+
+  it('练兵在训练阈值后把新卒转为劲旅', () => {
+    const drilling = withCity(base, 'taiyuan', {
+      garrison: 100,
+      garrisonMix: { infantry: 100, cavalry: 0, archer: 0, navy: 0 },
+      garrisonQuality: { rookie: 100, veteran: 0, elite: 0 },
+      training: 60
+    });
+    const result = developAt(drilling, 'drill');
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    const after = result.state.cities['taiyuan'] as City;
+    expect(after.garrisonQuality?.veteran ?? 0).toBeGreaterThan(0);
+    expect((after.garrisonQuality?.rookie ?? 0) + (after.garrisonQuality?.veteran ?? 0)).toBe(
+      after.garrison
+    );
   });
 
   it('屯田：粮产增加、农业 +1 以上、驻军不足被拦截', () => {

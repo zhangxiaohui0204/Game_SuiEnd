@@ -5,6 +5,7 @@
 import type { Balance } from '../data/schemas';
 import { troopTotal } from './battle';
 import { observeAnchors } from './history';
+import { estimateBattle } from './military';
 import { garrisonEstimate, intelLevel } from './intel';
 import type {
   Army,
@@ -89,7 +90,8 @@ function bestBy<T>(items: T[], score: (item: T) => number): T | undefined {
 
 function armyTroops(city: City, profile: AiProfile): Army['troops'] | null {
   const available = city.garrison - profile.minGarrison;
-  const total = Math.floor(available * profile.armyRatio);
+  // 出征必须形成合力：旧 40%–55% 会把大部分守军留在城里，导致攻方永远少于守方。
+  const total = Math.floor(available * Math.max(0.8, profile.armyRatio));
   if (total < 100) {
     return null;
   }
@@ -364,11 +366,15 @@ function runFaction(
           balance
         );
         if (target !== undefined) {
-          attempt({
-            type: 'army.march',
-            armyId: army.id,
-            targetCityId: target.id
-          });
+          const estimate = estimateBattle(current, army.id, target.id, balance);
+          const threshold = profile.attackThreshold ?? 0.6;
+          if (estimate !== null && estimate.captureChance >= threshold) {
+            attempt({
+              type: 'army.march',
+              armyId: army.id,
+              targetCityId: target.id
+            });
+          }
         }
       }
     } else if (army.stance === 'siege' && (army.morale < profile.minMorale || army.food <= 0)) {

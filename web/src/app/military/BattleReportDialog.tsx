@@ -77,6 +77,20 @@ export default function BattleReportDialog({
                     <span className="chip">
                       士气 {report.attackerMorale} / {report.defenderMorale}
                     </span>
+                    {report.captureChance !== undefined && (
+                      <span className="chip">
+                        城破 {Math.round(report.captureChance * 100)}%
+                        {report.captureRoll !== undefined
+                          ? `（抽签 ${report.captureRoll.toFixed(2)}）`
+                          : ''}
+                      </span>
+                    )}
+                    {report.attackerQuality !== undefined && (
+                      <span className="chip">
+                        质量 新{report.attackerQuality.rookie} / 劲{report.attackerQuality.veteran}{' '}
+                        / 猛{report.attackerQuality.elite}
+                      </span>
+                    )}
                   </div>
 
                   <dl className="facts battle-facts">
@@ -125,6 +139,19 @@ export default function BattleReportDialog({
                       </button>
                     )}
                   </div>
+
+                  {report.stages !== undefined && report.stages.length > 0 && (
+                    <div className="battle-stages">
+                      <strong>三阶段消耗</strong>
+                      {report.stages.map((stage) => (
+                        <span key={stage.round} className="chip">
+                          第 {stage.round} 回合：攻损 {stage.attackerLosses} / 守损{' '}
+                          {stage.defenderLosses} · 士气 {stage.attackerMorale}/
+                          {stage.defenderMorale}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   <ul className="battle-lines">
                     {report.lines.map((line) => (

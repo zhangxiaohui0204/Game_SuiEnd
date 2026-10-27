@@ -12,6 +12,19 @@ export type Aptitude = z.infer<typeof AptitudeSchema>;
 
 const CityStat = z.number().int().min(0).max(100);
 
+const GarrisonMixSchema = z.object({
+  infantry: z.number().int().min(0),
+  cavalry: z.number().int().min(0),
+  archer: z.number().int().min(0),
+  navy: z.number().int().min(0)
+});
+
+const GarrisonQualitySchema = z.object({
+  rookie: z.number().int().min(0),
+  veteran: z.number().int().min(0),
+  elite: z.number().int().min(0)
+});
+
 export const CitySchema = z
   .object({
     id: z.string().min(1),
@@ -31,12 +44,32 @@ export const CitySchema = z
     governorId: z.string().min(1).nullable(),
     adjacent: z.array(z.string().min(1)),
     terrain: TerrainSchema,
-    siege: z.number().int().min(0)
+    siege: z.number().int().min(0),
+    /** P4-04a：缺省时按地形推导。 */
+    garrisonMix: GarrisonMixSchema.optional(),
+    garrisonQuality: GarrisonQualitySchema.optional()
   })
   .refine((city) => !city.adjacent.includes(city.id), {
     message: 'adjacent 不能包含城池自身',
     path: ['adjacent']
-  });
+  })
+  .refine(
+    (city) =>
+      city.garrisonMix === undefined ||
+      city.garrisonMix.infantry +
+        city.garrisonMix.cavalry +
+        city.garrisonMix.archer +
+        city.garrisonMix.navy ===
+        city.garrison,
+    { message: 'garrisonMix 总数必须等于 garrison', path: ['garrisonMix'] }
+  )
+  .refine(
+    (city) =>
+      city.garrisonQuality === undefined ||
+      city.garrisonQuality.rookie + city.garrisonQuality.veteran + city.garrisonQuality.elite ===
+        city.garrison,
+    { message: 'garrisonQuality 总数必须等于 garrison', path: ['garrisonQuality'] }
+  );
 export type City = z.infer<typeof CitySchema>;
 
 // ---------- 城池内政指令（P1-04：每城每月 1 条） ----------
@@ -71,7 +104,16 @@ const CityActionConfigSchema = z.object({
   /** 一次性粮产占当月粮产的比例（屯田）；缺省为 0。 */
   foodYieldRatio: z.number().min(0).max(1).optional(),
   /** 被围困时是否禁止执行（修城）；缺省视为 false。 */
-  blockedWhenSieged: z.boolean().optional()
+  blockedWhenSieged: z.boolean().optional(),
+  /** P4-04a 练兵质量升级；仅 drill 使用。 */
+  qualityUpgrade: z
+    .object({
+      veteranAtTraining: z.number().min(0).max(100),
+      veteranShare: z.number().min(0).max(1),
+      eliteAtTraining: z.number().min(0).max(100),
+      eliteShare: z.number().min(0).max(1)
+    })
+    .optional()
 });
 
 export const CityActionMapSchema = z.object({
@@ -406,6 +448,87 @@ export const BalanceSchema = z
       captureMax: z.number().min(0).max(1),
       captureSiegeBonus: z.number().min(0),
       maxTactics: z.number().int().positive(),
+      /** P4-04a 可配置项；缺省时使用战斗模块默认值。 */
+      quality: z
+        .object({
+          rookie: z.number().positive(),
+          veteran: z.number().positive(),
+          elite: z.number().positive()
+        })
+        .optional(),
+      counter: z
+        .object({
+          advantage: z.number().positive(),
+          disadvantage: z.number().positive()
+        })
+        .optional(),
+      aptitude: z
+        .object({
+          S: z.number().positive(),
+          A: z.number().positive(),
+          B: z.number().positive(),
+          C: z.number().positive()
+        })
+        .optional(),
+      stage: z
+        .object({
+          rounds: z.number().int().positive(),
+          lossSlope: z.number().positive(),
+          lossExponent: z.number().positive(),
+          lossMin: z.number().min(0).max(1),
+          lossMax: z.number().min(0).max(1),
+          moraleLossBase: z.number().min(0),
+          moraleLossPerCasualty: z.number().min(0),
+          moraleGain: z.number().min(0)
+        })
+        .optional(),
+      break: z
+        .object({
+          morale: z.number().min(0).max(100),
+          defenderTroopRatio: z.number().min(0).max(1),
+          attackerTroopRatio: z.number().min(0).max(1),
+          overwhelmPowerRatio: z.number().positive().optional(),
+          overwhelmDefenderRatio: z.number().min(0).max(1).optional()
+        })
+        .optional(),
+      capture: z
+        .object({
+          minChance: z.number().min(0).max(1),
+          maxChance: z.number().min(0).max(1),
+          powerWeight: z.number().min(0),
+          moraleWeight: z.number().min(0),
+          defenseWeight: z.number().min(0)
+        })
+        .optional(),
+      cityDefenseDivisor: z.number().positive().optional(),
+      terrain: z
+        .record(
+          z.string(),
+          z.object({
+            infantry: z.number().positive(),
+            cavalry: z.number().positive(),
+            archer: z.number().positive(),
+            navy: z.number().positive(),
+            defense: z.number().positive(),
+            initialMix: z
+              .object({
+                infantry: z.number().min(0).max(1),
+                cavalry: z.number().min(0).max(1),
+                archer: z.number().min(0).max(1),
+                navy: z.number().min(0).max(1)
+              })
+              .optional(),
+            recruitMix: z
+              .object({
+                infantry: z.number().min(0).max(1),
+                cavalry: z.number().min(0).max(1),
+                archer: z.number().min(0).max(1),
+                navy: z.number().min(0).max(1)
+              })
+              .optional()
+          })
+        )
+        .optional(),
       formations: z.record(
         z.string().min(1),
         z.object({
@@ -554,6 +677,8 @@ export const BalanceSchema = z
         caution: z.number().min(0).max(1),
         minGarrison: z.number().int().min(0),
         armyRatio: z.number().min(0).max(1),
+        /** P4-04a：低于该预计城破概率不出兵；缺省 0.6。 */
+        attackThreshold: z.number().min(0).max(1).optional(),
         minMorale: z.number().min(0).max(100),
         recruitGold: z.number().int().min(0),
         preferredPolicyId: z.string().min(1),

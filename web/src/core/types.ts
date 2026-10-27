@@ -33,12 +33,20 @@ export interface TroopMix {
   navy: number;
 }
 
+export interface QualityMix {
+  rookie: number;
+  veteran: number;
+  elite: number;
+}
+
 export interface Army {
   id: string;
   factionId: string;
   leaderId: string;
   deputyIds: string[];
   troops: TroopMix;
+  /** 全军统一质量分布；缺省按劲旅兼容旧档。 */
+  quality?: QualityMix;
   food: number;
   morale: Stat;
   training: Stat;
@@ -96,6 +104,27 @@ export interface BattleReport {
   capturedOfficerIds: string[];
   siegeLevel: number;
   lines: string[];
+  /** P4-04a 诊断字段；旧战报可缺省。 */
+  attackerQuality?: QualityMix;
+  defenderQuality?: QualityMix;
+  attackerMix?: TroopMix;
+  defenderMix?: TroopMix;
+  attackerEffectiveTroops?: number;
+  defenderEffectiveTroops?: number;
+  winChance?: number;
+  captureChance?: number;
+  captureRoll?: number;
+  outcome?: 'captured' | 'repelled' | 'siege' | 'retreat';
+  stages?: BattleStageReport[];
+}
+
+export interface BattleStageReport {
+  round: number;
+  attackerLosses: number;
+  defenderLosses: number;
+  attackerMorale: number;
+  defenderMorale: number;
+  note: string;
 }
 
 // ---------- 政策 / 条约 ----------

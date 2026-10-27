@@ -1812,6 +1812,15 @@ img.officer-portrait {
   margin-top: 12px;
 }
 
+.battle-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
 .battle-lines {
   display: flex;
   flex-direction: column;

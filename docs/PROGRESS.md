@@ -2,11 +2,11 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 最后更新 | 2026-10-26 |
+| 最后更新 | 2026-10-27 |
 | 当前分支 | `feat/p0-scaffold` |
-| 编写基线 | `df82445`（P4-02 提交；本文档改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；下一步 P4-06 存档迁移 |
-| 测试基线 | 483 passed；typecheck / lint / build 通过；100 局 × 15 年兵役/马匹模拟 56.9s；真实 Firefox 视口检查通过；host smoke 待本机复跑 |
+| 编写基线 | `ff4129e`（P4-04b 提交；本文档改动未提交） |
+| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；**P4-06 存档迁移 DONE（存档版本升 v2）**；下一步 P4-07 性能与缓存 |
+| 测试基线 | 500 passed；typecheck / lint / prettier / build 通过；宿主 v1/v2 白名单冒烟通过（真实 v2 档 PUT 204 / 列表 version=2 / GET 200 / DELETE 204）；100 局 × 15 年兵役/马匹模拟 56.9s；真实 Firefox 视口检查通过 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -53,6 +53,7 @@
 - P4-04a 战斗核心已完成：质量/兵种克制/三阶段/概率城破/AI 门槛。
 - P4-05a AI 补员/多军团已完成：低驻军征兵、边境优先编军、最多 2 军团、持续进攻。
 - P4-05b AI 推进/统一已完成：编军候选回退、断粮残军解散、腹地军团边境集结；100 局 15 年统一率 32%。
+- P4-06 存档迁移已完成：存档版本升 v2，新增真实可执行的 v1→v2 迁移链（校验和先于迁移、字段回填与运行时兜底同源）；宿主版本白名单 `[1, 2]`；主菜单对"版本过高/损坏档"给出差异化提示与删除引导；真实 v1 fixture 回归 + 宿主端到端冒烟通过。
 
 ## 2. 当前进度
 
@@ -64,7 +65,7 @@
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
-| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b、P4-05c-f DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-04b、P4-06 ~ P4-12 TODO |
+| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-07 ~ P4-12 TODO |
 | P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
 
 ### P1 任务
@@ -634,7 +635,20 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 
 未做：城池等级、装备购买、贸易路线、完整官员编制。
 
-**下一步**：P4-06 存档迁移。
+## 6.38 P4-06 已完成：存档迁移（v1 → v2）
+
+设计稿 `docs/superpowers/specs/2026-10-27-p4-06-save-migration-design.md`，实施计划 `docs/superpowers/plans/2026-10-27-p4-06-save-migration.md`。
+
+- **版本链**：`SAVE_VERSION` 1 → 2；`MIGRATIONS = { 1: migrateV1ToV2 }` 首次真正可执行；包络 `version` 与内层 `state.version` 必须一致。
+- **顺序修正（核心）**：`deserializeSave` 改为「JSON → format → 内外版本一致 → meta → **校验和** → 迁移 → 形状 → 不变式 → 深冻结」。校验和必须在迁移之前，否则迁移一旦改动 state，所有合法旧档都会被判成损坏。
+- **回填口径单一**：`city.manpower` 用 `manpowerCap - garrison`；`city.garrisonMix` / `city.garrisonQuality` / `army.quality` 直接调用运行时兜底同一函数（`battle.cityGarrisonMix` / `cityGarrisonQuality` / `armyQuality`）；`faction.horses` 按 `initialHorses` 一次性发放；缺 `personnel` 补空切片。只补齐不改写，不删字段。
+- **失败分类**：`kind: 'too-new' | 'corrupt'`（错误码仍为 `E_SAVE_VERSION`）；"版本高于当前"在**版本字段校验之后立即判定**，避免新版本存档因校验和算法变化被误报为损坏；迁移整体 try/catch，任何异常都按 corrupt 返回，`deserializeSave` 永不抛异常。
+- **宿主**：`saves.cpp` 新增 `kMinSaveVersion/kMaxSaveVersion` 白名单 `[1, 2]`，`parseEnvelope` 用 `isAcceptedVersion`（引号可选、纯十进制、防溢出）；PUT 与列表摘要共用同一函数，宿主仍不解析 state。
+- **主菜单**：摘要 `version` 高于当前时禁用"继续"并提示升级/删除；读档失败按 too-new / corrupt / 非存档类失败（宿主不可用、写档失败）三种口径在对应卡片内联提示，只有存档自身问题才引导删除重开；读档失败不再占用全局错误行。
+- **测试**：真实 v1 fixture `web/src/test/fixtures/save-v1-p3.json`（65KB，生成方法写在测试头注释）+ `saveMigration.test.ts` 13 例（回填值等于兜底函数输出、P4 形态不被改写、顺序回归、too-new 与校验和顺序、六类拒绝矩阵）；MainMenu 新增 4 例；全量 **500 passed**。
+- **宿主冒烟**：真实序列化器产出的 v2 档（47509 字节）PUT 204、列表 `summary.version=2`、GET 200、DELETE 204；`version:3` / `"x"` 被 400 拒绝。
+
+**下一步**：P4-07 性能与缓存。
 
 ## 7. 已知缺口与风险
 
@@ -668,7 +682,11 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - 自动补粮会消耗出发城库存，运输损耗按已走跳数累计；目标模式只预览补给线是否通畅，尚无独立粮道图层与运输队实体。
 - 战报是瞬时事件，关闭即丢弃、不写存档；P3-04 已展示阵法/战法/单挑/俘获/围城字段，但仍是文字报告，不做逐回合回放（P4）。
 - 地图暂不绘制常驻军团标记；只在目标模式绘制所选路线，行军中的军团状态仍以军务面板为准。
-- 宿主存档 API 只校验顶层 `format/version/updatedAt/meta` 并原样保存 `state`；前端 `core/save.ts` 负责形状、校验和、迁移链与 `assertValid`，读档后深冻结。
+- 宿主存档 API 只校验顶层 `format/version/updatedAt/meta`（`version` 白名单 `[1, 2]`）并原样保存 `state`；前端 `core/save.ts` 负责形状、校验和、迁移链与 `assertValid`，读档后深冻结。
+- 存档版本链目前只有一级（v1 → v2）：v1 档首次载入在内存中迁移、不改文件，之后再存档才写成 v2；**写成 v2 后旧版本游戏无法读取该槽位**（预期，不可逆）。
+- 迁移对 `faction.horses` 按 `initialHorses` 一次性发放、不按缺失月份补齐；`personnel.officers` 仍补空映射，不生成逐将 career 记录（避免向旧档注入"履历已结算"的假事实）。
+- 旧宿主 × 新前端属混合版本：宿主白名单为 `[1, 2]`，前端写 v2 需配套升级宿主，否则写档返回 HTTP 400；本仓前后端同构建可规避。
+- 新增存档版本时需同时登记：`SAVE_VERSION`、`MIGRATIONS[n]`、宿主 `kMaxSaveVersion`、`saveMigration.test.ts` 矩阵，四处缺一即版本链断裂。
 - `GET /api/saves` 返回 `summary`（即 `.meta.json` 内容）；若全量档存在但摘要缺失/损坏，返回 `summaryMissing:true`，前端需允许删除重写。
 - 存档目录默认在可执行文件旁；测试/多实例可用 `--saves` 指向独立目录。
 - 槽位缩略图当前固定为空字符串，卡片用势力色首字占位；WebP 截图生成留到 P4 打磨。

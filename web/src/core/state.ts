@@ -55,7 +55,7 @@ export function initGame(data: GameData, scenario: Scenario, seed: number): Game
   );
 
   const state: GameState = {
-    version: 1,
+    version: 2,
     date: { ...scenario.startDate },
     playerFactionId: scenario.playerFactionId,
     factions,
@@ -86,8 +86,8 @@ export function initGame(data: GameData, scenario: Scenario, seed: number): Game
 export function assertValid(state: GameState): void {
   const errors: string[] = [];
 
-  if (state.version !== 1) {
-    errors.push(`version 必须为 1，当前 ${state.version}`);
+  if (state.version !== 2) {
+    errors.push(`version 必须为 2，当前 ${state.version}`);
   }
   if (state.date.month < 1 || state.date.month > 12) {
     errors.push(`非法月份 ${state.date.month}`);

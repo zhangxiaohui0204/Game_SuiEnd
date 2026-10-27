@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MainMenu from '../../app/menu/MainMenu';
 import { createUiState, useGameStore } from '../../app/store/gameStore';
-import { buildSaveMeta, serializeSave } from '../../core/save';
+import { buildSaveMeta, fnv1a, serializeSave } from '../../core/save';
 import { initGame } from '../../core/state';
 import { validateGameData } from '../../data/loader';
 import { validateMapData } from '../../data/mapLoader';
@@ -57,6 +57,7 @@ interface StubOptions {
   slots?: unknown[];
   full?: unknown;
   listStatus?: number;
+  putStatus?: number;
 }
 
 function stubServer(options: StubOptions = {}) {
@@ -92,7 +93,7 @@ function stubServer(options: StubOptions = {}) {
       return new Response(null, { status: 204 });
     }
     if (method === 'PUT') {
-      return new Response(null, { status: 204 });
+      return new Response(null, { status: options.putStatus ?? 204 });
     }
     return new Response('{}', { status: 404 });
   });
@@ -214,5 +215,89 @@ describe('主菜单存档槽位', () => {
     for (const button of screen.getAllByRole('button', { name: /开新局/ })) {
       expect(button).toHaveProperty('disabled', true);
     }
+  });
+});
+
+describe('存档版本与损坏档（P4-06）', () => {
+  it('摘要版本高于当前时禁用继续并给出升级提示', async () => {
+    const { file, entry } = occupiedSlot();
+    stubServer({
+      slots: [
+        { ...entry, summary: { ...entry.summary, version: file.version + 1 } },
+        { slot: 'slot2', exists: false },
+        { slot: 'slot3', exists: false }
+      ],
+      full: file
+    });
+    render(<MainMenu />);
+
+    expect(await screen.findByText(/高于当前游戏支持的/)).toBeTruthy();
+    const resume = screen.getByRole('button', { name: '继续槽位 1' });
+    expect(resume).toHaveProperty('disabled', true);
+    expect(resume.getAttribute('title')).toContain('存档版本高于当前游戏支持的');
+  });
+
+  it('校验和不符的存档在卡片内联提示损坏，删除后可重开', async () => {
+    const user = userEvent.setup();
+    const { file, entry } = occupiedSlot();
+    stubServer({
+      slots: [entry, { slot: 'slot2', exists: false }, { slot: 'slot3', exists: false }],
+      full: { ...file, checksum: 'deadbeef' }
+    });
+    render(<MainMenu />);
+
+    await user.click(await screen.findByRole('button', { name: '继续槽位 1' }));
+
+    const warning = await screen.findByText(/存档损坏/);
+    expect(warning.textContent).toContain('可删除后重开新局');
+    expect(warning.textContent).toContain('校验和');
+
+    await user.click(screen.getByRole('button', { name: '删除槽位 1' }));
+    await user.click(screen.getByRole('button', { name: '确认删除槽位 1' }));
+
+    await waitFor(() => expect(screen.queryByText(/存档损坏/)).toBeNull());
+    expect(screen.getAllByText('空槽位')).toHaveLength(3);
+  });
+
+  it('版本过高的存档读档失败时按 too-new 文案提示', async () => {
+    const user = userEvent.setup();
+    const { file, entry } = occupiedSlot();
+    // 包络与内层版本必须同时高于当前版本并重算校验和，才会走到"版本过高"分支。
+    const future = JSON.parse(JSON.stringify(file)) as {
+      version: number;
+      meta: unknown;
+      state: { version: number };
+      checksum: string;
+    };
+    future.version = file.version + 1;
+    future.state.version = file.version + 1;
+    future.checksum = fnv1a(JSON.stringify({ meta: future.meta, state: future.state }));
+    stubServer({
+      slots: [
+        { ...entry, summary: { ...entry.summary, version: file.version } },
+        { slot: 'slot2', exists: false },
+        { slot: 'slot3', exists: false }
+      ],
+      full: future
+    });
+    render(<MainMenu />);
+
+    await user.click(await screen.findByRole('button', { name: '继续槽位 1' }));
+
+    const warning = await screen.findByText(/存档来自更新版本/);
+    expect(warning.textContent).toContain('可删除后重开新局');
+  });
+
+  it('空槽写档失败只显示原因，不误报为存档损坏', async () => {
+    const user = userEvent.setup();
+    stubServer({ slots: emptySlots(), putStatus: 500 });
+    render(<MainMenu />);
+
+    await user.click(await screen.findByRole('button', { name: '在槽位 1 开新局' }));
+
+    const warning = await screen.findByRole('alert');
+    expect(warning.textContent).toContain('初始存档写入失败');
+    expect(warning.textContent).not.toContain('存档损坏');
+    expect(useGameStore.getState().game).toBeNull();
   });
 });

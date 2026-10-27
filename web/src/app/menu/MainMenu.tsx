@@ -1,5 +1,8 @@
-/** 主菜单（P1-10c）：宿主与数据状态 + 3 个存档槽位（有档续玩 / 空槽开新局 / 删除）。 */
+/** 主菜单（P1-10c）：宿主与数据状态 + 3 个存档槽位（有档续玩 / 空槽开新局 / 删除）。
+ * P4-06 起：摘要版本高于当前时禁用“继续”，读档失败按 too-new / corrupt 在卡片内联提示。
+ */
 import { useEffect, useRef, useState } from 'react';
+import { SAVE_VERSION, type SaveFailureKind } from '../../core/save';
 import { DEFAULT_SEED, useGameStore } from '../store/gameStore';
 import { SAVE_SLOTS, type SaveSlot, type SlotEntry } from '../save/saveApi';
 import { useHostHealth } from '../hooks/useHostHealth';
@@ -27,6 +30,8 @@ function SlotCard({
   busy,
   disabled,
   confirming,
+  versionTooNew,
+  failure,
   onEnter,
   onDelete,
   onCancelDelete
@@ -37,6 +42,10 @@ function SlotCard({
   busy: boolean;
   disabled: boolean;
   confirming: boolean;
+  /** 摘要版本高于当前游戏支持的版本：禁用“继续”，只允许删除重开。 */
+  versionTooNew: boolean;
+  /** 本槽位读档失败种类与原因；失败提示内联在卡片而不是全局错误行。 */
+  failure: { kind: SaveFailureKind | null; message: string } | null;
   onEnter: () => void;
   onDelete: () => void;
   onCancelDelete: () => void;
@@ -82,6 +91,24 @@ function SlotCard({
         </>
       )}
 
+      {versionTooNew && summary !== null && (
+        <p className="slot-warning">
+          存档版本 v{summary.version} 高于当前游戏支持的 v{SAVE_VERSION}
+          ；请升级游戏，或删除该档后重开。
+        </p>
+      )}
+
+      {failure !== null && (
+        <p className="slot-warning" role="alert">
+          {failure.kind === 'too-new'
+            ? '存档来自更新版本，当前游戏无法读取；可删除后重开新局。'
+            : failure.kind === 'corrupt'
+              ? `存档损坏：${failure.message}；可删除后重开新局。`
+              : // 非存档本身的问题（如宿主不可用、写档失败）：只显示原因，不误报为损坏。
+                failure.message}
+        </p>
+      )}
+
       {!occupied && (
         <>
           <h3>空槽位</h3>
@@ -95,8 +122,16 @@ function SlotCard({
             type="button"
             className="primary"
             aria-label={`继续槽位 ${index + 1}`}
-            disabled={busy || disabled}
-            title={busy ? '正在读取存档…' : disabled ? '存档数据尚未就绪' : undefined}
+            disabled={busy || disabled || versionTooNew}
+            title={
+              busy
+                ? '正在读取存档…'
+                : disabled
+                  ? '存档数据尚未就绪'
+                  : versionTooNew
+                    ? `存档版本高于当前游戏支持的 v${SAVE_VERSION}`
+                    : undefined
+            }
             onClick={onEnter}
           >
             {busy ? '读取中…' : '继续'}
@@ -166,6 +201,12 @@ export default function MainMenu() {
   const [busySlot, setBusySlot] = useState<SaveSlot | null>(null);
   const [confirmSlot, setConfirmSlot] = useState<SaveSlot | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // 读档失败按槽位记录，提示内联在对应卡片，避免与列表错误混淆。
+  const [slotFailure, setSlotFailure] = useState<{
+    slot: SaveSlot;
+    kind: SaveFailureKind | null;
+    message: string;
+  } | null>(null);
   // ref 防止双击在第一帧禁用生效前重复进入槽位 / 重复删除。
   const actionBusyRef = useRef(false);
 
@@ -183,11 +224,12 @@ export default function MainMenu() {
     actionBusyRef.current = true;
     setActionError(null);
     setConfirmSlot(null);
+    setSlotFailure(null);
     setBusySlot(slot);
     try {
       const result = await enterSlot(slot, { seed: DEFAULT_SEED });
       if (!result.ok) {
-        setActionError(result.message);
+        setSlotFailure({ slot, kind: result.kind ?? null, message: result.message });
         return;
       }
       navigate({ name: 'game' });
@@ -213,7 +255,10 @@ export default function MainMenu() {
       setConfirmSlot(null);
       if (!result.ok) {
         setActionError(result.message);
+        return;
       }
+      // 删除后该槽位回到空槽，旧的内联失败提示必须一并清掉。
+      setSlotFailure((current) => (current !== null && current.slot === slot ? null : current));
     } finally {
       actionBusyRef.current = false;
       setBusySlot(null);
@@ -340,6 +385,14 @@ export default function MainMenu() {
                   busy={busySlot === entry.slot}
                   disabled={!ready}
                   confirming={confirmSlot === entry.slot}
+                  versionTooNew={
+                    entry.exists && 'summary' in entry && entry.summary.version > SAVE_VERSION
+                  }
+                  failure={
+                    slotFailure !== null && slotFailure.slot === entry.slot
+                      ? { kind: slotFailure.kind, message: slotFailure.message }
+                      : null
+                  }
                   onEnter={() => void handleEnter(entry.slot)}
                   onDelete={() => void handleDelete(entry.slot)}
                   onCancelDelete={() => setConfirmSlot(null)}

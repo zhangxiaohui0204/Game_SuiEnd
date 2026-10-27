@@ -8,7 +8,8 @@
  * - DELETE /api/saves/:slot  删除双文件，成功 204。
  *
  * 宿主不解析 GameState；PUT 只扫描顶层 format/version/updatedAt/meta，
- * 用于生成 meta 摘要副本。槽位白名单天然免疫路径穿越。
+ * 用于生成 meta 摘要副本。顶层 version 接受版本白名单 [1, 2]（v1 兼容旧前端，
+ * v2 为当前写入版本）；槽位白名单天然免疫路径穿越。
  */
 #include "saves.h"
 
@@ -30,6 +31,8 @@ namespace {
 
 constexpr std::size_t kMaxSaveBytes = 8U * 1024U * 1024U;
 constexpr std::size_t kMaxMetaBytes = 512U * 1024U;
+constexpr int kMinSaveVersion = 1;
+constexpr int kMaxSaveVersion = 2;
 constexpr const char* kSlots[] = {"slot1", "slot2", "slot3"};
 constexpr const char* kSavesPrefix = "/api/saves/";
 constexpr const char* kSavesList = "/api/saves";
@@ -169,6 +172,28 @@ bool topLevelMember(const std::string& json, const std::string& key, std::string
   }
 }
 
+/** 判断版本片段是否落在宿主版本白名单内：允许可选 JSON 引号，其余必须是纯十进制整数。 */
+bool isAcceptedVersion(const std::string& raw) {
+  std::string digits = raw;
+  if (digits.size() >= 2 && digits.front() == '"' && digits.back() == '"') {
+    digits = digits.substr(1, digits.size() - 2);
+  }
+  if (digits.empty()) {
+    return false;
+  }
+  long long value = 0;
+  for (const char ch : digits) {
+    if (ch < '0' || ch > '9') {
+      return false;
+    }
+    value = value * 10 + (ch - '0');
+    if (value > kMaxSaveVersion) {
+      return false;  // 超过白名单上限直接拒绝，同时避免超长数字串溢出。
+    }
+  }
+  return value >= kMinSaveVersion;
+}
+
 /** 校验 SaveFile 顶层包络并取出四个字段；不触碰 state 内容。 */
 bool parseEnvelope(const std::string& json, std::string& format, std::string& version,
                    std::string& updatedAt, std::string& meta) {
@@ -182,7 +207,7 @@ bool parseEnvelope(const std::string& json, std::string& format, std::string& ve
   version = trim(version);
   updatedAt = trim(updatedAt);
   meta = trim(meta);
-  if (format != "\"sui-end-save\"" || version != "1") {
+  if (format != "\"sui-end-save\"" || !isAcceptedVersion(version)) {
     return false;
   }
   if (updatedAt.size() < 2 || updatedAt.front() != '"' || updatedAt.back() != '"') {

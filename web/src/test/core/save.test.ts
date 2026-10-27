@@ -47,7 +47,7 @@ describe('save 序列化与反序列化（纯函数）', () => {
     const meta = buildSaveMeta(state, SUI_617_SCENARIO.id, 60, '');
     const file = serializeSave(state, meta, '2026-10-22T08:00:00.000Z');
     const parsed: unknown = JSON.parse(JSON.stringify(file));
-    const result = deserializeSave(parsed);
+    const result = deserializeSave(parsed, { balance: data.balance });
 
     expect(result.ok).toBe(true);
     if (!result.ok) {
@@ -82,7 +82,7 @@ describe('save 序列化与反序列化（纯函数）', () => {
   it('手改 meta 或 state 后校验和不符被拒绝', () => {
     const file = JSON.parse(serializeDefault()) as Record<string, unknown>;
     (file.meta as Record<string, unknown>).playtimeSec = 9999;
-    const result = deserializeSave(file);
+    const result = deserializeSave(file, { balance: data.balance });
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -94,11 +94,13 @@ describe('save 序列化与反序列化（纯函数）', () => {
   it('format 或 version 不符被拒绝', () => {
     const wrongFormat = JSON.parse(serializeDefault()) as Record<string, unknown>;
     wrongFormat.format = 'other-game';
-    expect(deserializeSave(wrongFormat).ok).toBe(false);
+    expect(deserializeSave(wrongFormat, { balance: data.balance }).ok).toBe(false);
 
     const wrongVersion = JSON.parse(serializeDefault()) as Record<string, unknown>;
+    // 包络版本与内层 state.version 不一致（单侧手改），命中“内外版本不一致”
     wrongVersion.version = 2;
-    const result = deserializeSave(wrongVersion);
+    (wrongVersion.state as Record<string, unknown>).version = 1;
+    const result = deserializeSave(wrongVersion, { balance: data.balance });
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe('E_SAVE_VERSION');
@@ -119,7 +121,7 @@ describe('save 序列化与反序列化（纯函数）', () => {
       }
     ];
     for (const raw of cases) {
-      const result = deserializeSave(raw);
+      const result = deserializeSave(raw, { balance: data.balance });
       expect(result.ok).toBe(false);
       if (!result.ok) {
         expect(result.code).toBe('E_SAVE_VERSION');
@@ -139,7 +141,7 @@ describe('save 序列化与反序列化（纯函数）', () => {
     };
     tampered.checksum = fnv1a(JSON.stringify({ meta: tampered.meta, state: tampered.state }));
 
-    const result = deserializeSave(tampered);
+    const result = deserializeSave(tampered, { balance: data.balance });
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe('E_SAVE_VERSION');
@@ -187,7 +189,7 @@ describe('save 序列化与反序列化（纯函数）', () => {
     };
     const meta = buildSaveMeta(withArmy, SUI_617_SCENARIO.id, 60, '');
     const file = serializeSave(withArmy, meta, '2026-10-22T08:00:00.000Z');
-    const result = deserializeSave(JSON.parse(JSON.stringify(file)));
+    const result = deserializeSave(JSON.parse(JSON.stringify(file)), { balance: data.balance });
 
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -222,7 +224,7 @@ describe('save 序列化与反序列化（纯函数）', () => {
     };
     const meta = buildSaveMeta(withArmy, SUI_617_SCENARIO.id, 60, '');
     const file = serializeSave(withArmy, meta, '2026-10-22T08:00:00.000Z');
-    const result = deserializeSave(JSON.parse(JSON.stringify(file)));
+    const result = deserializeSave(JSON.parse(JSON.stringify(file)), { balance: data.balance });
 
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -251,7 +253,7 @@ describe('save 序列化与反序列化（纯函数）', () => {
     };
     const meta = buildSaveMeta(appointed, SUI_617_SCENARIO.id, 60, '');
     const file = serializeSave(appointed, meta, '2026-10-22T08:00:00.000Z');
-    const result = deserializeSave(JSON.parse(JSON.stringify(file)));
+    const result = deserializeSave(JSON.parse(JSON.stringify(file)), { balance: data.balance });
 
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -262,14 +264,18 @@ describe('save 序列化与反序列化（纯函数）', () => {
 
   it('旧档缺少 personnel 时补空切片并可读', () => {
     const file = JSON.parse(serializeDefault()) as {
+      version: number;
       meta: SaveMeta;
       state: Record<string, unknown>;
       checksum: string;
     };
+    // 构造真实 v1 旧档形态：包络与 state 版本均为 1，且缺 personnel；由迁移补齐
     delete file.state.personnel;
+    file.version = 1;
+    file.state.version = 1;
     file.checksum = fnv1a(JSON.stringify({ meta: file.meta, state: file.state }));
 
-    const result = deserializeSave(file);
+    const result = deserializeSave(file, { balance: data.balance });
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.state.personnel).toEqual({ officers: {}, captives: [] });
@@ -286,7 +292,7 @@ describe('save 序列化与反序列化（纯函数）', () => {
     file.state.personnel = { officers: 5, captives: [] };
     file.checksum = fnv1a(JSON.stringify({ meta: file.meta, state: file.state }));
 
-    const result = deserializeSave(file);
+    const result = deserializeSave(file, { balance: data.balance });
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe('E_SAVE_VERSION');

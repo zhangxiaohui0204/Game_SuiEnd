@@ -239,7 +239,7 @@ export interface PersonnelState {
 // ---------- GameState（单一权威状态，只存事实） ----------
 
 export interface GameState {
-  version: 1;
+  version: 2;
   date: GameDate;
   playerFactionId: string;
   factions: Record<string, Faction>;

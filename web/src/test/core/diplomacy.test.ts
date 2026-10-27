@@ -436,7 +436,7 @@ describe('diplomacy tick 与不变式', () => {
     };
     const meta = buildSaveMeta(state, SUI_617_SCENARIO.id, 60, '');
     const file = serializeSave(state, meta, '2026-10-22T08:00:00.000Z');
-    const result = deserializeSave(JSON.parse(JSON.stringify(file)));
+    const result = deserializeSave(JSON.parse(JSON.stringify(file)), { balance: data.balance });
 
     expect(result.ok).toBe(true);
     if (result.ok) {

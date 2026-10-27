@@ -25,7 +25,7 @@ const scenario = {
 describe('initGame', () => {
   it('生成 617 正月开局状态', () => {
     const state = initGame(data, scenario, 42);
-    expect(state.version).toBe(1);
+    expect(state.version).toBe(2);
     expect(state.date).toEqual({ year: 617, month: 1 });
     expect(state.playerFactionId).toBe('tang');
   });

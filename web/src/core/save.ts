@@ -1,19 +1,24 @@
 /**
- * 存档序列化（P1-10b，docs/superpowers/specs/2026-10-19-save-system-design.md §3）。
+ * 存档序列化（P1-10b，docs/superpowers/specs/2026-10-19-save-system-design.md §3；
+ * 版本链与顺序见 docs/superpowers/specs/2026-10-27-p4-06-save-migration-design.md）。
  *
  * 契约：
- * - SaveFile v1：format/version/createdAt/updatedAt/meta/state/checksum；
- * - checksum 是 FNV-1a（防手改，非安全用途），对 {meta,state} 的规范化 JSON 计算；
- * - 迁移链：v1 为当前版本；未来版本在 MIGRATIONS 中逐级升级，未知版本 fail-closed；
- * - 反序列化：包络 → 迁移 → state 形状校验 → checksum → assertValid → 深冻结；
- * - 任何缺失/类型错误/校验和不符都返回 E_SAVE_VERSION，绝不产生半初始化状态。
+ * - SaveFile：format/version/createdAt/updatedAt/meta/state/checksum（version 与 state.version 同为 2）；
+ * - checksum 是 FNV-1a（防手改，非安全用途），对迁移前 {meta,state} 的规范化 JSON 计算；
+ * - 反序列化九步：JSON → format → 内外版本一致 → meta → 校验和 → 迁移 → 形状 → 不变式 → 深冻结；
+ *   校验和必须在迁移之前，否则迁移改动 state 会让合法旧档被误判损坏；
+ * - 迁移链：MIGRATIONS[n] 逐级升版本，缺步骤或宿主版本过高一律 fail-closed；
+ * - 任何缺失/类型错误/校验和不符都返回 E_SAVE_VERSION，绝不产生半初始化状态、绝不抛异常。
  */
 import { CitySchema, FactionSchema, OfficerSchema } from '../data/schemas';
+import { armyQuality, cityGarrisonMix, cityGarrisonQuality } from './battle';
+import { manpowerCap } from './economy';
 import { LOG_LIMIT, turnIndex } from './log';
 import { assertValid, deepFreeze } from './state';
 import type {
   Army,
-  ErrorCode,
+  Balance,
+  City,
   GameDate,
   GameState,
   LogEntry,
@@ -26,7 +31,7 @@ import type {
 } from './types';
 
 export const SAVE_FORMAT = 'sui-end-save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveMeta {
   factionId: string;
@@ -49,8 +54,12 @@ export interface SaveFile {
   checksum: string;
 }
 
+/** 失败种类：版本高于当前 → too-new（提示升级游戏）；其余全部 → corrupt。 */
+export type SaveFailureKind = 'too-new' | 'corrupt';
+
 export type DeserializeResult =
-  { ok: true; state: GameState } | { ok: false; code: ErrorCode; message: string };
+  | { ok: true; state: GameState }
+  | { ok: false; code: 'E_SAVE_VERSION'; kind: SaveFailureKind; message: string };
 
 /** FNV-1a 32 位；输出 8 位十六进制小写。 */
 export function fnv1a(text: string): string {
@@ -378,78 +387,231 @@ function isMeta(value: unknown): value is SaveMeta {
   return value.thumbnail.length <= 70_000;
 }
 
-/** 迁移链：key 为存档版本，返回升级到下一版本的视图；当前只有 v1。 */
-const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {
-  1: (raw) => raw
-};
+// ---------- 迁移链（v1 → v2 起） ----------
 
-function fail(message: string): DeserializeResult {
-  return { ok: false, code: 'E_SAVE_VERSION', message };
+/** 迁移上下文：回填兵役池等字段需要平衡配置，与 initGame 同源。 */
+export interface MigrationContext {
+  balance: Balance;
 }
 
-/** 旧档没有 personnel 字段；checksum 校验通过后补空切片，再走不变式校验。 */
-function withPersonnel(state: GameState): GameState {
-  if (state.personnel !== undefined) {
-    return state;
+/** 单步迁移：输入原始包络，返回升级一级后的包络。 */
+type MigrationStep = (
+  file: Record<string, unknown>,
+  context: MigrationContext
+) => Record<string, unknown>;
+
+const TROOP_KEY_NAMES = ['infantry', 'cavalry', 'archer', 'navy'] as const;
+const QUALITY_KEY_NAMES = ['rookie', 'veteran', 'elite'] as const;
+
+/**
+ * 求一组字段的整数之和；任一字段缺失或非整数返回 null。
+ * 迁移在形状校验之前运行，原始数据可能是畸形对象，故一律防御性取值。
+ */
+function sumIntegerFields(value: unknown, keys: readonly string[]): number | null {
+  if (!isRecord(value)) {
+    return null;
   }
-  return { ...state, personnel: { officers: {}, captives: [] } };
+  let sum = 0;
+  for (const key of keys) {
+    const item = value[key];
+    if (typeof item !== 'number' || !Number.isInteger(item)) {
+      return null;
+    }
+    sum += item;
+  }
+  return sum;
 }
 
-/** 反序列化入口：接受已 JSON.parse 的值或字符串，fail-closed。 */
-export function deserializeSave(raw: unknown): DeserializeResult {
+/**
+ * v1 → v2：补齐 P4 新增字段（兵役池/马匹/兵种质量/人事）并升版本号。
+ * 只补齐与规范化，不改写已有合法数值、不删除字段；口径与运行时兜底函数一致。
+ */
+function migrateV1ToV2(
+  file: Record<string, unknown>,
+  context: MigrationContext
+): Record<string, unknown> {
+  const { balance } = context;
+  const rawState = file.state;
+  if (!isRecord(rawState)) {
+    // state 非对象：仅升包络版本，交给后续形状校验报 corrupt。
+    return { ...file, version: SAVE_VERSION };
+  }
+
+  const state: Record<string, unknown> = { ...rawState, version: SAVE_VERSION };
+
+  // 城池：manpower / garrisonMix / garrisonQuality
+  if (isRecord(rawState.cities)) {
+    const cities: Record<string, unknown> = {};
+    for (const [cityId, rawCity] of Object.entries(rawState.cities)) {
+      // garrison/terrain 不可用时跳过整城回填（保持原值，交给形状校验报错）。
+      if (
+        !isRecord(rawCity) ||
+        typeof rawCity.garrison !== 'number' ||
+        !Number.isInteger(rawCity.garrison) ||
+        typeof rawCity.terrain !== 'string'
+      ) {
+        cities[cityId] = rawCity;
+        continue;
+      }
+      const city = rawCity as unknown as City;
+      const nextCity: Record<string, unknown> = { ...rawCity };
+      if (typeof nextCity.manpower !== 'number') {
+        nextCity.manpower = Math.max(0, manpowerCap(city, balance) - city.garrison);
+      }
+      if (sumIntegerFields(nextCity.garrisonMix, TROOP_KEY_NAMES) !== city.garrison) {
+        nextCity.garrisonMix = cityGarrisonMix(city, balance);
+      }
+      if (sumIntegerFields(nextCity.garrisonQuality, QUALITY_KEY_NAMES) !== city.garrison) {
+        nextCity.garrisonQuality = cityGarrisonQuality(city);
+      }
+      cities[cityId] = nextCity;
+    }
+    state.cities = cities;
+  }
+
+  // 势力：horses 按 initialHorses 一次性发放
+  if (isRecord(rawState.factions)) {
+    const factions: Record<string, unknown> = {};
+    for (const [factionId, rawFaction] of Object.entries(rawState.factions)) {
+      if (!isRecord(rawFaction)) {
+        factions[factionId] = rawFaction;
+        continue;
+      }
+      const nextFaction: Record<string, unknown> = { ...rawFaction };
+      if (typeof nextFaction.horses !== 'number') {
+        nextFaction.horses = balance.factionTraits?.[factionId]?.initialHorses ?? 0;
+      }
+      factions[factionId] = nextFaction;
+    }
+    state.factions = factions;
+  }
+
+  // 军团：quality（缺省或总数与兵力不符时按全劲旅兜底）
+  if (isRecord(rawState.armies)) {
+    const armies: Record<string, unknown> = {};
+    for (const [armyId, rawArmy] of Object.entries(rawState.armies)) {
+      const troopTotal = isRecord(rawArmy)
+        ? sumIntegerFields(rawArmy.troops, TROOP_KEY_NAMES)
+        : null;
+      if (!isRecord(rawArmy) || troopTotal === null) {
+        armies[armyId] = rawArmy;
+        continue;
+      }
+      const nextArmy: Record<string, unknown> = { ...rawArmy };
+      if (sumIntegerFields(nextArmy.quality, QUALITY_KEY_NAMES) !== troopTotal) {
+        nextArmy.quality = armyQuality(rawArmy as unknown as Army);
+      }
+      armies[armyId] = nextArmy;
+    }
+    state.armies = armies;
+  }
+
+  // 人事：旧档缺 personnel 时补空切片（语义同原 withPersonnel）
+  if (state.personnel === undefined) {
+    state.personnel = { officers: {}, captives: [] };
+  }
+
+  return { ...file, version: SAVE_VERSION, state };
+}
+
+/** 迁移链：key 为存档版本，返回升级到下一版本的视图。 */
+const MIGRATIONS: Record<number, MigrationStep> = { 1: migrateV1ToV2 };
+
+function fail(kind: SaveFailureKind, message: string): DeserializeResult {
+  return { ok: false, code: 'E_SAVE_VERSION', kind, message };
+}
+
+/** 反序列化入口：接受已 JSON.parse 的值或字符串，fail-closed（九步见文件头）。 */
+export function deserializeSave(raw: unknown, context: MigrationContext): DeserializeResult {
+  // 1. JSON 可解析且为对象
   let file: unknown = raw;
   if (typeof raw === 'string') {
     try {
       file = JSON.parse(raw);
     } catch {
-      return fail('存档不是合法 JSON');
+      return fail('corrupt', '存档不是合法 JSON');
     }
   }
   if (!isRecord(file)) {
-    return fail('存档必须是 JSON 对象');
-  }
-  if (file.format !== SAVE_FORMAT) {
-    return fail(`存档格式不符：期望 ${SAVE_FORMAT}`);
-  }
-  if (typeof file.version !== 'number' || !Number.isInteger(file.version)) {
-    return fail('存档版本字段非法');
+    return fail('corrupt', '存档必须是 JSON 对象');
   }
 
-  // 迁移链：从存档版本逐级升级到当前版本；缺口即 fail-closed。
+  // 2. format
+  if (file.format !== SAVE_FORMAT) {
+    return fail('corrupt', `存档格式不符：期望 ${SAVE_FORMAT}`);
+  }
+
+  // 3. 包络版本为整数，且与内层 state.version 相等（防止手改包络绕过/伪造迁移）
+  const envelopeVersion = file.version;
+  if (typeof envelopeVersion !== 'number' || !Number.isInteger(envelopeVersion)) {
+    return fail('corrupt', '存档版本字段非法');
+  }
+  if (!isRecord(file.state)) {
+    return fail('corrupt', '存档 state 必须是 JSON 对象');
+  }
+  const stateVersion = file.state.version;
+  if (typeof stateVersion !== 'number' || !Number.isInteger(stateVersion)) {
+    return fail('corrupt', '存档版本字段非法');
+  }
+  if (stateVersion !== envelopeVersion) {
+    return fail('corrupt', `存档版本不一致：包络 v${envelopeVersion}，state v${stateVersion}`);
+  }
+  // 版本高于当前：尽早判定。这类档的校验和算法可能已随新版本变化，
+  // 若放到校验和之后会被误报成"损坏"，而"请升级游戏"才是可行动的提示。
+  if (envelopeVersion > SAVE_VERSION) {
+    return fail(
+      'too-new',
+      `存档版本 ${envelopeVersion} 高于当前支持的 ${SAVE_VERSION}，请升级游戏`
+    );
+  }
+
+  // 4. meta 形状
+  if (!isMeta(file.meta)) {
+    return fail('corrupt', '存档 meta 缺少合法字段');
+  }
+
+  // 5. 校验和必须在迁移之前：历史旧档的校验和是对未迁移载荷计算的
+  const expected = checksumOf(file.meta, file.state as unknown as GameState);
+  if (file.checksum !== expected) {
+    return fail('corrupt', '存档校验和不符，文件可能被修改或损坏');
+  }
+
+  // 6. 版本链迁移；缺步骤 → corrupt（"高于当前"已在第 3 步判定）
   let current = file;
-  let version = file.version as number;
+  let version = envelopeVersion;
   while (version < SAVE_VERSION) {
     const migrate = MIGRATIONS[version];
     if (migrate === undefined) {
-      return fail(`缺少从存档版本 ${version} 升级的迁移步骤`);
+      return fail('corrupt', `缺少从存档版本 ${version} 升级的迁移步骤`);
     }
-    current = migrate(current);
+    try {
+      current = migrate(current, context);
+    } catch (error) {
+      return fail(
+        'corrupt',
+        `存档迁移失败：${error instanceof Error ? error.message : String(error)}`
+      );
+    }
     version += 1;
   }
-  if (version !== SAVE_VERSION) {
-    return fail(`存档版本 ${version} 高于当前支持的 ${SAVE_VERSION}，请升级游戏`);
-  }
 
-  if (!isMeta(current.meta)) {
-    return fail('存档 meta 缺少合法字段');
-  }
+  // 7. 迁移后形状校验（要求 state.version === SAVE_VERSION）
   if (!validateStateShape(current.state)) {
-    return fail('存档 state 形状校验失败');
+    return fail('corrupt', '存档 state 形状校验失败');
   }
 
-  const expected = checksumOf(current.meta, current.state as GameState);
-  if (current.checksum !== expected) {
-    return fail('存档校验和不符，文件可能被修改或损坏');
-  }
-
-  const normalized = withPersonnel(current.state as GameState);
+  // 8. 不变式校验
   try {
-    assertValid(normalized);
+    assertValid(current.state as GameState);
   } catch (error) {
-    return fail(`存档未通过不变式校验：${error instanceof Error ? error.message : String(error)}`);
+    return fail(
+      'corrupt',
+      `存档未通过不变式校验：${error instanceof Error ? error.message : String(error)}`
+    );
   }
 
-  return { ok: true, state: deepFreeze(normalized) };
+  // 9. 深冻结
+  return { ok: true, state: deepFreeze(current.state as GameState) };
 }
 
 export function serializeSave(state: GameState, meta: SaveMeta, timestamp: string): SaveFile {

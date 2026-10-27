@@ -121,7 +121,7 @@ describe('succession 寿命与立储', () => {
     const state = withHeir(base, 'li_shimin');
     const meta = buildSaveMeta(state, SUI_617_SCENARIO.id, 60, '');
     const file = serializeSave(state, meta, '2026-10-23T08:00:00.000Z');
-    const loaded = deserializeSave(JSON.parse(JSON.stringify(file)));
+    const loaded = deserializeSave(JSON.parse(JSON.stringify(file)), { balance: data.balance });
     expect(loaded.ok).toBe(true);
     if (loaded.ok) {
       expect(loaded.state.factions['tang']?.heirId).toBe('li_shimin');

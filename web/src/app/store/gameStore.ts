@@ -10,7 +10,13 @@ import {
   execute,
   type Availability
 } from '../../core/commands';
-import { buildSaveMeta, deserializeSave, serializeSave, type SaveMeta } from '../../core/save';
+import {
+  buildSaveMeta,
+  deserializeSave,
+  serializeSave,
+  type SaveFailureKind,
+  type SaveMeta
+} from '../../core/save';
 import { initGame } from '../../core/state';
 import type { Command, CommandResult, GameState, Scenario } from '../../core/types';
 import type { GameData, MapData } from '../../data/schemas';
@@ -41,8 +47,9 @@ export interface StartOptions {
   scenario?: Scenario;
 }
 
-/** 选槽/存读档结果。 */
-export type SlotActionResult = { ok: true } | { ok: false; message: string };
+/** 选槽/存读档结果；读档失败时透出失败种类，供主菜单做差异化提示。 */
+export type SlotActionResult =
+  { ok: true } | { ok: false; message: string; kind?: SaveFailureKind };
 
 export function createUiState(): UiState {
   return { activePanel: 'map', selectedCityId: null };
@@ -272,9 +279,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (entry.exists) {
       try {
         const raw = await readSlot(slot);
-        const result = deserializeSave(raw);
+        const result = deserializeSave(raw, { balance: data.balance });
         if (!result.ok) {
-          return { ok: false, message: `${result.code} · ${result.message}` };
+          return { ok: false, message: `${result.code} · ${result.message}`, kind: result.kind };
         }
         const envelope = raw as { meta?: SaveMeta; createdAt?: string };
         set({

@@ -29,6 +29,11 @@ describe('P4-05c-b 历史版图与武将分布', () => {
     });
     expect(balanceJson.ai.factions['tang']?.attackThreshold).toBe(0.7);
     expect(balanceJson.ai.factions['xia']?.attackThreshold).toBe(0.45);
+    expect(balanceJson.ai.factions['wei']?.attackThreshold).toBe(0.4);
+    expect(balanceJson.combat.factionModifiers?.wei).toEqual({
+      attack: 1.8,
+      defense: 1.5
+    });
   });
 
   it('军团上限按历史版图校准为 3', () => {

@@ -14,14 +14,14 @@ const data = validateGameData({
 });
 
 describe('P4-05c-d 势力战斗修正验收', () => {
-  it('10 局 15 年轮换玩家：非唐胜者、无错误、产生攻城/灭国', () => {
+  it('20 局 15 年轮换玩家：至少两个非唐胜者、无错误、产生攻城/灭国', () => {
     let unified = 0;
     let captures = 0;
     let eliminations = 0;
     const winners = new Set<string>();
     const players = data.factions.map((faction) => faction.id);
 
-    for (let index = 0; index < 10; index += 1) {
+    for (let index = 0; index < 20; index += 1) {
       const playerFactionId = players[index % players.length]!;
       const result = simulateGame(data, {
         seed: 617 + index,
@@ -41,7 +41,7 @@ describe('P4-05c-d 势力战斗修正验收', () => {
     expect(unified).toBeGreaterThan(0);
     expect(captures).toBeGreaterThan(0);
     expect(eliminations).toBeGreaterThan(0);
-    expect(winners.size).toBeGreaterThan(0);
+    expect(winners.size).toBeGreaterThan(1);
     expect(winners.has('tang')).toBe(false);
   });
 });

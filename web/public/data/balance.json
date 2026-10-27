@@ -53,6 +53,14 @@
       "wei": { "attack": 1.25, "defense": 1.15 },
       "wu": { "attack": 1.0, "defense": 1.0 }
     },
+    "factionModifiers": {
+      "tang": { "attack": 0.75, "defense": 0.95 },
+      "zheng": { "attack": 1.0, "defense": 1.0 },
+      "xia": { "attack": 1.8, "defense": 1.5 },
+      "sui": { "attack": 1.0, "defense": 1.0 },
+      "wei": { "attack": 1.8, "defense": 1.5 },
+      "wu": { "attack": 1.0, "defense": 1.0 }
+    },
     "cityDefenseDivisor": 100,
     "terrain": {
       "plain": { "infantry": 1.0, "cavalry": 1.1, "archer": 0.95, "navy": 0.3, "defense": 1.0, "initialMix": { "infantry": 0.6, "cavalry": 0.25, "archer": 0.15, "navy": 0.0 }, "recruitMix": { "infantry": 0.6, "cavalry": 0.25, "archer": 0.15, "navy": 0.0 } },
@@ -699,7 +707,7 @@
         "caution": 0.7,
         "minGarrison": 1500,
         "armyRatio": 0.4,
-        "attackThreshold": 0.5,
+        "attackThreshold": 0.4,
         "minMorale": 50,
         "recruitGold": 200,
         "preferredPolicyId": "fortify",
@@ -718,6 +726,19 @@
         "preferredPolicyId": "fubing",
         "preferredFormation": "wedge",
         "develop": ["reclaim", "drill", "commerce", "patrol"]
+      },
+      "wei": {
+        "aggression": 0.8,
+        "economy": 0.45,
+        "caution": 0.35,
+        "minGarrison": 1000,
+        "armyRatio": 0.5,
+        "attackThreshold": 0.4,
+        "minMorale": 40,
+        "recruitGold": 250,
+        "preferredPolicyId": "juntian",
+        "preferredFormation": "fish_scale",
+        "develop": ["reclaim", "commerce", "drill", "patrol"]
       }
     }
   },

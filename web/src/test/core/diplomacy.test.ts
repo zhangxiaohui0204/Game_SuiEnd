@@ -27,6 +27,21 @@ const data = validateGameData({
 const base = initGame(data, SUI_617_SCENARIO, 42);
 const ctx = { actorFactionId: 'tang', balance: data.balance };
 
+/** 历史版图中夏有 4 城；这些用例仍需要一个“仅剩一城”的目标。 */
+function withOnlyXiaCity(state: GameState): GameState {
+  return {
+    ...state,
+    cities: Object.fromEntries(
+      Object.entries(state.cities).map(([id, city]) => [
+        id,
+        city.factionId === 'xia' && id !== 'mingzhou'
+          ? { ...city, factionId: 'tang', governorId: null }
+          : city
+      ])
+    )
+  };
+}
+
 function withRelation(state: GameState, target: string, value: number): GameState {
   return {
     ...state,
@@ -268,7 +283,7 @@ describe('diplomacy 次月答复与条约', () => {
     }
 
     const weak = {
-      ...base,
+      ...withOnlyXiaCity(base),
       cities: {
         ...base.cities,
         luoyang: { ...base.cities.luoyang!, garrison: 100 }
@@ -302,7 +317,7 @@ describe('diplomacy 次月答复与条约', () => {
 
   it('劝降接受后和平吞并目标势力，政策槽位冲突自动让位', () => {
     const weak = {
-      ...base,
+      ...withOnlyXiaCity(base),
       factions: {
         ...base.factions,
         xia: { ...base.factions['xia']!, prestige: 20 }
@@ -359,9 +374,9 @@ describe('diplomacy tick 与不变式', () => {
 
   it('势力被灭后其条约在 tick 中清理', () => {
     const conquered = {
-      ...base,
+      ...withOnlyXiaCity(base),
       cities: {
-        ...base.cities,
+        ...withOnlyXiaCity(base).cities,
         mingzhou: { ...base.cities.mingzhou!, factionId: 'tang', governorId: null }
       },
       treaties: [

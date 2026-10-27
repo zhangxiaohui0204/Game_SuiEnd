@@ -195,7 +195,7 @@
   {
     "id": "shangdang",
     "name": "上党",
-    "factionId": "tang",
+    "factionId": "xia",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -312,7 +312,7 @@
   {
     "id": "qinzhou",
     "name": "秦州",
-    "factionId": "tang",
+    "factionId": "wei",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -337,7 +337,7 @@
   {
     "id": "hanzhong",
     "name": "汉中",
-    "factionId": "tang",
+    "factionId": "wei",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -362,7 +362,7 @@
   {
     "id": "chengdu",
     "name": "成都",
-    "factionId": "tang",
+    "factionId": "wei",
     "population": 900000,
     "morale": 60,
     "order": 60,
@@ -408,7 +408,7 @@
   {
     "id": "ye",
     "name": "邺城",
-    "factionId": "zheng",
+    "factionId": "xia",
     "population": 700000,
     "morale": 60,
     "order": 60,
@@ -420,7 +420,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": "wang_xuan",
+    "governorId": "wang_hong",
     "adjacent": [
       "jizhou",
       "mingzhou",
@@ -554,7 +554,7 @@
   {
     "id": "jizhou",
     "name": "冀州",
-    "factionId": "sui",
+    "factionId": "xia",
     "population": 500000,
     "morale": 60,
     "order": 60,
@@ -566,7 +566,7 @@
     "training": 55,
     "food": 30000,
     "gold": 10000,
-    "governorId": "sui_zhang_heng",
+    "governorId": "sui_guo_yan",
     "adjacent": [
       "qingzhou",
       "wei",
@@ -790,7 +790,7 @@
   {
     "id": "changsha",
     "name": "长沙",
-    "factionId": "wei",
+    "factionId": "wu",
     "population": 500000,
     "morale": 60,
     "order": 60,

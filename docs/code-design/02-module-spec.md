@@ -402,6 +402,7 @@ function formatLog(entry: LogEntry): string;
 | P4-05a AI 推进 | 低驻军征兵、边境编军、持续进攻 | `ai`、`balance.ai` | 复用命令层 |
 | P4-05b AI 统一 | 编军候选回退、残军解散、边境集结、2 军团 | `ai`、`balance.ai` | 复用命令层 |
 | P4-05c 平衡公平性 | 玩家势力轮换、反领先者合攻 | `sim`、`ai` | 复用命令层 |
+| P4-05c-b 历史版图 | 10/7/4/7/7/5 城池、武将/太守、数据测试 | `cities.json`、`officers.json` | 不新增命令 |
 | `report` | 战斗报告、回合摘要 | props | — |
 | `gallery` | 人物图鉴、筛选、剪影 | selectors | UI 状态 |
 | `save` | 存档槽、设置、读档确认 | store | dispatch/IO |

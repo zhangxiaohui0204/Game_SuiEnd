@@ -57,7 +57,14 @@ function withWeakMingzhou(state: typeof base) {
   return {
     ...state,
     cities: {
-      ...state.cities,
+      ...Object.fromEntries(
+        Object.entries(state.cities).map(([id, city]) => [
+          id,
+          city.factionId === 'xia' && id !== 'mingzhou'
+            ? { ...city, factionId: 'tang', governorId: null }
+            : city
+        ])
+      ),
       mingzhou: { ...state.cities.mingzhou, garrison: 300 }
     }
   };

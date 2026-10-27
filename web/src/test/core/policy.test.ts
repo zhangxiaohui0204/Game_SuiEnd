@@ -21,6 +21,18 @@ const data = validateGameData({
 const base = initGame(data, SUI_617_SCENARIO, 42);
 const ctx = { actorFactionId: 'tang', balance: data.balance };
 
+function withoutXiaCities(state: GameState): GameState {
+  return {
+    ...state,
+    cities: Object.fromEntries(
+      Object.entries(state.cities).map(([id, city]) => [
+        id,
+        city.factionId === 'xia' ? { ...city, factionId: 'tang', governorId: null } : city
+      ])
+    )
+  };
+}
+
 function enact(state: GameState, policyId: string, slot: number, replace = false) {
   return execute(state, { type: 'policy.enact', policyId, slot, replace }, ctx);
 }
@@ -234,11 +246,7 @@ describe('policy 月度推进与效果', () => {
 
   it('势力灭亡后其政策在推进中清理', () => {
     const conquered: GameState = {
-      ...base,
-      cities: {
-        ...base.cities,
-        mingzhou: { ...base.cities['mingzhou']!, factionId: 'tang', governorId: null }
-      },
+      ...withoutXiaCities(base),
       policies: [
         {
           id: 'juntian',

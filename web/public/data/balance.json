@@ -657,7 +657,7 @@
   ],
   "ai": {
     "budget": { "maxCommands": 50, "maxEvaluations": 200 },
-    "maxArmiesPerFaction": 2,
+    "maxArmiesPerFaction": 3,
     "defaultProfile": {
       "aggression": 0.5,
       "economy": 0.5,

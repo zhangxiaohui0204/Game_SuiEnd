@@ -364,7 +364,7 @@
   {
     "id": "li_xuanba",
     "name": "李玄霸",
-    "factionId": "tang",
+    "factionId": "xia",
     "cityId": "shangdang",
     "stats": {
       "lead": 80,
@@ -495,7 +495,7 @@
   {
     "id": "cheng_yaojin",
     "name": "程咬金",
-    "factionId": "tang",
+    "factionId": "wei",
     "cityId": "qinzhou",
     "stats": {
       "lead": 80,
@@ -521,7 +521,7 @@
   {
     "id": "luo_shixin",
     "name": "罗士信",
-    "factionId": "tang",
+    "factionId": "wei",
     "cityId": "hanzhong",
     "stats": {
       "lead": 76,
@@ -547,7 +547,7 @@
   {
     "id": "qu_tutong",
     "name": "屈突通",
-    "factionId": "tang",
+    "factionId": "wei",
     "cityId": "chengdu",
     "stats": {
       "lead": 77,
@@ -701,7 +701,7 @@
   {
     "id": "liu_zhengui",
     "name": "刘政会",
-    "factionId": "tang",
+    "factionId": "xia",
     "cityId": "shangdang",
     "stats": {
       "lead": 65,
@@ -854,7 +854,7 @@
     "id": "wang_xuan",
     "name": "王玄",
     "factionId": "zheng",
-    "cityId": "ye",
+    "cityId": "luoyang",
     "stats": {
       "lead": 66,
       "might": 56,
@@ -878,7 +878,7 @@
   {
     "id": "wang_hong",
     "name": "王弘",
-    "factionId": "zheng",
+    "factionId": "xia",
     "cityId": "ye",
     "stats": {
       "lead": 57,
@@ -1442,7 +1442,7 @@
   {
     "id": "sui_zhang_heng",
     "name": "张衡",
-    "factionId": "sui",
+    "factionId": "xia",
     "cityId": "jizhou",
     "stats": {
       "lead": 64,
@@ -1466,7 +1466,7 @@
   {
     "id": "sui_guo_yan",
     "name": "郭衍",
-    "factionId": "sui",
+    "factionId": "xia",
     "cityId": "jizhou",
     "stats": {
       "lead": 78,
@@ -1749,7 +1749,7 @@
   {
     "id": "wei_luo_yi",
     "name": "罗义",
-    "factionId": "wei",
+    "factionId": "wu",
     "cityId": "changsha",
     "stats": {
       "lead": 66,
@@ -1773,7 +1773,7 @@
   {
     "id": "wei_fang_yanzao",
     "name": "房彦藻",
-    "factionId": "wei",
+    "factionId": "wu",
     "cityId": "changsha",
     "stats": {
       "lead": 57,

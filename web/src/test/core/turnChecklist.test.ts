@@ -27,7 +27,7 @@ describe('结束回合检查清单（纯函数）', () => {
     ).toBe(true);
     expect(checklist.critical.some((item) => item.kind === 'foodShortage')).toBe(false);
     const unacted = checklist.optional.filter((item) => item.kind === 'unactedCity');
-    expect(unacted).toHaveLength(14);
+    expect(unacted).toHaveLength(10);
     expect(checklist.optional.filter((item) => item.kind === 'vacantGovernor')).toHaveLength(0);
   });
 

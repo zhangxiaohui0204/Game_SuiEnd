@@ -656,16 +656,13 @@ button.ghost:disabled {
 }
 
 .map-node-inner {
+  /* P4-07：不使用 transform 缩放。SVG <g> 缩放会触发重栅格化，实测悬停 40 城
+     时从 60fps 掉到 54–55fps；改用节点描边高亮保持悬停/键盘可达反馈。 */
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 160ms ease;
 }
 
-.map-node:hover .map-node-inner,
-.map-node:focus-visible .map-node-inner {
-  transform: scale(1.12);
-}
-
+.map-node:hover .map-node-body,
 .map-node:focus-visible .map-node-body {
   stroke: var(--gold-bright);
   stroke-width: 3;
@@ -805,7 +802,8 @@ button.ghost:disabled {
   inset: 0;
   z-index: 20;
   background: rgba(8, 7, 5, 0.62);
-  backdrop-filter: blur(2px);
+  /* P4-07：不使用 backdrop-filter。满屏模糊在软件合成下会触发整屏重绘，
+     实测把抽屉挂载帧从 ~17ms 拉到 ~250ms；0.62 不透明度已足够压暗背景。 */
 }
 
 .city-drawer {
@@ -2712,10 +2710,6 @@ img.officer-portrait {
   fill: var(--dim);
 }
 
-.map-node.blocked .map-node-inner {
-  transform: none;
-}
-
 .map-node.origin .map-node-march-ring {
   fill: none;
   stroke: rgba(235, 227, 211, 0.65);
@@ -3670,7 +3664,8 @@ button.danger:disabled {
   inset: 0;
   z-index: 80;
   background: rgba(8, 8, 6, 0.78);
-  backdrop-filter: blur(2px);
+  /* P4-07：不使用 backdrop-filter。满屏模糊在软件合成下会触发整屏重绘，
+     实测把遮罩挂载帧从 ~17ms 拉到 ~250ms；0.78 不透明度已足够压暗背景。 */
 }
 
 .event-dialog {

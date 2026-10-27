@@ -11,6 +11,8 @@
     "test": "vitest run --passWithNoTests",
     "sim": "vite-node src/sim/run.ts",
     "check:events": "vitest run src/test/data/events.test.ts",
+    "perf:rules": "vite-node src/perf/benchTurn.ts",
+    "perf:probe": "node scripts/perf-probe.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

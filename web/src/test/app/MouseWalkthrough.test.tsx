@@ -54,16 +54,17 @@ describe('P3-09 纯鼠标走查', () => {
     expect(agriculture).toBeGreaterThan(55);
 
     await user.click(screen.getByRole('button', { name: '关闭详情' }));
+    // 以下面板改为 React.lazy：等各自 chunk 解析完成再断言。
     await user.click(screen.getByRole('button', { name: '人事' }));
-    expect(screen.getByRole('region', { name: '人事面板' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: '人事面板' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '军务' }));
-    expect(screen.getByRole('region', { name: '军务面板' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: '军务面板' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '外交' }));
-    expect(screen.getByRole('region', { name: '外交面板' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: '外交面板' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '朝政' }));
-    expect(screen.getByRole('region', { name: '政策面板' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: '政策面板' })).toBeTruthy();
   });
 });

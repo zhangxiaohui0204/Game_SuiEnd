@@ -41,6 +41,8 @@ afterEach(() => {
 async function openDiplomacy(user: ReturnType<typeof userEvent.setup>) {
   render(<GameShell />);
   await user.click(screen.getByRole('button', { name: '外交' }));
+  // 面板改为 React.lazy：等首个 chunk 解析完成，后续断言才是同步的。
+  await screen.findByRole('region', { name: '外交面板' });
 }
 
 function factionList() {

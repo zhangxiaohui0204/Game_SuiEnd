@@ -107,11 +107,28 @@ export default function PersonnelScreen() {
     [game, factionId]
   );
 
+  // 80 将列表的“筛选 + 排序”是重派生计算：只在列表源或筛选/排序条件变化时重算。
+  const source = tab === 'unaffiliated' ? unaffiliated : factionOfficers;
+  const visible = useMemo(
+    () =>
+      source
+        .filter((officer) =>
+          tab === 'unaffiliated' ? true : matchesLoyalty(officer.loyalty, loyalty)
+        )
+        .filter((officer) => cityFilter === 'all' || officer.cityId === cityFilter)
+        .filter((officer) => trait === 'all' || officer.traits.includes(trait))
+        .sort(
+          (a, b) =>
+            sortValue(b, sortKey) - sortValue(a, sortKey) ||
+            a.name.localeCompare(b.name, 'zh-Hans-CN')
+        ),
+    [source, tab, loyalty, cityFilter, trait, sortKey]
+  );
+
   if (!game || !data || faction === undefined) {
     return null;
   }
 
-  const source = tab === 'unaffiliated' ? unaffiliated : factionOfficers;
   const cityOptions = Array.from(
     new Map(
       source
@@ -124,14 +141,6 @@ export default function PersonnelScreen() {
     a.localeCompare(b, 'zh-Hans-CN')
   );
 
-  const visible = source
-    .filter((officer) => (tab === 'unaffiliated' ? true : matchesLoyalty(officer.loyalty, loyalty)))
-    .filter((officer) => cityFilter === 'all' || officer.cityId === cityFilter)
-    .filter((officer) => trait === 'all' || officer.traits.includes(trait))
-    .sort(
-      (a, b) =>
-        sortValue(b, sortKey) - sortValue(a, sortKey) || a.name.localeCompare(b.name, 'zh-Hans-CN')
-    );
   const selected = selectedId === null ? undefined : game.officers[selectedId];
   const selectedPost = selected === undefined ? null : heldPostOf(game, selected.id, factionId);
   const vacantPosts = listVacantPosts(game, factionId, data.balance);

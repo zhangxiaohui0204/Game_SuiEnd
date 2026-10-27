@@ -104,7 +104,8 @@ describe('P3-04 战前/战报/俘虏', () => {
     render(<GameShell />);
 
     await user.click(screen.getByRole('button', { name: '军务' }));
-    await user.click(screen.getByRole('button', { name: '战前军令' }));
+    // 军务面板改为 React.lazy：等首个 chunk 解析完成再点卡片动作。
+    await user.click(await screen.findByRole('button', { name: '战前军令' }));
 
     const dialog = await screen.findByRole('dialog', { name: '战前军令' });
     await user.click(within(dialog).getByRole('button', { name: /方圆/ }));

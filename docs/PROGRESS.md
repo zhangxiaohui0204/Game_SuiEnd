@@ -4,9 +4,9 @@
 | --- | --- |
 | 最后更新 | 2026-10-27 |
 | 当前分支 | `feat/p0-scaffold` |
-| 编写基线 | `ff4129e`（P4-04b 提交；本文档改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；**P4-06 存档迁移 DONE（存档版本升 v2）**；下一步 P4-07 性能与缓存 |
-| 测试基线 | 500 passed；typecheck / lint / prettier / build 通过；宿主 v1/v2 白名单冒烟通过（真实 v2 档 PUT 204 / 列表 version=2 / GET 200 / DELETE 204）；100 局 × 15 年兵役/马匹模拟 56.9s；真实 Firefox 视口检查通过 |
+| 编写基线 | `daddba7`（P4-06 提交；本文档改动未提交） |
+| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；**P4-07 性能与缓存 DONE**；下一步 P4-08 Windows 打包 |
+| 测试基线 | 515 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；宿主静态缓存与 v1/v2 白名单冒烟通过 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -54,6 +54,7 @@
 - P4-05a AI 补员/多军团已完成：低驻军征兵、边境优先编军、最多 2 军团、持续进攻。
 - P4-05b AI 推进/统一已完成：编军候选回退、断粮残军解散、腹地军团边境集结；100 局 15 年统一率 32%。
 - P4-06 存档迁移已完成：存档版本升 v2，新增真实可执行的 v1→v2 迁移链（校验和先于迁移、字段回填与运行时兜底同源）；宿主版本白名单 `[1, 2]`；主菜单对"版本过高/损坏档"给出差异化提示与删除引导；真实 v1 fixture 回归 + 宿主端到端冒烟通过。
+- P4-07 性能与缓存已完成：结算 p95 6.17ms、warm p95 帧时间 17.16ms、游戏内存增量 202–207MB；修复两处真实卡顿（overlay `backdrop-filter` 与地图节点缩放），地图静态层/节点 memo、军务 `can` 扫描收敛、面板懒加载（主 chunk 264.7→193.0KB）、立绘 LRU、宿主静态缓存分层；实测报告 `docs/qa/p4-07-perf-report.md`。
 
 ## 2. 当前进度
 
@@ -65,7 +66,7 @@
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
-| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-07 ~ P4-12 TODO |
+| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06、P4-07 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-08 ~ P4-12 TODO |
 | P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
 
 ### P1 任务
@@ -650,9 +651,32 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 
 **下一步**：P4-07 性能与缓存。
 
+## 6.39 P4-07 已完成：性能与缓存
+
+设计稿 `docs/superpowers/specs/2026-10-27-p4-07-performance-cache-design.md`，实施计划 `docs/superpowers/plans/2026-10-27-p4-07-performance-cache.md`，实测报告 `docs/qa/p4-07-perf-report.md`。
+
+- **结算耗时**：`npm run perf:rules` 在 632-01 晚期局面（40 城 / 3 军团 / 80 将）连跑 60 回合，**p50 5.36ms / p95 6.17ms / max 7.43ms**（红线 100ms）；CI 侧 `settleBudget.test.ts` 断言 p95 ≤ 250ms（`PERF_TURN_BUDGET_MS` 可覆盖），防病态回归。
+- **帧率/帧时间**：`npm run perf:probe`（Firefox headless + geckodriver，零依赖）跑冷/热两遍 + idle 对照。warm **avgFps 58.3–59.1、p95 17.16ms**；idle 60.1–60.4fps/p95 17.14ms 证明环境可达 60fps，剩余差距是面板/抽屉首挂的一次 66–83ms 帧。
+- **内存**：同一会话 `about:blank` 采样基线、游戏后采样同进程树，**增量 202–207MB**（≤500MB）；total ~1.2GB 含 Firefox 基座，不作为游戏内存口径。
+- **两处真实卡顿修复**（A/B 注入验证，非猜测）：overlay `backdrop-filter` 在软件合成下整屏重绘（切面板 250ms→66ms，p95 33→17ms）；地图节点 hover `scale(1.12)` 触发 SVG 重栅格化（悬停 54fps→60fps）。
+- **selector 记忆化**：`MilitaryOverview.marchAvailable` 只对驻守军团计算、全量 `can()` 按 `game` 摊平一次（扫描 80→40 次）；`ArmyCard` memo；人事/外交/政策派生列表补 `useMemo`。
+- **地图分层**：`core/map.ts` 拆 `buildMapStaticLayers` / `buildMapNodes`；`MapStaticLayers` 不依赖 GameState（无关状态变更渲染 0 次）；`MapNode` memo + 回调用 `useCallback`。
+- **面板懒加载**：5 个面板 + 抽屉 `React.lazy`，主 chunk 264.74→**192.95KB**（gzip 81.56→61.88）；抽屉独立 Suspense，首次加载不再替换地图。
+- **立绘 LRU**：通用 `LruCache`（默认 120 条）+ `portraitCache`（缓存已解码 Image，读档/换局清理），`OfficerPortrait` 图片分支接入；当前占位 provider 不触发，接图集即生效。
+- **宿主静态缓存**：`static_files.cpp` 按路径输出 `no-cache`（index/SPA 回落）/ 一年 immutable（assets、portraits）/ 一周（data/*.json）；路径规范化 + 包含性校验，穿越与目录请求全部 404；`/api/*` 优先级与存档契约不变。
+- **顺带修复**：`App.tsx` 的 `#/game` 与 `#/city/:id` 合并为同一 `GameShell` 实例（原实现会在两个 JSX 槽位间卸载重建外壳）；页脚文案改为 P4。
+- 全量 **515 passed**；typecheck / lint / prettier / build 通过。
+
+**下一步**：P4-08 Windows 打包。
+
 ## 7. 已知缺口与风险
 
-- P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 实测仍未做。
+- P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 已在 P4-07 实测（见下）。
+- P4-07 探针口径：avgFps 58.3–59.1（差 1–2fps），剩余为面板/抽屉首次挂载的一次 66–83ms 帧；未逐步插桩，属推断，留给 P5。
+- 内存为 Firefox 进程树增量（含浏览器渲染/合成进程增长），不是纯 JS 堆；未做 `about:memory` 细分。
+- 两处卡顿修复基于 headless 软件合成环境：`backdrop-filter` 在真实 GPU 下代价更小，本次按最差环境移除，视觉以更高不透明度背景补偿。
+- **`build/host/web` 是 CMake POST_BUILD 从 `web/dist` 拷贝**：只跑 `npm run build` 不会更新宿主静态目录，探针/冒烟会测到旧包（P4-07 诊断中曾因此误判）；需 `rm -rf build/host/web && cmake -E copy_directory web/dist build/host/web`。
+- `perf:probe` 不进 CI（依赖本机 Firefox + geckodriver），绝对数字仅代表本机；面板懒加载只切 UI 代码，规则层仍随首屏加载。
 - P2-04 已实现阵法/战法/单挑/俘获/多回合围攻；战前/战报 UI 已由 P3-04 接入；兵种相克、地形系数与 AI 战术选择仍留待 P2-09/P2-08a/P4。
 - 战败方武将中，命中俘获的进入 `personnel.captives`；未命中的仍留在被占城池、保留原势力标记，这是 P1 起的既有行为，俘虏招降 UI 在 P3-04/P3-06。
 - 单挑只调整士气，不产生受伤/死亡；围攻不建独立营寨或工事实体，粮道与撤退复用 P2-03。

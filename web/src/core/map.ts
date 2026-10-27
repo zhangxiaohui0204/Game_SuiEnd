@@ -34,10 +34,14 @@ export interface MapRiverView {
   path: string;
 }
 
-export interface MapView {
-  nodes: MapNodeView[];
+/** 静态图层（道路 + 河流）：只依赖地图数据，与 GameState 无关。 */
+export interface MapStaticLayersView {
   roads: MapRoadView[];
   rivers: MapRiverView[];
+}
+
+export interface MapView extends MapStaticLayersView {
+  nodes: MapNodeView[];
 }
 
 function round1(value: number): number {
@@ -56,12 +60,15 @@ function toPath(points: Point[]): string {
   );
 }
 
-/** 组装地图渲染所需的节点、道路与河流；缺失的城池节点会被跳过（校验阶段已保证存在）。 */
-export function buildMapView(
+/**
+ * 组装地图**节点层**：依赖 GameState 的城池归属/名称与势力色，以及选中城池。
+ * 与静态层分开，便于 UI 只在归属/名称/选中态变化时重建节点数组（P4-07）。
+ */
+export function buildMapNodes(
   state: GameState,
   map: MapData,
   selectedCityId: string | null = null
-): MapView {
+): MapNodeView[] {
   const nodes: MapNodeView[] = [];
   for (const [cityId, node] of Object.entries(map.cities)) {
     const city = state.cities[cityId];
@@ -82,7 +89,11 @@ export function buildMapView(
       selected: cityId === selectedCityId
     });
   }
+  return nodes;
+}
 
+/** 组装地图**静态图层**（道路 + 河流）：只依赖 map，不读 GameState。 */
+export function buildMapStaticLayers(map: MapData): MapStaticLayersView {
   const roads: MapRoadView[] = [];
   for (const road of map.roads) {
     const from = map.cities[road.from];
@@ -110,5 +121,17 @@ export function buildMapView(
     path: toPath(river.points.map(([lon, lat]) => projectLonLat(map.projection, lon, lat)))
   }));
 
-  return { nodes, roads, rivers };
+  return { roads, rivers };
+}
+
+/** 组装地图渲染所需的节点、道路与河流；缺失的城池节点会被跳过（校验阶段已保证存在）。 */
+export function buildMapView(
+  state: GameState,
+  map: MapData,
+  selectedCityId: string | null = null
+): MapView {
+  return {
+    nodes: buildMapNodes(state, map, selectedCityId),
+    ...buildMapStaticLayers(map)
+  };
 }

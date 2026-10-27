@@ -623,7 +623,21 @@ export default function DiplomacyPanel() {
 }
 
 function RelationMatrix({ game, playerId }: { game: GameState; playerId: string }) {
-  const factions = Object.values(game.factions).sort((a, b) => a.id.localeCompare(b.id));
+  const factions = useMemo(
+    () => Object.values(game.factions).sort((a, b) => a.id.localeCompare(b.id)),
+    [game.factions]
+  );
+  // 关系矩阵是 6×6 派生数据：一次算好每格数值，避免渲染期重复调用 relationOf。
+  const rows = useMemo(
+    () =>
+      factions.map((row) => ({
+        row,
+        values: factions.map((column) =>
+          row.id === column.id ? null : relationOf(game, row.id, column.id)
+        )
+      })),
+    [factions, game]
+  );
   return (
     <div className="diplomacy-matrix" role="grid" aria-label="关系矩阵">
       <div className="diplomacy-matrix-row diplomacy-matrix-head" role="row">
@@ -634,23 +648,23 @@ function RelationMatrix({ game, playerId }: { game: GameState; playerId: string 
           </span>
         ))}
       </div>
-      {factions.map((row) => (
+      {rows.map(({ row, values }) => (
         <div
           className={`diplomacy-matrix-row${row.id === playerId ? ' player-row' : ''}`}
           role="row"
           key={row.id}
         >
           <span role="rowheader">{row.name}</span>
-          {factions.map((column) => {
-            const value = row.id === column.id ? 0 : relationOf(game, row.id, column.id);
+          {factions.map((column, index) => {
+            const value = values[index];
             return (
               <span
                 role="gridcell"
                 key={column.id}
-                className={`diplomacy-matrix-cell ${row.id === column.id ? 'self' : relationClass(value)}`}
-                title={`${row.name} ↔ ${column.name}：${value}`}
+                className={`diplomacy-matrix-cell ${value === null ? 'self' : relationClass(value)}`}
+                title={`${row.name} ↔ ${column.name}：${value === null ? 0 : value}`}
               >
-                {row.id === column.id ? '—' : value}
+                {value === null ? '—' : value}
               </span>
             );
           })}

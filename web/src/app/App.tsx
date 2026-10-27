@@ -37,12 +37,15 @@ export default function App() {
   return (
     <div className="shell">
       {route.name === 'menu' && <MainMenu />}
-      {route.name === 'game' && <GameShell />}
-      {route.name === 'city' && <GameShell initialCityId={route.cityId} />}
+      {/* #/game 与 #/city/:id 共用同一个 GameShell 实例：写成两个分支会让 React
+          在切换时按不同位置卸载/重建整个外壳（P4-07 探针实测 ~250ms 阻塞）。 */}
+      {(route.name === 'game' || route.name === 'city') && (
+        <GameShell initialCityId={route.name === 'city' ? route.cityId : undefined} />
+      )}
       {route.name === 'notFound' && <NotFound path={route.path} />}
 
       <footer>
-        <span>隋末·天下 · P3 面板阶段</span>
+        <span>隋末·天下 · P4 内容与打磨</span>
         <span>本地单机 · 不联网 · 不收集数据</span>
         <span>
           路由：

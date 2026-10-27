@@ -3,6 +3,7 @@
  * 若 Provider 返回图片且加载失败，自动回落到占位，不留下破图。
  */
 import { useState, type CSSProperties } from 'react';
+import { getPortraitImage } from './portraitCache';
 import {
   placeholderProvider,
   type PortraitProvider,
@@ -41,8 +42,10 @@ export default function OfficerPortrait({
   const className = `officer-portrait officer-portrait-${size}`;
 
   if (handle.kind === 'image' && !imageFailed) {
+    // 先经 LRU 预载/复用图片元素：浏览器已解码，重挂载不重新请求。
+    const image = getPortraitImage(officerId, variant, handle.url);
     return (
-      <img className={className} src={handle.url} alt={name} onError={() => setImageFailed(true)} />
+      <img className={className} src={image.src} alt={name} onError={() => setImageFailed(true)} />
     );
   }
 

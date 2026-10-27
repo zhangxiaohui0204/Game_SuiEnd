@@ -24,6 +24,7 @@ class Server {
   int port_ = 0;
   bool reusedExisting_ = false;
   std::unique_ptr<saves::SaveStore> saves_;
+  std::filesystem::path staticRoot_;  ///< 静态资源根目录（canonical），供静态 handler 使用
 };
 
 }

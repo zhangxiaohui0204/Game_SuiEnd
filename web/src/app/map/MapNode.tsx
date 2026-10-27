@@ -2,7 +2,7 @@
  * 地图城池节点（P1-05）：势力色 + 首个字 + 名称，选中态用外环而不是只改颜色。
  * P3-03 增加出征目标模式的状态：可达、灰显、出发城与已选目标均用不同外环/透明度区分。
  */
-import type { KeyboardEvent } from 'react';
+import { memo, type KeyboardEvent } from 'react';
 import type { MapNodeView } from '../../core/map';
 
 export type MapNodeMarchState = 'reachable' | 'blocked' | 'origin' | 'target';
@@ -23,7 +23,7 @@ const MARCH_LABELS: Record<MapNodeMarchState, string> = {
   target: '已选目标'
 };
 
-export function MapNode({ node, ownerName, onSelect, onHover, marchState }: MapNodeProps) {
+export function MapNodeView({ node, ownerName, onSelect, onHover, marchState }: MapNodeProps) {
   const handleKeyDown = (event: KeyboardEvent<SVGGElement>): void => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -70,3 +70,6 @@ export function MapNode({ node, ownerName, onSelect, onHover, marchState }: MapN
     </g>
   );
 }
+
+/** 节点层用 memo 包裹（P4-07）：props 引用稳定时跳过重渲染，避免无关状态变更逐个重绘 40 城。 */
+export const MapNode = memo(MapNodeView);

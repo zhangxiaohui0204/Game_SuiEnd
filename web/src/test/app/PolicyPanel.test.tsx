@@ -50,9 +50,11 @@ function activeJuntian(): PolicyState {
   };
 }
 
-function openPolicy(user: ReturnType<typeof userEvent.setup>) {
+async function openPolicy(user: ReturnType<typeof userEvent.setup>) {
   render(<GameShell />);
-  return user.click(screen.getByRole('button', { name: '朝政' }));
+  await user.click(screen.getByRole('button', { name: '朝政' }));
+  // 面板改为 React.lazy：等首个 chunk 解析完成，后续断言才是同步的。
+  await screen.findByRole('region', { name: '政策面板' });
 }
 
 describe('P3-01 政策面板', () => {

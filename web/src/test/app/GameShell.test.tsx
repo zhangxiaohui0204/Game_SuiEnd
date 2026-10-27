@@ -59,20 +59,21 @@ describe('GameShell', () => {
     await user.click(screen.getByRole('button', { name: /太原/ }));
 
     expect(window.location.hash).toBe('#/city/taiyuan');
-    expect(screen.getByText('城池详情')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: '太原' })).toBeTruthy();
+    // 城池抽屉改为 React.lazy：等首个 chunk 解析完成再断言。
+    expect(await screen.findByText('城池详情')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: '太原' })).toBeTruthy();
   });
 
-  it('直接进入 #/city/luoyang 时选中洛阳', () => {
+  it('直接进入 #/city/luoyang 时选中洛阳', async () => {
     render(<GameShell initialCityId="luoyang" />);
-    expect(screen.getByRole('heading', { name: '洛阳' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: '洛阳' })).toBeTruthy();
   });
 
   it('关闭详情后回到 #/game', async () => {
     const user = userEvent.setup();
     render(<GameShell initialCityId="taiyuan" />);
 
-    await user.click(screen.getByRole('button', { name: '关闭详情' }));
+    await user.click(await screen.findByRole('button', { name: '关闭详情' }));
     expect(window.location.hash).toBe('#/game');
   });
 

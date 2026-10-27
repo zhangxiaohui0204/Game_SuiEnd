@@ -4,12 +4,13 @@
  * P3-03 增加出征目标模式：可达高亮、不可达灰显、路线预览线，右键退出。
  * 缩放/小地图留到 P3/P4，当前 viewBox 固定 1200×800。
  */
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { MapData } from '../../data/schemas';
 import type { GameState } from '../../core/types';
 import type { MarchTargetOption } from '../../core/military';
-import { buildMapView } from '../../core/map';
+import { buildMapNodes, buildMapStaticLayers } from '../../core/map';
 import { formatNumber, formatWan } from '../format';
+import MapStaticLayers from './MapStaticLayers';
 import { MapNode, type MapNodeMarchState } from './MapNode';
 
 /** 目标模式下地图所需的最小状态；由 GameShell 计算，地图本身不读规则。 */
@@ -37,7 +38,31 @@ export default function GameMap({
   onSelectCity,
   march = null
 }: GameMapProps) {
-  const view = useMemo(() => buildMapView(game, map, selectedCityId), [game, map, selectedCityId]);
+  // 静态层只依赖 map：状态变化时引用不变，配合 MapStaticLayers 的 memo 不再重渲染。
+  const staticLayers = useMemo(() => buildMapStaticLayers(map), [map]);
+
+  // 节点层的“语义签名”：只跟城池归属 + 名称 + 势力色 + 选中城 + 地图有关。
+  // 用它当依赖，flags/log/date/relations 等与地图无关的状态变更不会重建 nodes 数组。
+  const nodesSignature = useMemo(
+    () =>
+      [
+        Object.keys(game.cities)
+          .sort()
+          .map((cityId) => {
+            const city = game.cities[cityId];
+            return `${cityId}:${city.factionId}:${city.name}`;
+          })
+          .join('|'),
+        Object.keys(game.factions)
+          .sort()
+          .map((factionId) => `${factionId}:${game.factions[factionId].color}`)
+          .join('|'),
+        selectedCityId ?? ''
+      ].join('#'),
+    [game.cities, game.factions, selectedCityId]
+  );
+  const nodes = useMemo(() => buildMapNodes(game, map, selectedCityId), [nodesSignature, map]);
+
   const [hoveredCityId, setHoveredCityId] = useState<string | null>(null);
   const [showRoads, setShowRoads] = useState(true);
   const [showRivers, setShowRivers] = useState(true);
@@ -46,10 +71,7 @@ export default function GameMap({
     () => new Map((march?.targets ?? []).map((target) => [target.cityId, target])),
     [march]
   );
-  const nodeById = useMemo(
-    () => new Map(view.nodes.map((node) => [node.cityId, node])),
-    [view.nodes]
-  );
+  const nodeById = useMemo(() => new Map(nodes.map((node) => [node.cityId, node])), [nodes]);
 
   // 行军路线折线：只连城池节点中心，不预测地形绕行。
   const routePath = useMemo(() => {
@@ -78,20 +100,24 @@ export default function GameMap({
     return targetById.get(cityId)?.reachable === true ? 'reachable' : 'blocked';
   };
 
-  const handleNodeSelect = (cityId: string): void => {
-    if (march === null) {
-      onSelectCity(cityId);
-      return;
-    }
-    // 目标模式只接受可达城池；灰显城池点击无效，原因在悬停提示中展示。
-    if (targetById.get(cityId)?.reachable === true) {
-      march.onPickTarget(cityId);
-    }
-  };
+  // 用 useCallback 固定引用：否则每次渲染都是新函数，会击穿 MapNode 的 memo。
+  const handleNodeSelect = useCallback(
+    (cityId: string): void => {
+      if (march === null) {
+        onSelectCity(cityId);
+        return;
+      }
+      // 目标模式只接受可达城池；灰显城池点击无效，原因在悬停提示中展示。
+      if (targetById.get(cityId)?.reachable === true) {
+        march.onPickTarget(cityId);
+      }
+    },
+    [march, onSelectCity, targetById]
+  );
 
   const projection = map.projection;
   const hoveredNode = hoveredCityId
-    ? view.nodes.find((node) => node.cityId === hoveredCityId)
+    ? nodes.find((node) => node.cityId === hoveredCityId)
     : undefined;
   const hoveredCity = hoveredCityId ? game.cities[hoveredCityId] : undefined;
   const hoveredFaction = hoveredNode ? game.factions[hoveredNode.factionId] : undefined;
@@ -119,39 +145,13 @@ export default function GameMap({
         aria-label="主地图"
       >
         <title>隋末天下主地图</title>
-        <defs>
-          <pattern id="map-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-            <path className="map-grid-line" d="M 48 0 L 0 0 0 48" fill="none" />
-          </pattern>
-          <radialGradient id="map-vignette" cx="50%" cy="45%" r="65%">
-            <stop offset="0%" stopColor="#241f18" />
-            <stop offset="100%" stopColor="#14110d" />
-          </radialGradient>
-        </defs>
 
-        <rect width={projection.width} height={projection.height} fill="url(#map-vignette)" />
-        <rect
-          width={projection.width}
-          height={projection.height}
-          fill="url(#map-grid)"
-          opacity={0.55}
+        <MapStaticLayers
+          rivers={staticLayers.rivers}
+          roads={staticLayers.roads}
+          showRivers={showRivers}
+          showRoads={showRoads}
         />
-
-        {showRivers && (
-          <g className="map-rivers" aria-hidden="true">
-            {view.rivers.map((river) => (
-              <path key={river.id} className="map-river" d={river.path} />
-            ))}
-          </g>
-        )}
-
-        {showRoads && (
-          <g className="map-roads" aria-hidden="true">
-            {view.roads.map((road) => (
-              <path key={road.id} className={`map-road map-road-${road.kind}`} d={road.path} />
-            ))}
-          </g>
-        )}
 
         {routePath !== null && (
           <g className="map-march-layer" aria-hidden="true">
@@ -160,7 +160,7 @@ export default function GameMap({
         )}
 
         <g className="map-nodes">
-          {view.nodes.map((node) => (
+          {nodes.map((node) => (
             <MapNode
               key={node.cityId}
               node={node}

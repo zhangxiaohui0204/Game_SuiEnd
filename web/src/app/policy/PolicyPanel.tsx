@@ -133,6 +133,20 @@ export default function PolicyPanel() {
     () => (game && data ? aggregatePolicyModifiers(game, factionId, data.balance) : null),
     [game, data, factionId]
   );
+  // 政策卡列表按分类分组 + 排序；configs 随 data 稳定，避免每次渲染重排 14 张卡。
+  const configsForGrouping = data?.balance.policy.policies;
+  const grouped = useMemo(
+    () =>
+      configsForGrouping === undefined
+        ? []
+        : CATEGORY_ORDER.map((category) => ({
+            category,
+            items: Object.entries(configsForGrouping)
+              .filter(([id]) => (POLICY_CATEGORY[id] ?? 'governance') === category)
+              .sort(([a], [b]) => a.localeCompare(b))
+          })),
+    [configsForGrouping]
+  );
 
   if (!game || !data) {
     return null;
@@ -163,13 +177,6 @@ export default function PolicyPanel() {
   const actionEnabled = canReplace && actionAvailability?.ok === true;
   const blockedMessage =
     actionAvailability?.ok === false ? actionAvailability.message : '当前不可颁布';
-
-  const grouped = CATEGORY_ORDER.map((category) => ({
-    category,
-    items: Object.entries(configs)
-      .filter(([id]) => (POLICY_CATEGORY[id] ?? 'governance') === category)
-      .sort(([a], [b]) => a.localeCompare(b))
-  }));
 
   const requestEnact = (): void => {
     if (selectedPolicyId === null || !actionEnabled) {

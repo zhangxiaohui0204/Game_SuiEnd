@@ -3,7 +3,7 @@
  * P1-07 补齐：资源栏（含声望/民心）、结算警告、检查清单、toast 与可展开日志条。
  * P3-03 增加出征目标模式：军团详情 → 地图选目标 → 路线预览 → 确认出征。
  */
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { HISTORY_INERTIA_ORDER, historyInertiaOf } from '../../core/commands';
 import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
@@ -14,19 +14,21 @@ import type { BattleReport, GameState, HistoryInertiaLevel } from '../../core/ty
 import { formatNumber, formatWan } from '../format';
 import GameMap, { type MarchMapConfig } from '../map/GameMap';
 import MarchRoutePanel from '../map/MarchRoutePanel';
-import CityDrawer from '../city/CityDrawer';
-import DiplomacyPanel from '../diplomacy/DiplomacyPanel';
 import EventDialog from '../event/EventDialog';
 import BattleReportDialog from '../military/BattleReportDialog';
 import CaptiveDialog from '../military/CaptiveDialog';
-import PersonnelScreen from '../personnel/PersonnelScreen';
 import Toast from '../common/Toast';
 import Tooltip from '../common/Tooltip';
-import MilitaryOverview from '../military/MilitaryOverview';
-import PolicyPanel from '../policy/PolicyPanel';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
 import TurnChecklistDialog from './TurnChecklistDialog';
+
+// 非地图面板按需加载（P4-07）：首屏只保留外壳 + SVG 地图，其余面板首次进入时才拉取对应 chunk。
+const PolicyPanel = lazy(() => import('../policy/PolicyPanel'));
+const PersonnelScreen = lazy(() => import('../personnel/PersonnelScreen'));
+const MilitaryOverview = lazy(() => import('../military/MilitaryOverview'));
+const DiplomacyPanel = lazy(() => import('../diplomacy/DiplomacyPanel'));
+const CityDrawer = lazy(() => import('../city/CityDrawer'));
 
 const NAV_ITEMS = ['地图', '内政', '人事', '军务', '外交', '朝政', '图鉴'] as const;
 
@@ -89,6 +91,17 @@ function sumResources(state: GameState, factionId: string): ResourceTotals {
 function signedNumber(value: number): string {
   const rounded = Math.round(value);
   return `${rounded >= 0 ? '+' : '-'}${formatNumber(Math.abs(rounded))}`;
+}
+
+/** 懒加载面板的骨架：复用现有 .panel 样式，避免首次进入时白屏。 */
+function PanelSkeleton() {
+  return (
+    <section className="panel" aria-busy="true">
+      <p className="panel-label">载入中</p>
+      <h2>正在载入面板…</h2>
+      <p className="muted">首次打开该面板需要加载脚本，请稍候。</p>
+    </section>
+  );
 }
 
 interface GameShellProps {
@@ -594,82 +607,90 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           })}
         </nav>
 
-        <main className="game-main">
-          {activeView === 'policy' ? (
-            <PolicyPanel />
-          ) : activeView === 'personnel' ? (
-            <PersonnelScreen />
-          ) : activeView === 'military' ? (
-            <MilitaryOverview onStartMarch={handleStartMarch} onOpenCaptives={handleOpenCaptives} />
-          ) : activeView === 'diplomacy' ? (
-            <DiplomacyPanel />
-          ) : (
-            <section className="map-stage" aria-label="主地图面板">
-              <div className="map-stage-head">
-                <div>
-                  <p className="eyebrow">主地图</p>
-                  <p className="muted">
-                    点击城池查看详情，悬停查看人口、驻军与城防；道路与河流图层可在右上角切换。
-                  </p>
-                </div>
-                <span className="chip">
-                  {data.cities.length} 城 · {data.factions.length} 势力
-                </span>
-              </div>
-
-              {marchArmyId !== null && (
-                <div className="target-mode-bar" role="status" aria-label="出征目标模式">
-                  <span>
-                    请选择出征目标：{marchLeaderName}军自{marchOriginName}出发，点击高亮城池；
-                    不可达城池灰显，右键或 Esc 取消。
+        <Suspense fallback={<PanelSkeleton />}>
+          <main className="game-main">
+            {activeView === 'policy' ? (
+              <PolicyPanel />
+            ) : activeView === 'personnel' ? (
+              <PersonnelScreen />
+            ) : activeView === 'military' ? (
+              <MilitaryOverview
+                onStartMarch={handleStartMarch}
+                onOpenCaptives={handleOpenCaptives}
+              />
+            ) : activeView === 'diplomacy' ? (
+              <DiplomacyPanel />
+            ) : (
+              <section className="map-stage" aria-label="主地图面板">
+                <div className="map-stage-head">
+                  <div>
+                    <p className="eyebrow">主地图</p>
+                    <p className="muted">
+                      点击城池查看详情，悬停查看人口、驻军与城防；道路与河流图层可在右上角切换。
+                    </p>
+                  </div>
+                  <span className="chip">
+                    {data.cities.length} 城 · {data.factions.length} 势力
                   </span>
-                  <button type="button" className="ghost" onClick={handleCancelMarch}>
-                    取消出征
-                  </button>
                 </div>
-              )}
 
-              {marchNotice !== null && (
-                <p className="error" role="alert">
-                  {marchNotice}
-                </p>
-              )}
+                {marchArmyId !== null && (
+                  <div className="target-mode-bar" role="status" aria-label="出征目标模式">
+                    <span>
+                      请选择出征目标：{marchLeaderName}军自{marchOriginName}出发，点击高亮城池；
+                      不可达城池灰显，右键或 Esc 取消。
+                    </span>
+                    <button type="button" className="ghost" onClick={handleCancelMarch}>
+                      取消出征
+                    </button>
+                  </div>
+                )}
 
-              {map ? (
-                <div
-                  className={
-                    marchArmyId !== null ? 'map-stage-body march-active' : 'map-stage-body'
-                  }
-                >
-                  <GameMap
-                    game={game}
-                    map={map}
-                    selectedCityId={ui.selectedCityId}
-                    onSelectCity={handleSelectCity}
-                    march={marchConfig}
-                  />
-                  {marchPreviewResult !== null && marchPreviewResult.ok && (
-                    <MarchRoutePanel
-                      preview={marchPreviewResult.preview}
-                      routeNames={marchRouteNames}
-                      leaderName={marchLeaderName}
-                      availability={marchAvailability}
-                      onConfirm={handleConfirmMarch}
-                      onCancel={handleCancelMarch}
+                {marchNotice !== null && (
+                  <p className="error" role="alert">
+                    {marchNotice}
+                  </p>
+                )}
+
+                {map ? (
+                  <div
+                    className={
+                      marchArmyId !== null ? 'map-stage-body march-active' : 'map-stage-body'
+                    }
+                  >
+                    <GameMap
+                      game={game}
+                      map={map}
+                      selectedCityId={ui.selectedCityId}
+                      onSelectCity={handleSelectCity}
+                      march={marchConfig}
                     />
-                  )}
-                </div>
-              ) : (
-                <p className="muted">地图数据未加载。</p>
-              )}
-            </section>
-          )}
-        </main>
-      </div>
+                    {marchPreviewResult !== null && marchPreviewResult.ok && (
+                      <MarchRoutePanel
+                        preview={marchPreviewResult.preview}
+                        routeNames={marchRouteNames}
+                        leaderName={marchLeaderName}
+                        availability={marchAvailability}
+                        onConfirm={handleConfirmMarch}
+                        onCancel={handleCancelMarch}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <p className="muted">地图数据未加载。</p>
+                )}
+              </section>
+            )}
+          </main>
+        </Suspense>
 
-      {ui.selectedCityId !== null && (
-        <CityDrawer cityId={ui.selectedCityId} onClose={handleCloseCity} />
-      )}
+        {/* 抽屉单独 Suspense：首次加载抽屉 chunk 时不替换地图/面板主体（P4-07 探针长帧）。 */}
+        {ui.selectedCityId !== null && (
+          <Suspense fallback={null}>
+            <CityDrawer cityId={ui.selectedCityId} onClose={handleCloseCity} />
+          </Suspense>
+        )}
+      </div>
 
       {checklist !== null && (
         <TurnChecklistDialog

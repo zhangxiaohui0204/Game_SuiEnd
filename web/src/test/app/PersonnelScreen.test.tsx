@@ -41,6 +41,8 @@ afterEach(() => {
 async function openPersonnel(user: ReturnType<typeof userEvent.setup>) {
   render(<GameShell />);
   await user.click(screen.getByRole('button', { name: '人事' }));
+  // 面板改为 React.lazy：等首个 chunk 解析完成，后续断言才是同步的。
+  await screen.findByRole('region', { name: '人事面板' });
 }
 
 describe('P3-06 人事面板', () => {

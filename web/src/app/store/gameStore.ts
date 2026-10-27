@@ -23,6 +23,7 @@ import type { GameData, MapData } from '../../data/schemas';
 import { loadGameData } from '../../data/loader';
 import { loadMapData } from '../../data/mapLoader';
 import { SUI_617_SCENARIO } from '../../data/scenario';
+import { clearPortraitCache } from '../personnel/portraitCache';
 import {
   deleteSlot,
   listSlots,
@@ -147,6 +148,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
     try {
       const scenario = options.scenario ?? SUI_617_SCENARIO;
+      // 换局：清空立绘缓存，避免上一局的立绘残留到新局。
+      clearPortraitCache();
       const initial = initGame(data, scenario, options.seed ?? DEFAULT_SEED);
       // 默认档位写入 flags，保证新局存档也携带设置；失败时保留初始状态。
       const configured = execute(
@@ -284,6 +287,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
           return { ok: false, message: `${result.code} · ${result.message}`, kind: result.kind };
         }
         const envelope = raw as { meta?: SaveMeta; createdAt?: string };
+        // 读档：清空立绘缓存，避免上一局/上一时刻的立绘残留。
+        clearPortraitCache();
         set({
           game: result.state,
           ui: createUiState(),

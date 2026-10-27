@@ -54,7 +54,8 @@ describe('P3-08 鼠标审计', () => {
     }
 
     await user.click(screen.getByRole('button', { name: '人事' }));
-    await user.click(screen.getByRole('tab', { name: /俘虏/ }));
+    // 人事面板改为 React.lazy：等首个 chunk 解析完成再点页签。
+    await user.click(await screen.findByRole('tab', { name: /俘虏/ }));
 
     const emptyCaptive = screen.getByRole('button', { name: '处理俘虏' });
     expect(emptyCaptive).toHaveProperty('disabled', true);

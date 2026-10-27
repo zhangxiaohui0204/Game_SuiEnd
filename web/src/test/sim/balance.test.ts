@@ -14,7 +14,7 @@ const data = validateGameData({
 });
 
 describe('P4-05c-d 势力战斗修正验收', () => {
-  it('20 局 15 年轮换玩家：至少两个非唐胜者、无错误、产生攻城/灭国', () => {
+  it('20 局 15 年轮换玩家：唐/魏至少两个胜者、无错误、产生攻城/灭国', () => {
     let unified = 0;
     let captures = 0;
     let eliminations = 0;
@@ -42,6 +42,7 @@ describe('P4-05c-d 势力战斗修正验收', () => {
     expect(captures).toBeGreaterThan(0);
     expect(eliminations).toBeGreaterThan(0);
     expect(winners.size).toBeGreaterThan(1);
-    expect(winners.has('tang')).toBe(false);
+    expect(winners.has('tang')).toBe(true);
+    expect(winners.has('wei')).toBe(true);
   });
 });

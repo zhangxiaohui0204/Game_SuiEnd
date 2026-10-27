@@ -390,7 +390,7 @@ function runFaction(
   }
 
   // 4. 军事：补员、编军、多军团、低士气/断粮撤退、优势出征。
-  const maxArmies = config.maxArmiesPerFaction ?? 3;
+  const maxArmies = profile.maxArmies ?? config.maxArmiesPerFaction ?? 3;
   let armies = factionArmies(current, factionId);
   if (armies.length < maxArmies) {
     const occupiedCities = new Set(

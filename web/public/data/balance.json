@@ -46,15 +46,7 @@
       "defenseWeight": 0.15
     },
     "factionModifiers": {
-      "tang": { "attack": 0.75, "defense": 0.95 },
-      "zheng": { "attack": 1.0, "defense": 1.0 },
-      "xia": { "attack": 1.8, "defense": 1.5 },
-      "sui": { "attack": 1.0, "defense": 1.0 },
-      "wei": { "attack": 1.25, "defense": 1.15 },
-      "wu": { "attack": 1.0, "defense": 1.0 }
-    },
-    "factionModifiers": {
-      "tang": { "attack": 0.75, "defense": 0.95 },
+      "tang": { "attack": 1.5, "defense": 1.3 },
       "zheng": { "attack": 1.0, "defense": 1.0 },
       "xia": { "attack": 1.8, "defense": 1.5 },
       "sui": { "attack": 1.0, "defense": 1.0 },
@@ -694,7 +686,8 @@
         "caution": 0.4,
         "minGarrison": 1000,
         "armyRatio": 0.5,
-        "attackThreshold": 0.7,
+        "attackThreshold": 0.3,
+        "maxArmies": 4,
         "minMorale": 45,
         "recruitGold": 300,
         "preferredPolicyId": "juntian",

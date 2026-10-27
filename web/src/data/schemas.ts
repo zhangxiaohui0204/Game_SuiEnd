@@ -691,6 +691,7 @@ export const BalanceSchema = z
         armyRatio: z.number().min(0).max(1),
         /** P4-04a：低于该预计城破概率不出兵；缺省 0.6。 */
         attackThreshold: z.number().min(0).max(1).optional(),
+        maxArmies: z.number().int().positive().optional(),
         minMorale: z.number().min(0).max(100),
         recruitGold: z.number().int().min(0),
         preferredPolicyId: z.string().min(1),
@@ -706,6 +707,7 @@ export const BalanceSchema = z
           minGarrison: z.number().int().min(0),
           armyRatio: z.number().min(0).max(1),
           attackThreshold: z.number().min(0).max(1).optional(),
+          maxArmies: z.number().int().positive().optional(),
           minMorale: z.number().min(0).max(100),
           recruitGold: z.number().int().min(0),
           preferredPolicyId: z.string().min(1),

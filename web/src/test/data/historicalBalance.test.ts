@@ -20,14 +20,15 @@ const officerById = new Map(data.officers.map((officer) => [officer.id, officer]
 describe('P4-05c-b 历史版图与武将分布', () => {
   it('势力战斗修正已配置且唐/夏修正生效', () => {
     expect(balanceJson.combat.factionModifiers?.tang).toEqual({
-      attack: 0.75,
-      defense: 0.95
+      attack: 1.5,
+      defense: 1.3
     });
     expect(balanceJson.combat.factionModifiers?.xia).toEqual({
       attack: 1.8,
       defense: 1.5
     });
-    expect(balanceJson.ai.factions['tang']?.attackThreshold).toBe(0.7);
+    expect(balanceJson.ai.factions['tang']?.attackThreshold).toBe(0.3);
+    expect(balanceJson.ai.factions['tang']?.maxArmies).toBe(4);
     expect(balanceJson.ai.factions['xia']?.attackThreshold).toBe(0.45);
     expect(balanceJson.ai.factions['wei']?.attackThreshold).toBe(0.4);
     expect(balanceJson.combat.factionModifiers?.wei).toEqual({

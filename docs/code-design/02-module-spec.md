@@ -401,6 +401,7 @@ function formatLog(entry: LogEntry): string;
 | P4-04a 战斗核心 | 质量分布、兵种克制、三阶段、概率城破、AI 战前门槛 | `battle`、`military`、`city`、`ai` | 复用命令层 |
 | P4-05a AI 推进 | 低驻军征兵、边境编军、持续进攻 | `ai`、`balance.ai` | 复用命令层 |
 | P4-05b AI 统一 | 编军候选回退、残军解散、边境集结、2 军团 | `ai`、`balance.ai` | 复用命令层 |
+| P4-05c 平衡公平性 | 玩家势力轮换、反领先者合攻 | `sim`、`ai` | 复用命令层 |
 | `report` | 战斗报告、回合摘要 | props | — |
 | `gallery` | 人物图鉴、筛选、剪影 | selectors | UI 状态 |
 | `save` | 存档槽、设置、读档确认 | store | dispatch/IO |

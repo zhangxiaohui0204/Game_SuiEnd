@@ -14,10 +14,13 @@ import { SUI_617_SCENARIO } from '../data/scenario';
 export interface SimGameOptions {
   seed: number;
   maxYears: number;
+  /** 平衡模拟可轮换“玩家势力”，避免历史事件只服务唐。 */
+  playerFactionId?: string;
 }
 
 export interface SimGameResult {
   seed: number;
+  playerFactionId: string;
   months: number;
   years: number;
   endReason: 'unified' | 'deadline' | 'no_cities' | 'error';
@@ -91,7 +94,11 @@ function autoResolveEvents(
 /** 跑一局；默认最多 20 年。 */
 export function simulateGame(data: GameData, options: SimGameOptions): SimGameResult {
   const maxMonths = Math.max(1, Math.floor(options.maxYears * 12));
-  let state = initGame(data, SUI_617_SCENARIO, options.seed);
+  const scenario =
+    options.playerFactionId === undefined
+      ? SUI_617_SCENARIO
+      : { ...SUI_617_SCENARIO, playerFactionId: options.playerFactionId };
+  let state = initGame(data, scenario, options.seed);
   let months = 0;
   let battles = 0;
   let cityCaptures = 0;
@@ -162,6 +169,7 @@ export function simulateGame(data: GameData, options: SimGameOptions): SimGameRe
 
     return {
       seed: options.seed,
+      playerFactionId: state.playerFactionId,
       months,
       years: months / 12,
       endReason,
@@ -189,6 +197,7 @@ export function simulateGame(data: GameData, options: SimGameOptions): SimGameRe
     const active = activeFactionIds(state);
     return {
       seed: options.seed,
+      playerFactionId: state.playerFactionId,
       months,
       years: months / 12,
       endReason: 'error',

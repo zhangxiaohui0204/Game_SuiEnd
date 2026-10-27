@@ -31,4 +31,34 @@ describe('P4-03 平衡模拟器', () => {
 
     expect(first.totalGold).not.toBe(second.totalGold);
   });
+
+  it('可指定玩家势力，且固定种子仍可复现', () => {
+    const first = simulateGame(data, {
+      seed: 617,
+      maxYears: 1,
+      playerFactionId: 'xia'
+    });
+    const second = simulateGame(data, {
+      seed: 617,
+      maxYears: 1,
+      playerFactionId: 'xia'
+    });
+
+    expect(first).toEqual(second);
+    expect(first.playerFactionId).toBe('xia');
+    expect(first.error).toBeNull();
+  });
+
+  it('轮换六势力玩家各跑 1 年都不报错', () => {
+    for (const faction of data.factions) {
+      const result = simulateGame(data, {
+        seed: 617,
+        maxYears: 1,
+        playerFactionId: faction.id
+      });
+      expect(result.playerFactionId).toBe(faction.id);
+      expect(result.error).toBeNull();
+      expect(result.cities).toBe(40);
+    }
+  });
 });

@@ -215,6 +215,23 @@ export function assessFaction(
   };
 }
 
+/** 当前城池最多的势力；用于让弱势 AI 优先合攻领先者。 */
+function leadingFactionId(state: GameState, factionId: string): string | null {
+  const counts = new Map<string, number>();
+  for (const city of Object.values(state.cities)) {
+    counts.set(city.factionId, (counts.get(city.factionId) ?? 0) + 1);
+  }
+  let leader: string | null = null;
+  let max = 0;
+  for (const [id, count] of [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (id !== factionId && count > max) {
+      leader = id;
+      max = count;
+    }
+  }
+  return leader;
+}
+
 function weakestAdjacentEnemy(
   state: GameState,
   factionId: string,
@@ -233,7 +250,12 @@ function weakestAdjacentEnemy(
   const anchored = candidates.filter(
     (city) => (weights[city.id] ?? 0) + (grudge[city.id] ?? 0) > 0
   );
-  return (anchored.length > 0 ? anchored : candidates).sort((a, b) => {
+  const leader = leadingFactionId(state, factionId);
+  const leaderCandidates =
+    leader === null ? [] : candidates.filter((city) => city.factionId === leader);
+  const pool =
+    anchored.length > 0 ? anchored : leaderCandidates.length > 0 ? leaderCandidates : candidates;
+  return pool.sort((a, b) => {
     const aAnchor = (weights[a.id] ?? 0) + (grudge[a.id] ?? 0);
     const bAnchor = (weights[b.id] ?? 0) + (grudge[b.id] ?? 0);
     if (aAnchor !== bAnchor) {

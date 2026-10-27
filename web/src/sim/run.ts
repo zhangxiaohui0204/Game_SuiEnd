@@ -19,6 +19,8 @@ interface SimArgs {
   worker: boolean;
   workerStart: number;
   workerGames: number;
+  /** rotate 或具体势力 id；平衡模拟默认轮换。 */
+  player: string;
 }
 
 function readArg(name: string): string | undefined {
@@ -54,7 +56,8 @@ function parseArgs(): SimArgs {
     workers: Number.isInteger(workers) && workers > 0 ? workers : 1,
     worker: process.argv.includes('--worker'),
     workerStart: Number(readArg('worker-start') ?? 0),
-    workerGames: Number(readArg('worker-games') ?? games)
+    workerGames: Number(readArg('worker-games') ?? games),
+    player: readArg('player') ?? 'rotate'
   };
 }
 
@@ -85,7 +88,8 @@ function aggregate(results: SimGameResult[], args: SimArgs) {
     options: {
       games: args.games,
       seed: args.seed,
-      maxYears: args.maxYears
+      maxYears: args.maxYears,
+      player: args.player
     },
     summary: {
       games: results.length,
@@ -131,6 +135,7 @@ function aggregate(results: SimGameResult[], args: SimArgs) {
 function toCsv(results: SimGameResult[]): string {
   const columns: Array<keyof SimGameResult> = [
     'seed',
+    'playerFactionId',
     'months',
     'years',
     'endReason',
@@ -181,10 +186,14 @@ function runGames(
 ): SimGameResult[] {
   const results: SimGameResult[] = [];
   for (let index = 0; index < count; index += 1) {
+    const gameIndex = start + index;
+    const playerFactionId =
+      args.player === 'rotate' ? data.factions[gameIndex % data.factions.length]?.id : args.player;
     results.push(
       simulateGame(data, {
-        seed: args.seed + start + index,
-        maxYears: args.maxYears
+        seed: args.seed + gameIndex,
+        maxYears: args.maxYears,
+        playerFactionId
       })
     );
     if ((index + 1) % 100 === 0 || index + 1 === count) {
@@ -212,7 +221,8 @@ function runWorker(args: SimArgs, start: number, count: number): Promise<SimGame
         `--seed=${args.seed}`,
         `--worker-start=${start}`,
         `--worker-games=${count}`,
-        `--max-years=${args.maxYears}`
+        `--max-years=${args.maxYears}`,
+        `--player=${args.player}`
       ],
       { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'inherit'] }
     );

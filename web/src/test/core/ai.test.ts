@@ -116,6 +116,56 @@ describe('ai 配置与预算', () => {
     );
   });
 
+  it('弱势 AI 有邻接领先势力时优先合攻领先者', () => {
+    const zhengCity = base.cities['luoyang']!;
+    const leader = Object.values(base.officers).find(
+      (officer) => officer.alive && officer.factionId === 'zheng' && officer.cityId === zhengCity.id
+    );
+    expect(leader).toBeTruthy();
+    if (leader === undefined) {
+      return;
+    }
+    const created = execute(
+      base,
+      {
+        type: 'army.create',
+        cityId: zhengCity.id,
+        leaderId: leader.id,
+        troops: { infantry: 3000, cavalry: 1000, archer: 1000, navy: 0 },
+        food: 3000
+      },
+      { actorFactionId: 'zheng', balance: data.balance }
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) {
+      return;
+    }
+    const noAnchors = {
+      ...data.balance,
+      history: { ...data.balance.history, anchors: [] },
+      ai: {
+        ...data.balance.ai,
+        factions: {
+          ...data.balance.ai.factions,
+          zheng: { ...data.balance.ai.factions['zheng']!, attackThreshold: 0 }
+        }
+      }
+    };
+    const armyId = Object.keys(created.state.armies)[0];
+    expect(armyId).toBeTruthy();
+    const result = runAiFactions(created.state, noAnchors, noAnchors.ai, deps);
+    const march = result.commands.find(
+      (record) =>
+        record.factionId === 'zheng' &&
+        record.command.type === 'army.march' &&
+        record.command.armyId === armyId
+    );
+    expect(march).toBeTruthy();
+    if (march?.command.type === 'army.march') {
+      expect(march.command.targetCityId).toBe('hedong');
+    }
+  });
+
   it('AI 会解散断粮残军，释放军团名额', () => {
     const city = Object.values(base.cities).find((item) => item.factionId === 'zheng');
     expect(city).toBeTruthy();

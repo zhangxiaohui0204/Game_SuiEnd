@@ -59,11 +59,14 @@ echo "${VERSION}" | grep -q '"version"'
 INDEX="$(curl -fsS "${BASE_URL}/")"
 echo "${INDEX}" | grep -q 'id="root"'
 
+# 无扩展名的未知路径回落到 index.html（Hash 路由兼容），带扩展名/API 仍 404
 STATUS="$(curl -s -o /dev/null -w '%{http_code}' "${BASE_URL}/does-not-exist")"
-if [[ "${STATUS}" != "404" ]]; then
-  echo "expected 404, got ${STATUS}" >&2
+if [[ "${STATUS}" != "200" ]]; then
+  echo "expected 200 SPA fallback, got ${STATUS}" >&2
   exit 1
 fi
+expect_status 404 "missing extension asset" "${BASE_URL}/does-not-exist.js"
+expect_status 404 "unknown api" "${BASE_URL}/api/unknown"
 
 # 空槽列表：3 个槽位都存在但 exists=false
 LIST="$(curl -fsS "${BASE_URL}/api/saves")"

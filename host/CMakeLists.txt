@@ -41,3 +41,25 @@ add_custom_command(TARGET sui-end-host POST_BUILD
     "$<TARGET_FILE_DIR:sui-end-host>/web"
   COMMENT "Copying web/dist next to host"
 )
+
+# P4-08：Windows 版本资源与图标（MSVC / MinGW 的 windres）
+if(WIN32)
+  enable_language(RC)
+  configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/resources/version.rc.in
+    ${CMAKE_CURRENT_BINARY_DIR}/version.rc
+    @ONLY
+  )
+  configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/resources/app.ico
+    ${CMAKE_CURRENT_BINARY_DIR}/app.ico
+    COPYONLY
+  )
+  target_sources(sui-end-host PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/version.rc)
+endif()
+
+# P4-08/P4-09：可安装的发布布局，打包脚本复用同一布局。
+install(TARGETS sui-end-host RUNTIME DESTINATION .)
+install(DIRECTORY ${CMAKE_SOURCE_DIR}/web/dist/ DESTINATION web)
+install(DIRECTORY DESTINATION saves)
+install(FILES ${CMAKE_SOURCE_DIR}/scripts/package_README.txt DESTINATION . RENAME README.txt)

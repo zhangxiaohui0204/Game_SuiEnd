@@ -2,7 +2,7 @@
 
 单机、回合制、历史模拟 SLG。玩家扮演隋末群雄之一，在 40 城地图上经营城池、招募人才、管理官员、征伐外交，最终统一天下。
 
-当前状态：**P4 内容与打磨**。P1-01 ~ P1-10c、P2-01 ~ P2-12、P3-01 ~ P3-11 已完成；P3-09 人工签收留发布前（0/3）；P4 已完成事件工具与样例、平衡模拟器、战斗核心、AI 补员与推进、势力平衡（100 局 15 年统一率 32–34%，唐/魏/夏多胜者）、兵役池与马匹、存档迁移（v1 → v2）、性能与缓存（结算 p95 6.17ms / 帧时间 p95 17.16ms / 内存增量 202–207MB）；下一步 P4-08 Windows 打包。
+当前状态：**P4 内容与打磨**。P1-01 ~ P1-10c、P2-01 ~ P2-12、P3-01 ~ P3-11 已完成；P3-09 人工签收留发布前（0/3）；P4 已完成事件工具与样例、平衡模拟器、战斗核心、AI 补员与推进、势力平衡（100 局 15 年统一率 32–34%，唐/魏/夏多胜者）、兵役池与马匹、存档迁移（v1 → v2）、性能与缓存（结算 p95 6.17ms / 帧时间 p95 17.16ms / 内存增量 202–207MB）；下一步 P4-10 缺陷修复；Linux 包已生成，Windows 包待 Windows/CI 验证。
 
 进度与跨环境交接：`docs/PROGRESS.md`。
 
@@ -79,7 +79,20 @@ Vite 运行在 `http://127.0.0.1:5173/`，`/api` 代理到宿主的 `8080` 端�
 
 生产验证必须走“`npm run build` + CMake 宿主”，不要只测 Vite。
 
-## 测试
+## 发布包
+
+```bash
+# Linux：需已 build web 与 host
+bash scripts/package_linux.sh build dist
+# 产物 dist/sui-end-0.1.0-linux-x64.tar.gz + .sha256
+
+# Windows（Windows PowerShell / pwsh）
+pwsh scripts/package_windows.ps1 -BuildDir build -OutDir dist
+```
+
+包内布局：`sui-end-host(.exe)` + `web/` + `saves/` + `README.txt`。
+解压后直接运行宿主；默认访问 `http://127.0.0.1:8080/`。
+
 
 ```bash
 # 前端类型检查与单元测试

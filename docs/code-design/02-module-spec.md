@@ -521,3 +521,5 @@ interface SaveFile {
 | 宿主冒烟 | `tests/host_smoke.sh` | 启动、health、静态资源、退出 |
 
 **测试数据**：`web/src/test/fixtures/` 提供最小 5 城、3 势力、10 将状态，禁止依赖完整 40 城数据做单测。
+
+| P4-08/P4-09 打包 | CMake 安装布局、Windows 图标/版本、Linux/Windows 打包脚本、CI artifact | `CMake`、`scripts`、`host` | 复用宿主 |

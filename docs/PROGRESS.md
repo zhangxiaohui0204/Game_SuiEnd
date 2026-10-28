@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-27 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `daddba7`（P4-06 提交；本文档改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；**P4-07 性能与缓存 DONE**；下一步 P4-08 Windows 打包 |
-| 测试基线 | 515 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；宿主静态缓存与 v1/v2 白名单冒烟通过 |
+| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 PARTIAL（脚本/图标/CI 就绪，未生成 exe）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；下一步 P4-10 缺陷修复 |
+| 测试基线 | 515 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 待 Windows/CI 验证 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -66,7 +66,7 @@
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
-| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06、P4-07 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-08 ~ P4-12 TODO |
+| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06、P4-07、P4-09 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-08 PARTIAL；P4-10 ~ P4-12 TODO |
 | P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
 
 ### P1 任务
@@ -667,7 +667,19 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - **顺带修复**：`App.tsx` 的 `#/game` 与 `#/city/:id` 合并为同一 `GameShell` 实例（原实现会在两个 JSX 槽位间卸载重建外壳）；页脚文案改为 P4。
 - 全量 **515 passed**；typecheck / lint / prettier / build 通过。
 
-**下一步**：P4-08 Windows 打包。
+## 6.40 P4-08/P4-09 第一阶段：双平台打包
+
+计划 `docs/superpowers/plans/2026-10-28-packaging.md`，记录 `docs/qa/p4-08-packaging-report.md`。
+
+- CMake 安装布局：宿主 + web + saves + README；
+- Windows 图标与版本资源（`host/resources/app.ico`、`version.rc.in`）；
+- `scripts/package_linux.sh`：tar.gz + SHA256 + 解压冒烟；
+- `scripts/package_windows.ps1`：zip + SHA256 + Windows 启动冒烟；
+- CI ubuntu/windows 矩阵增加 package + upload-artifact；
+- Linux 包 `dist/sui-end-0.1.0-linux-x64.tar.gz` 实测通过；
+- Windows 包因本机无 MSVC/MinGW/PowerShell，未生成 exe，标记 PARTIAL。
+
+**下一步**：P4-10 缺陷修复；Windows 包在 Windows/CI 复跑。
 
 ## 7. 已知缺口与风险
 
@@ -788,6 +800,8 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 46. `docs/superpowers/plans/2026-10-27-multi-winner-balance.md`：P4-05c-e 多胜者计划。
 47. `docs/superpowers/plans/2026-10-27-tang-return-balance.md`：P4-05c-f 唐回摆计划。
 48. `docs/superpowers/plans/2026-10-27-manpower-horses-economy.md`：P4-04b 兵役/马匹计划。
+49. `docs/superpowers/plans/2026-10-28-packaging.md`：P4-08/P4-09 打包计划。
+50. `docs/qa/p4-08-packaging-report.md`：双平台打包验收记录。
 
 ## 9. 交接检查清单
 

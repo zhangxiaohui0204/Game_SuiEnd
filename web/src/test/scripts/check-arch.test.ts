@@ -65,9 +65,19 @@ describe('check:arch', () => {
     expect(v).toHaveLength(0);
   });
 
-  it('已知豁免：core/save.ts 的 R4 运行时导入被白名单放行', () => {
+  it('R4 已收紧：core/save.ts 运行时导入 data 现为违规（形状校验已外移 contracts）', () => {
     const v = checkArch([f('core/save.ts', `import { CitySchema } from '../data/schemas';`)]);
-    expect(v).toHaveLength(0);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['R4']);
+  });
+
+  it('R5：contracts 导入 core/data/app 违规；导入 zod 不违规', () => {
+    const bad = checkArch([
+      f('contracts/a.ts', `import { can } from '../core/commands';`),
+      f('contracts/b.ts', `import { CityStatNameSchema } from '../data/schemas';`)
+    ]);
+    expect(bad.map((x: { rule: string }) => x.rule)).toEqual(['R5', 'R5']);
+    const ok = checkArch([f('contracts/entities.ts', `import { z } from 'zod';`)]);
+    expect(ok).toHaveLength(0);
   });
 
   it('注释剥离：注释中的示例代码不触发假阳性', () => {

@@ -17,6 +17,7 @@ function listFiles(dir, exts, out = []) {
 }
 
 function layerOf(srcRel) {
+  if (srcRel.startsWith('contracts/') || srcRel === 'contracts') return 'contracts';
   if (srcRel.startsWith('core/') || srcRel === 'core') return 'core';
   if (srcRel.startsWith('data/') || srcRel === 'data') return 'data';
   if (srcRel.startsWith('app/') || srcRel === 'app') return 'app';
@@ -60,9 +61,8 @@ export function checkArch(files) {
     /(^|[^\w.$])window\s*\./,
     /(^|[^\w.$])localStorage\s*\./
   ];
-  // 已知存量豁免：save.ts 反序列化"形状校验"步骤直接使用 data/schemas 的 Zod schema
-  // （运行时值导入）。后续应把形状校验外移出 core，移除本条白名单。
-  const KNOWN_EXCEPTIONS = new Set(['core/save.ts|R4']);
+  // 无已知豁免：save.ts 的形状校验已外移至 contracts 共享契约层（2026-10-29）。
+  const KNOWN_EXCEPTIONS = new Set();
 
   for (const { path, content: rawContent } of files) {
     const content = stripComments(rawContent);
@@ -109,6 +109,10 @@ export function checkArch(files) {
     for (const { spec, isType, index } of specs) {
       const line = lineOf(content, index);
       const key = `${path}|`;
+      if (layer === 'contracts' && spec.startsWith('.') && (specHasSegment(spec, 'app') || specHasSegment(spec, 'data') || specHasSegment(spec, 'core'))) {
+        violations.push({ file: path, line, rule: 'R5', message: '契约层禁止依赖 core/data/app（只能 import zod 等第三方库）' });
+        continue;
+      }
       if (inCore && BARE_BANNED_IN_CORE.test(spec)) {
         if (!KNOWN_EXCEPTIONS.has(`${key}R1`)) {
           violations.push({ file: path, line, rule: 'R1', message: `core 禁止导入 ${spec}` });
@@ -157,5 +161,5 @@ if (isMain) {
     console.error(`check:arch 失败：${violations.length} 处违规`);
     process.exit(1);
   }
-  console.log('check:arch 通过：4 条不变量全部满足');
+  console.log('check:arch 通过：5 条不变量全部满足');
 }

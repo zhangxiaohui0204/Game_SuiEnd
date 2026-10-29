@@ -10,7 +10,7 @@
  * - 迁移链：MIGRATIONS[n] 逐级升版本，缺步骤或宿主版本过高一律 fail-closed；
  * - 任何缺失/类型错误/校验和不符都返回 E_SAVE_VERSION，绝不产生半初始化状态、绝不抛异常。
  */
-import { CitySchema, FactionSchema, OfficerSchema } from '../data/schemas';
+import { CitySchema, FactionSchema, OfficerSchema } from '../contracts/entities';
 import { armyQuality, cityGarrisonMix, cityGarrisonQuality } from './battle';
 import { manpowerCap } from './economy';
 import { LOG_LIMIT, turnIndex } from './log';

@@ -789,6 +789,18 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 
 **下一步**：第二批 F7 搜索贤才。
 
+## 6.48 已完成：架构治理（护栏 / 规则修订 / 拆分）
+
+设计 `docs/superpowers/specs/2026-10-29-arch-governance-design.md`，计划 `docs/superpowers/plans/2026-10-29-arch-governance.md`。
+
+- **check:arch 护栏**：新增 `web/scripts/check-arch.mjs`（零依赖），断言四条不变量——R1 core 纯度（禁 React/DOM/zustand/浏览器 API）、R2 确定性（`Math.random`/`Date.now` 仅 `rng.ts`）、R3 data 禁 import app、R4 core 禁 import app 且 data 仅允许 type-only。fixture 单测 9 例（`src/test/scripts/check-arch.test.ts`）。首跑即抓到存量债务：`core/save.ts` 反序列化形状校验直接用 Zod schema（运行时值导入 data），按范围纪律记入脚本白名单待后续外移。
+- **CI 补强**：`build.yml` 此前未跑测试套件，现补 `npm test` 与 `npm run check:arch` 两步；全量基线 561 → **570 passed**。
+- **规则修订**：`01-architecture.md` 硬性依赖规则表与代码事实对齐——`data` 不 import `app`；`data` ↔ `core` 仅允许 type-only 引用；应用层可直接读数据层（`UI → 应用 → {core, 数据}`）。
+- **military 拆分**：`core/military.ts`（49KB）→ `core/military/` 六文件（route/formations/orders/estimate/preview/movement）+ `internal.ts` 共享辅助 + barrel `index.ts`；外部 `from '.../military'` 导入零改动。
+- **commands 拆分**：`core/commands/index.ts`（14.8KB）→ `registry.ts`（handler + 可用性双注册表，`can/validate/execute` 内核）+ 10 个域文件 + `historyInertia.ts`；对外 API 完全不变。`ai.run`/`turn.end` 对 `can/execute` 的内部依赖经 registry 单向引用，无环。
+- **验证**：typecheck / lint / 570 测试 / check:arch 全绿；`vite build` 主包 207.84 kB（优于 241.46 kB 基线）；GameShell/commands/military 抽查 56 例通过。
+- **提交**：`4c045c2`（脚本）、`82cc008`（单测）、`ad83a7a`（CI）、`a5fa93c`（规则）、`8ad81ac`（military 拆分）、`4d30507`（commands 拆分）。
+
 ## 7. 已知缺口与风险
 
 - P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 已在 P4-07 实测（见下）。

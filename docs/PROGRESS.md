@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-29 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `ea6bd63`（P4-08 打包脚本提交；本文档与构建修复改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 DONE（MinGW 本机实测：zip + 解压独立运行通过）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；P4-13 终局判定 DONE（统一/败亡弹窗 + dispatch/can 封盘，零存档迁移）；下一步 P4-10 缺陷修复 |
-| 测试基线 | 527 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 解压冒烟通过（见 `docs/qa/p4-08-packaging-report.md`） |
+| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 DONE（MinGW 本机实测：zip + 解压独立运行通过）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；P4-13 终局判定 DONE（统一/败亡弹窗 + dispatch/can 封盘，零存档迁移）；P4-11 新手引导 DONE（首月引导条 + 图鉴帮助面板 + 历史惯性说明）；下一步 P4-10 缺陷修复 |
+| 测试基线 | 532 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 解压冒烟通过（见 `docs/qa/p4-08-packaging-report.md`） |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -66,7 +66,7 @@
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
-| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06、P4-07、P4-08、P4-09、P4-13 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-10 ~ P4-12 TODO |
+| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06、P4-07、P4-08、P4-09、P4-11、P4-13 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-10、P4-12 TODO |
 | P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
 
 ### P1 任务
@@ -717,7 +717,19 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - **封盘闸门**：`gameStore` 的 `dispatch` 与 `can` 在调用 core 之前共用 `gameOverResult`，返回 `E_GAME_OVER`（`ErrorCode` 新增一项，仅词表）；HUD「结束回合」按 `outcome` 禁用并给出同一文案，符合 P3-08 禁用原因规范。
 - **测试**：`outcome.test.ts` 7 例（统一/败亡/多势力/残留空势力/玩家缺失/月数/确定性）+ `EndgameDialog.test.tsx` 5 例（胜负文案、闸门同时覆盖 dispatch 与 can、终局独占弹窗栈、返回主菜单清空对局）；全量 **527 passed**，typecheck / lint / prettier / build 通过。
 
-**下一步**：P4-10 缺陷修复（QA 清单仍缺）、P4-11 新手引导、P4-12 批量指令。
+**下一步**：P4-10 缺陷修复（QA 清单仍缺）、P4-12 批量指令。
+
+## 6.43 P4-11 已完成：新手引导与帮助
+
+设计稿 `docs/superpowers/specs/2026-10-29-p4-11-onboarding-help-design.md`，实施计划 `docs/superpowers/plans/2026-10-29-p4-11-onboarding-help.md`。
+
+- **首月引导条**：`app/onboarding/OnboardingBar.tsx`，4 步（选城 → 做内政 → 结束回合 → 自动存档），「跳过 / 上一步 / 下一步」，末步按钮为「开始游戏」；只在地图视图渲染，不遮挡画布，不阻断操作。
+- **引导状态**：`app/onboarding/useOnboarding.ts`，`localStorage['sui-end.onboarding.v1']`，读写全部 `try/catch`（隐私模式退化为内存态，不崩）。「看过引导」是设备偏好，不写 `GameState`。
+- **图鉴帮助面板**：`app/help/HelpPanel.tsx`，左侧第 7 项「图鉴」由禁用转为可用（`GameShell` 的 `enabled/active/title/handleNav` 四处），`React.lazy` 加载；三页签（首月四步 / 规则速查 / 历史惯性），首月页与引导条共用 `ONBOARDING_STEPS`，底部「重看首月引导」。
+- **历史惯性说明**：HUD「历史惯性」标签改为 `Tooltip`，说明「史实只作限时目标权重、破锚永久失效、不刷兵不传送」；四个档位按钮保留各自 `title`。
+- **测试**：`Onboarding.test.tsx` 5 例（首步/末步、跳过写标记、已看过不显示、图鉴三页签关键词、重看引导）；全量 **532 passed**，typecheck / lint / prettier / build 通过（主 chunk 197.51 KB）。
+
+**下一步**：P4-10 缺陷修复（QA 清单仍缺）、P4-12 批量指令。
 
 ## 7. 已知缺口与风险
 

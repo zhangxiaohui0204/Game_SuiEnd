@@ -24,6 +24,8 @@ import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
 import TurnChecklistDialog from './TurnChecklistDialog';
 import EndgameDialog from './EndgameDialog';
+import OnboardingBar from '../onboarding/OnboardingBar';
+import { useOnboarding } from '../onboarding/useOnboarding';
 
 // 非地图面板按需加载（P4-07）：首屏只保留外壳 + SVG 地图，其余面板首次进入时才拉取对应 chunk。
 const PolicyPanel = lazy(() => import('../policy/PolicyPanel'));
@@ -31,6 +33,7 @@ const PersonnelScreen = lazy(() => import('../personnel/PersonnelScreen'));
 const MilitaryOverview = lazy(() => import('../military/MilitaryOverview'));
 const DiplomacyPanel = lazy(() => import('../diplomacy/DiplomacyPanel'));
 const CityDrawer = lazy(() => import('../city/CityDrawer'));
+const HelpPanel = lazy(() => import('../help/HelpPanel'));
 
 const NAV_ITEMS = ['地图', '内政', '人事', '军务', '外交', '朝政', '图鉴'] as const;
 
@@ -131,8 +134,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [eventOpen, setEventOpen] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeView, setActiveView] = useState<
-    'map' | 'policy' | 'military' | 'diplomacy' | 'personnel'
+    'map' | 'policy' | 'military' | 'diplomacy' | 'personnel' | 'help'
   >('map');
+  const onboarding = useOnboarding();
   const [marchArmyId, setMarchArmyId] = useState<string | null>(null);
   const [marchTargetId, setMarchTargetId] = useState<string | null>(null);
   const [marchNotice, setMarchNotice] = useState<string | null>(null);
@@ -370,6 +374,21 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       }
       setActiveView('policy');
     }
+    if (index === 6) {
+      if (ui.selectedCityId !== null) {
+        handleCloseCity();
+      }
+      setActiveView('help');
+    }
+  };
+
+  /** 帮助面板「重看首月引导」：回到地图并重置引导进度（P4-11）。 */
+  const handleRestartOnboarding = (): void => {
+    if (ui.selectedCityId !== null) {
+      handleCloseCity();
+    }
+    setActiveView('map');
+    onboarding.restart();
   };
 
   /** 军团卡片“出征”：切回地图并进入目标模式，不打开城池抽屉。 */
@@ -509,7 +528,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           </div>
         </dl>
         <div className="hud-block hud-settings">
-          <span className="hud-label">历史惯性</span>
+          <Tooltip content="史实只作限时目标权重：档位越高，AI 越倾向攻打史实目标；条件被破坏后该锚点永久失效，也不会凭空刷兵。">
+            <span className="hud-label">历史惯性</span>
+          </Tooltip>
           <div className="chips" role="group" aria-label="历史惯性档位">
             {HISTORY_INERTIA_ORDER.map((level) => (
               <button
@@ -575,26 +596,20 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       <div className="game-body">
         <nav className="game-nav" aria-label="主导航">
           {NAV_ITEMS.map((item, index) => {
-            const enabled =
-              index === 0 ||
-              index === 1 ||
-              index === 2 ||
-              index === 3 ||
-              index === 4 ||
-              index === 5;
+            // P4-11：7 项全部接入，不再有禁用项；新增导航项时在这里补对应视图。
             const active =
               (index === 0 && activeView === 'map' && ui.selectedCityId === null) ||
               (index === 1 && activeView === 'map' && ui.selectedCityId !== null) ||
               (index === 2 && activeView === 'personnel') ||
               (index === 3 && activeView === 'military') ||
               (index === 4 && activeView === 'diplomacy') ||
-              (index === 5 && activeView === 'policy');
+              (index === 5 && activeView === 'policy') ||
+              (index === 6 && activeView === 'help');
             return (
               <button
                 key={item}
                 type="button"
                 className={active ? 'active' : undefined}
-                disabled={!enabled}
                 title={
                   index === 0
                     ? '返回地图'
@@ -608,7 +623,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                             ? '外交：关系、动作与条约'
                             : index === 5
                               ? '朝政：政策与法令'
-                              : 'P4 内容面板逐步接入'
+                              : '图鉴：首月引导与规则速查'
                 }
                 onClick={() => handleNav(index)}
               >
@@ -620,7 +635,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
 
         <Suspense fallback={<PanelSkeleton />}>
           <main className="game-main">
-            {activeView === 'policy' ? (
+            {activeView === 'help' ? (
+              <HelpPanel onRestartOnboarding={handleRestartOnboarding} />
+            ) : activeView === 'policy' ? (
               <PolicyPanel />
             ) : activeView === 'personnel' ? (
               <PersonnelScreen />
@@ -633,6 +650,8 @@ export default function GameShell({ initialCityId }: GameShellProps) {
               <DiplomacyPanel />
             ) : (
               <section className="map-stage" aria-label="主地图面板">
+                {onboarding.visible && <OnboardingBar onboarding={onboarding} />}
+
                 <div className="map-stage-head">
                   <div>
                     <p className="eyebrow">主地图</p>

@@ -139,7 +139,7 @@
 
 **目标**：事件批量接入、平衡工具、双平台发布包、性能与存档达标。
 
-**任务状态**：P4-01 DONE（事件 schema 白名单、重复 ID、引用校验、check:events/CI）、P4-02 DONE（10 历史 + 5 随机 + 1 fallback、随机节奏、fallback、日志）、P4-03 DONE（无头 1000 局、JSON/CSV、并行 worker）、P4-04a DONE（质量/兵种克制/三阶段/概率城破）、P4-05a DONE（AI 补员/多军团/边境编军）、P4-05b DONE（残军解散/边境集结/统一率 32%）；P4-05c PARTIAL（公平轮换/反领先者）、P4-05c-b PARTIAL（历史版图/数据测试）、P4-05c-d PARTIAL（势力战斗修正）、P4-05c-e PARTIAL（魏/夏双胜，36% 统一）、P4-05c-f DONE（唐/魏双胜，32% 统一）、P4-04b DONE（兵役/马匹，唐/魏/夏三胜者）、P4-06 DONE（存档版本 v2、迁移链、宿主白名单 [1,2]、损坏档提示）、P4-07 DONE（结算 p95 6.17ms、帧时间 p95 17.16ms、内存增量 202–207MB、静态缓存分层、面板懒加载，515 passed）、P4-09 DONE（Linux tar.gz 解压冒烟）、P4-08 DONE（MinGW 静态自包含 zip，解压独立运行通过；修掉 /W0、CP936 解包、PS 5.1 BOM、zip 反斜杠 4 个 Windows 缺陷）；P4-10 ~ P4-12 TODO；P4-13 DONE（纯派生终局判定、结算画面、dispatch/can 封盘，零存档迁移，527 passed）。
+**任务状态**：P4-01 DONE（事件 schema 白名单、重复 ID、引用校验、check:events/CI）、P4-02 DONE（10 历史 + 5 随机 + 1 fallback、随机节奏、fallback、日志）、P4-03 DONE（无头 1000 局、JSON/CSV、并行 worker）、P4-04a DONE（质量/兵种克制/三阶段/概率城破）、P4-05a DONE（AI 补员/多军团/边境编军）、P4-05b DONE（残军解散/边境集结/统一率 32%）；P4-05c PARTIAL（公平轮换/反领先者）、P4-05c-b PARTIAL（历史版图/数据测试）、P4-05c-d PARTIAL（势力战斗修正）、P4-05c-e PARTIAL（魏/夏双胜，36% 统一）、P4-05c-f DONE（唐/魏双胜，32% 统一）、P4-04b DONE（兵役/马匹，唐/魏/夏三胜者）、P4-06 DONE（存档版本 v2、迁移链、宿主白名单 [1,2]、损坏档提示）、P4-07 DONE（结算 p95 6.17ms、帧时间 p95 17.16ms、内存增量 202–207MB、静态缓存分层、面板懒加载，515 passed）、P4-09 DONE（Linux tar.gz 解压冒烟）、P4-08 DONE（MinGW 静态自包含 zip，解压独立运行通过；修掉 /W0、CP936 解包、PS 5.1 BOM、zip 反斜杠 4 个 Windows 缺陷）；P4-11 DONE（首月引导条 + 图鉴帮助面板 + 历史惯性 tooltip，localStorage 零存档影响）、P4-13 DONE（纯派生终局判定、结算画面、dispatch/can 封盘，零存档迁移）；P4-10、P4-12 TODO；全量 532 passed。
 
 | ID | 任务 | 交付物 | 依赖 | 人日 | 验收 |
 | --- | --- | --- | --- | --- | --- |
@@ -162,7 +162,7 @@
 | P4-08 | Windows 打包（已完成） | exe、web/、saves/、图标/版本、zip、README；MinGW 静态自包含 | P0-07 | 2 | `dist/sui-end-0.1.0-windows-x64.zip` 解压后独立运行通过；MSVC 产物待 CI |
 | P4-09 | Linux 打包（已完成） | 可执行位、tar.gz、SHA256、解压冒烟 | P0-07 | 2 | `dist/sui-end-0.1.0-linux-x64.tar.gz` 冒烟通过 |
 | P4-10 | 缺陷修复 | QA 清单中的 P1/P2 缺陷 | P3-09 | 4 | 无开放 P0/P1 |
-| P4-11 | 新手引导/帮助 | 首回合提示、帮助面板、tooltip 文案（含历史惯性说明） | P3-10 | 2 | 新玩家不看文档可完成首月 |
+| P4-11 | 新手引导/帮助（已完成） | 首回合提示、帮助面板、tooltip 文案（含历史惯性说明） | P3-10 | 2 | 新玩家不看文档可完成首月；532 passed |
 | P4-12 | 批量指令与军团预设 | 多城同令（预算自动分配）、一键任命太守、编成模板保存/复用 | P3-09 | 2 | 10 城批量开垦 1 次确认完成；模板编军 ≤ 5 次点击；后期单回合 ≤ 5 分钟 |
 | P4-13 | 终局判定与结算画面（已完成） | `core/outcome.ts` 派生判定、终局弹窗、`dispatch`/`can` 封盘；零存档迁移 | P3-07、P3-09 | 2 | 统一/败亡可判定并可见；终局后命令被拒；527 passed 不回归 |
 

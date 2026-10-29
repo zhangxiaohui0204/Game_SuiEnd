@@ -1,0 +1,5 @@
+project=sui-end
+commit=ea6bd635f3652daf4cf626d0dd2da80285668362
+branch=feat/p0-scaffold
+packaged=2026-10-28
+contents=source+git+web/dist+docs+tests+scripts+CivetWeb

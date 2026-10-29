@@ -13,3 +13,8 @@ sim-output/
 .trae/
 graphify-out/
 migration/
+
+# 跨环境迁移包：大二进制与校验和文件不入库
+*.bundle
+*.bundle.sha256
+*.zip.sha256

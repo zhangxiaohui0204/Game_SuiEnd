@@ -52,8 +52,9 @@ describe('P4-05c-b 历史版图与武将分布', () => {
     });
   });
 
-  it('军团上限按历史版图校准为 3', () => {
-    expect(balanceJson.ai.maxArmiesPerFaction).toBe(3);
+  // P5-02：QA-04 落地后统一率掉到 21.5%，把默认军团上限 3→4 回补到 26.9%（1000 局 15 年）。
+  it('军团上限按 P5-02 基线校准为 4', () => {
+    expect(balanceJson.ai.maxArmiesPerFaction).toBe(4);
   });
 
   it('40 城按唐/郑/夏/隋/魏/吴分布为 10/7/4/7/7/5', () => {

@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-29 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `ea6bd63`（P4-08 打包脚本提交；本文档与构建修复改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 DONE（MinGW 本机实测：zip + 解压独立运行通过）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；P4-13 终局判定 DONE（统一/败亡弹窗 + dispatch/can 封盘，零存档迁移）；P4-11 新手引导 DONE（首月引导条 + 图鉴帮助面板 + 历史惯性说明）；P4-10 缺陷修复 DONE（QA 清单 16 项全部处置：P1 已修、QA-04 按方案 B 落地、无开放 P0/P1）；P4-12 批量指令与军团预设 DONE（批量同令、一键补任、编成模板）；P4 任务全部完成；P5-01 1000 局基线 + P5-02 数值回补 DONE（统一率 21.5%→26.9%，胜者 魏150/唐76/夏43，0 错误）；下一步 P5-03 完整试玩 |
-| 测试基线 | 544 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 解压冒烟通过（见 `docs/qa/p4-08-packaging-report.md`） |
+| 当前阶段 | **P5 平衡与发布进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 DONE（MinGW 本机实测：zip + 解压独立运行通过）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；P4-13 终局判定 DONE（统一/败亡弹窗 + dispatch/can 封盘，零存档迁移）；P4-11 新手引导 DONE（首月引导条 + 图鉴帮助面板 + 历史惯性说明）；P4-10 缺陷修复 DONE（QA 清单 16 项全部处置：P1 已修、QA-04 按方案 B 落地、无开放 P0/P1）；P4-12 批量指令与军团预设 DONE（批量同令、一键补任、编成模板）；P4 任务全部完成；P5-01 1000 局基线 + P5-02 数值回补 DONE（统一率 21.5%→26.9%，胜者 魏150/唐76/夏43，0 错误）；P5-03 第 1 位试玩者**第一批反馈处置 DONE**（F5 势力选择 / F1 结算遮罩 / F3 敌军来袭预警 / F2 出征两步确认与召回，见 §6.47）；架构治理 DONE（check:arch 五断言入 CI、规则修订、military/commands 拆分，见 §6.48–§6.49）；**下一步 P5-03 第二批（F7 搜索贤才 + F4 文案）**，随后第三批（存档 v3）与第 2/3 位试玩者 |
+| 测试基线 | 573 passed（含 check:arch 单测 12 例）；typecheck / lint / prettier / build 通过；check:arch 五条架构不变量通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 解压冒烟通过（见 `docs/qa/p4-08-packaging-report.md`） |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -67,7 +67,7 @@
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
 | P4 内容与打磨 | DONE（代码） | P4-01 ~ P4-13 全部 DONE（P4-05c/P4-05c-b/P4-05c-d/P4-05c-e 为子项 PARTIAL，已并入 P4-05 验收）；P3-09 人工签收与干净 VM 验收留 P5 |
-| P5 平衡与发布 | IN PROGRESS | P5-01 基线 + P5-02 回补 DONE（26.9%，三胜者）；P5-03 试玩、P5-05/06 发布 TODO |
+| P5 平衡与发布 | IN PROGRESS | P5-01 基线 + P5-02 回补 DONE（26.9%，三胜者）；P5-03 试玩 IN PROGRESS（第 1 位试玩者第一批 F5/F1/F3/F2 已处置，第二批 F7/F4 待做）；P5-05/06 发布 TODO |
 
 ### P1 任务
 

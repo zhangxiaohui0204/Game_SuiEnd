@@ -8,6 +8,7 @@ import { HISTORY_INERTIA_ORDER, historyInertiaOf } from '../../core/commands';
 import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
 import { marchPreview, marchTargetOptions } from '../../core/military';
+import { deriveOutcome, outcomeHoldMessage } from '../../core/outcome';
 import { advanceDate } from '../../core/turn';
 import { buildTurnChecklist } from '../../core/turnChecklist';
 import type { BattleReport, GameState, HistoryInertiaLevel } from '../../core/types';
@@ -22,6 +23,7 @@ import Tooltip from '../common/Tooltip';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
 import TurnChecklistDialog from './TurnChecklistDialog';
+import EndgameDialog from './EndgameDialog';
 
 // 非地图面板按需加载（P4-07）：首屏只保留外壳 + SVG 地图，其余面板首次进入时才拉取对应 chunk。
 const PolicyPanel = lazy(() => import('../policy/PolicyPanel'));
@@ -139,6 +141,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
     () => (game && data ? buildTurnChecklist(game, data.balance) : null),
     [game, data]
   );
+
+  // 终局是 cities 的派生事实（P4-13）：只算一次，供弹窗与 HUD 禁用原因共用。
+  const outcome = useMemo(() => (game ? deriveOutcome(game) : null), [game]);
 
   const marchArmy = game !== null && marchArmyId !== null ? game.armies[marchArmyId] : undefined;
   const marchOptions = useMemo(() => {
@@ -555,7 +560,13 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           <button type="button" className="ghost" onClick={handleLeave}>
             返回主菜单
           </button>
-          <button type="button" className="primary" onClick={() => setChecklistOpen(true)}>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setChecklistOpen(true)}
+            disabled={outcome !== null}
+            title={outcome !== null ? outcomeHoldMessage(outcome) : undefined}
+          >
             结束回合
           </button>
         </div>
@@ -712,7 +723,12 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         />
       )}
 
-      {eventOpen && battleReports.length === 0 && nextEventId !== null && (
+      {/* 终局排在战报之后：最后一战要先解释清楚，再看结局；终局后不再打扰事件。 */}
+      {outcome !== null && battleReports.length === 0 && (
+        <EndgameDialog outcome={outcome} onLeave={handleLeave} />
+      )}
+
+      {eventOpen && battleReports.length === 0 && outcome === null && nextEventId !== null && (
         <EventDialog
           key={nextEventId}
           eventId={nextEventId}

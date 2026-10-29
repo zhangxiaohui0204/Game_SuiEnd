@@ -4117,3 +4117,98 @@ body,
     max-width: calc(100vw - 20px);
   }
 }
+
+/* P4-13 终局结算画面：胜利金色、败亡赤色，只能返回主菜单。 */
+.endgame-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(8, 7, 5, 0.86);
+}
+
+.endgame-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 91;
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(86vh, 640px);
+  padding: 28px;
+  overflow-y: auto;
+  border: 1px solid rgba(200, 168, 106, 0.45);
+  border-radius: 10px;
+  background: var(--paper-soft);
+  box-shadow: var(--shadow);
+  transform: translate(-50%, -50%);
+  animation: modal-in var(--motion-base) ease-out;
+}
+
+.endgame-defeat {
+  border-color: rgba(184, 92, 74, 0.55);
+}
+
+.endgame-kicker {
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+}
+
+.endgame-title {
+  margin: 8px 0 0;
+  color: var(--gold-bright);
+  font-size: 26px;
+  letter-spacing: 0.08em;
+}
+
+.endgame-defeat .endgame-title {
+  color: var(--red);
+}
+
+.endgame-subtitle {
+  margin: 6px 0 20px;
+  color: var(--muted);
+}
+
+.endgame-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0 0 22px;
+}
+
+.endgame-stats > div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.endgame-stats dt {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.endgame-stats dd {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.endgame-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 620px) {
+  .endgame-dialog {
+    width: calc(100vw - 20px);
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .endgame-dialog {
+    animation: none;
+  }
+}

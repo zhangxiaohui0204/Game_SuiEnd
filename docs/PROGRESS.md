@@ -2,11 +2,11 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 最后更新 | 2026-10-27 |
+| 最后更新 | 2026-10-29 |
 | 当前分支 | `feat/p0-scaffold` |
-| 编写基线 | `daddba7`（P4-06 提交；本文档改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 PARTIAL（脚本/图标/CI 就绪，未生成 exe）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；下一步 P4-10 缺陷修复 |
-| 测试基线 | 515 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 待 Windows/CI 验证 |
+| 编写基线 | `ea6bd63`（P4-08 打包脚本提交；本文档与构建修复改动未提交） |
+| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 DONE（MinGW 本机实测：zip + 解压独立运行通过）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；P4-13 终局判定 DONE（统一/败亡弹窗 + dispatch/can 封盘，零存档迁移）；下一步 P4-10 缺陷修复 |
+| 测试基线 | 527 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 解压冒烟通过（见 `docs/qa/p4-08-packaging-report.md`） |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -66,7 +66,7 @@
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
-| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06、P4-07、P4-09 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-08 PARTIAL；P4-10 ~ P4-12 TODO |
+| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06、P4-07、P4-08、P4-09、P4-13 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-10 ~ P4-12 TODO |
 | P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
 
 ### P1 任务
@@ -680,6 +680,44 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - Windows 包因本机无 MSVC/MinGW/PowerShell，未生成 exe，标记 PARTIAL。
 
 **下一步**：P4-10 缺陷修复；Windows 包在 Windows/CI 复跑。
+
+## 6.41 P4-08 已完成：Windows 包本机实测（MinGW 路线）
+
+记录 `docs/qa/p4-08-packaging-report.md`。本机无 MSVC/CMake/pwsh，用**用户级工具链**打通：
+
+- 工具链：CMake 4.4.4 + Ninja 1.13.2（`pip install --user`）+ WinLibs MinGW-w64 GCC 16.2.0（UCRT/SEH，解压到 `%LOCALAPPDATA%\mingw64`，SHA256 与 winget 清单一致）。winget 安装在本机卡死且未落地，改用 pip + 官方 zip。
+- 构建：`cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release` → `build/host/sui-end-host.exe`（3396KB）。
+- 自包含验证：`objdump -p` 仅依赖 `KERNEL32/SHELL32/WS2_32/api-ms-win-crt-*`，**无 libstdc++-6 / libgcc_s_seh-1 / libwinpthread-1**。
+- 宿主冒烟：`bash tests/host_smoke.sh ./build/host/sui-end-host.exe 18080` 通过（health/version/SPA 回落/404/3 槽位/双文件/元摘要/非法槽位/穿越/405/415/413/DELETE 幂等）。
+- 发布包：`dist/sui-end-0.1.0-windows-x64.zip`（0.97MB，23 条目），解压到独立目录后启动，`/api/health`、`/api/version`、首页、`/assets/*` 200 且 `Cache-Control: public, max-age=31536000, immutable` 全部通过。
+
+**本轮修掉的 4 个 Windows 缺陷**（前两个阻断构建，后两个阻断打包）：
+
+| # | 缺陷 | 位置 | 修法 |
+| --- | --- | --- | --- |
+| 1 | `if(WIN32)` 分支给 GCC 传 MSVC 的 `/W0`，MinGW 当文件名报错 | `cmake/CivetWeb.cmake:27` | 改为按编译器分支（`MSVC` → `/W0`，其余 → `-w`） |
+| 2 | `file(ARCHIVE_EXTRACT)` 在 CP936 代码页下整包失败（包内含 `test/nonlatin/这是中文示例文本.html`） | `cmake/CivetWeb.cmake:12` | Windows 分支改用系统 `tar`，并以 `src/civetweb.c` 是否存在做最终校验 |
+| 3 | `package_windows.ps1` 为 UTF-8 无 BOM，Windows PowerShell 5.1 按 ANSI 解析导致语法错误 | `scripts/package_windows.ps1` | 写入 UTF-8 BOM（5.1 与 7 均可用） |
+| 4 | `Compress-Archive` 写出的 zip 条目名用反斜杠，不符合 ZIP 规范 | `scripts/package_windows.ps1:73` | 改为 `ZipFile.Open` + 显式正斜杠条目 |
+
+另加一处平台适配：`host/CMakeLists.txt` 新增 `if(MINGW) target_link_options(... -static)`，让发布包不含 MinGW 运行库 DLL。
+
+**未覆盖**：MSVC 产物（CI `windows-latest` 负责）、真实干净 Windows VM（本机为同机解压；exe 无第三方 DLL 依赖，风险低）。
+
+**下一步**：P4-10 缺陷修复（QA 清单仍缺）、P4-11 新手引导、P4-12 批量指令。
+
+## 6.42 P4-13 已完成：终局判定与结算画面
+
+设计稿 `docs/superpowers/specs/2026-10-28-endgame-outcome-design.md`，实施计划 `docs/superpowers/plans/2026-10-29-endgame-outcome.md`。
+
+- **纯派生、零迁移**：新增 `web/src/core/outcome.ts`（`aliveFactionIds` / `monthsPlayedOf` / `deriveOutcome` / `outcomeHoldMessage`）。势力存活口径与 `military.ts` 的 `stillAlive` 一致（仍有城池），因此和平吞并后残留的 `factions` 记录不计入存活；`SAVE_VERSION` 保持 2，未触碰迁移链与宿主白名单。
+- **判定顺序**：玩家势力记录缺失 → `null`（脏档防御，不臆造结局）；玩家城池 0 → `defeat`；存活势力仅剩玩家 → `victory`；其余 `null`。
+- **结算画面**：`web/src/app/game/EndgameDialog.tsx`，Radix 直连（`common/Modal` 自带关闭按钮，不适用于终止态），不可关闭、不可 Esc/点遮罩退出，唯一按钮「返回主菜单」复用 `leaveGame`。统计展示共历、终局年月、城池、武将、存活势力；胜利金色、败亡赤色，`prefers-reduced-motion` 下不播放动画。
+- **弹窗优先级**：检查清单 → 战报 → 终局 → 事件。最后一战先解释，终局后不再打扰事件（`pendingEvents` 原样留在存档，不清理、不写状态）。
+- **封盘闸门**：`gameStore` 的 `dispatch` 与 `can` 在调用 core 之前共用 `gameOverResult`，返回 `E_GAME_OVER`（`ErrorCode` 新增一项，仅词表）；HUD「结束回合」按 `outcome` 禁用并给出同一文案，符合 P3-08 禁用原因规范。
+- **测试**：`outcome.test.ts` 7 例（统一/败亡/多势力/残留空势力/玩家缺失/月数/确定性）+ `EndgameDialog.test.tsx` 5 例（胜负文案、闸门同时覆盖 dispatch 与 can、终局独占弹窗栈、返回主菜单清空对局）；全量 **527 passed**，typecheck / lint / prettier / build 通过。
+
+**下一步**：P4-10 缺陷修复（QA 清单仍缺）、P4-11 新手引导、P4-12 批量指令。
 
 ## 7. 已知缺口与风险
 

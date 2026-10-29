@@ -275,6 +275,7 @@ export type ErrorCode =
   | 'E_ARMY_EMPTY'
   | 'E_SAVE_VERSION'
   | 'E_UNKNOWN_COMMAND'
+  | 'E_GAME_OVER'
   | 'E_INTERNAL';
 
 /**

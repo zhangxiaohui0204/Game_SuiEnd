@@ -17,6 +17,7 @@ import {
   type SaveFailureKind,
   type SaveMeta
 } from '../../core/save';
+import { deriveOutcome, outcomeHoldMessage, type Outcome } from '../../core/outcome';
 import { initGame } from '../../core/state';
 import type { Command, CommandResult, GameState, Scenario } from '../../core/types';
 import type { GameData, MapData } from '../../data/schemas';
@@ -58,6 +59,20 @@ export function createUiState(): UiState {
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
+}
+
+/** 终局闸门的失败结果；形状同时满足 CommandResult 与 Availability 的失败分支。 */
+type GameOverResult = { ok: false; code: 'E_GAME_OVER'; message: string };
+
+/**
+ * 终局封盘（P4-13 §3.4）：结局是 `cities` 的派生事实，不写状态，只在唯一写入口前拦截。
+ * dispatch 与 can 共用同一结果，保证"按钮灰掉的原因"与"执行被拒的原因"一致。
+ */
+function gameOverResult(outcome: Outcome | null): GameOverResult | null {
+  if (outcome === null) {
+    return null;
+  }
+  return { ok: false, code: 'E_GAME_OVER', message: outcomeHoldMessage(outcome) };
 }
 
 /** 存档写入串行化：自动存档与手动存档并发时，避免旧状态后落盘覆盖新状态。 */
@@ -187,6 +202,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!game || !data) {
       return { ok: false, code: 'E_INTERNAL', message: '游戏尚未开始' };
     }
+    const over = gameOverResult(deriveOutcome(game));
+    if (over !== null) {
+      return over;
+    }
     const result = execute(game, command, {
       actorFactionId: game.playerFactionId,
       balance: data.balance
@@ -203,6 +222,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return { ok: false, code: 'E_INTERNAL', message: '游戏尚未开始' };
     }
     try {
+      // 闸门放在 try 内：can 在渲染路径上调用，任何异常都必须转成结果而不是抛出。
+      const over = gameOverResult(deriveOutcome(game));
+      if (over !== null) {
+        return over;
+      }
       return canCommand(game, command, {
         actorFactionId: game.playerFactionId,
         balance: data.balance

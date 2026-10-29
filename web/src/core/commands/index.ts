@@ -4,6 +4,7 @@
  * 随机数只从 state.rng 派生，CommandContext 不再携带第二个随机源。
  */
 import { AI_ENABLED_FLAG, runAiFactions } from '../ai';
+import { appointGovernors, batchDevelop, planAppointGovernors, planBatchDevelop } from '../batch';
 import { develop, planDevelop } from '../city';
 import { executeDiplomacyAction, planDiplomacyAction } from '../diplomacy';
 import { chooseEvent, planEventChoice } from '../events';
@@ -113,6 +114,10 @@ function fail(code: ErrorCode, message: string): CommandResult {
 
 register('city.develop', (state, command, ctx) =>
   develop(state, ctx.actorFactionId, command, ctx.balance)
+);
+
+register('city.batchDevelop', (state, command, ctx) =>
+  batchDevelop(state, ctx.actorFactionId, command.action, ctx.balance)
 );
 
 // ---------- army.create / army.march（P1-09） ----------
@@ -250,6 +255,10 @@ register('personnel.appoint', (state, command, ctx) =>
   appoint(state, ctx.actorFactionId, command, ctx.balance)
 );
 
+register('personnel.appointGovernors', (state, _command, ctx) =>
+  appointGovernors(state, ctx.actorFactionId, ctx.balance)
+);
+
 register('personnel.dismiss', (state, command, ctx) =>
   dismiss(state, ctx.actorFactionId, command.officerId, ctx.balance)
 );
@@ -262,6 +271,18 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
     case 'city.develop': {
       const plan = planDevelop(state, ctx.actorFactionId, command, ctx.balance);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'city.batchDevelop': {
+      const plan = planBatchDevelop(state, ctx.actorFactionId, command.action, ctx.balance);
+      if (plan.targets.length === 0) {
+        const first = plan.skipped[0];
+        return {
+          ok: false,
+          code: 'E_PREREQUISITE',
+          message: first === undefined ? '没有可执行批量指令的城池' : first.message
+        };
+      }
+      return { ok: true };
     }
     case 'turn.end':
       return ctx.actorFactionId === state.playerFactionId
@@ -294,6 +315,17 @@ export function can(state: GameState, command: Command, ctx: CommandContext): Av
     case 'personnel.appoint': {
       const plan = planAppoint(state, ctx.actorFactionId, command, ctx.balance);
       return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+    }
+    case 'personnel.appointGovernors': {
+      const plan = planAppointGovernors(state, ctx.actorFactionId, ctx.balance);
+      if (plan.assignments.length === 0) {
+        return {
+          ok: false,
+          code: 'E_PREREQUISITE',
+          message: plan.vacancies === 0 ? '本势力没有空缺的太守位' : '空缺太守位没有合适的本城武将'
+        };
+      }
+      return { ok: true };
     }
     case 'personnel.dismiss': {
       const plan = planDismiss(state, ctx.actorFactionId, command.officerId);

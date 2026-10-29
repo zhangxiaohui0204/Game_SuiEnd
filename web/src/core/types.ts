@@ -291,6 +291,12 @@ export type DomainEvent =
   | { type: 'battle.finished'; report: BattleReport }
   | { type: 'city.captured'; cityId: string; fromFactionId: string; toFactionId: string }
   | { type: 'faction.eliminated'; factionId: string }
+  | {
+      type: 'batch.completed';
+      scope: 'develop' | 'governors';
+      done: number;
+      skipped: number;
+    }
   | { type: 'officer.recruited'; officerId: string; factionId: string }
   | { type: 'officer.left'; officerId: string; factionId: string }
   | { type: 'officer.betrayed'; officerId: string; factionId: string }
@@ -353,6 +359,7 @@ export type HistoryInertiaLevel = 'off' | 'weak' | 'medium' | 'strong';
 
 export type Command =
   | { type: 'city.develop'; cityId: string; action: DevelopAction; officerId?: string }
+  | { type: 'city.batchDevelop'; action: DevelopAction }
   | { type: 'turn.end' }
   | { type: 'settings.historyInertia'; level: HistoryInertiaLevel }
   | {
@@ -381,6 +388,7 @@ export type Command =
   | { type: 'personnel.release'; officerId: string }
   | { type: 'personnel.execute'; officerId: string }
   | { type: 'personnel.appoint'; officerId: string; post: PostRef }
+  | { type: 'personnel.appointGovernors' }
   | { type: 'personnel.dismiss'; officerId: string }
   | {
       type: 'diplomacy.action';

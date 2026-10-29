@@ -185,6 +185,10 @@ export default function PersonnelScreen() {
         : { type: 'succession.setHeir' as const, officerId: selected.id };
   const heirAvailability = heirCommand === null ? null : can(heirCommand);
 
+  // P4-12：一键补任太守（只补空缺，不覆盖现任）
+  const governorCommand = { type: 'personnel.appointGovernors' as const };
+  const governorAvailability = can(governorCommand);
+
   const centralPosts: PostRef[] = Object.keys(data.balance.office.central)
     .sort()
     .map((officeId) => ({ kind: 'office', officeId }));
@@ -317,7 +321,22 @@ export default function PersonnelScreen() {
               })}
             </div>
             <div>
-              <h3>太守</h3>
+              <div className="office-head">
+                <h3>太守</h3>
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={!governorAvailability.ok}
+                  title={
+                    governorAvailability.ok
+                      ? '为全部空缺太守位挑本城能力最高的武将'
+                      : governorAvailability.message
+                  }
+                  onClick={() => run('一键补任太守', governorCommand)}
+                >
+                  一键补任
+                </button>
+              </div>
               <div className="office-governor-list">
                 {governorPosts.map((post) => {
                   const holder = postHolderName(post);

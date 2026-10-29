@@ -9,6 +9,12 @@ import { troopTotal } from '../../core/military';
 import type { GameState, Officer, TroopMix } from '../../core/types';
 import { formatNumber } from '../format';
 import { useGameStore } from '../store/gameStore';
+import {
+  addArmyTemplate,
+  loadArmyTemplates,
+  saveArmyTemplates,
+  type ArmyTemplate
+} from './armyTemplates';
 
 type SlotKey = 'leader' | 'deputy0' | 'deputy1';
 type TroopKey = keyof TroopMix;
@@ -86,6 +92,26 @@ export default function ArmyFormDialog({
   const [food, setFood] = useState(1000);
   const [weights, setWeights] = useState<Record<TroopKey, number>>(DEFAULT_WEIGHTS);
   const [notice, setNotice] = useState<string | null>(null);
+  const [templates, setTemplates] = useState<ArmyTemplate[]>(() => loadArmyTemplates());
+
+  const applyTemplate = (template: ArmyTemplate): void => {
+    const merged: Record<string, number> = { ...DEFAULT_WEIGHTS };
+    for (const key of Object.keys(merged)) {
+      const value = template.mix[key];
+      if (typeof value === 'number') {
+        merged[key] = value;
+      }
+    }
+    setWeights(merged as Record<TroopKey, number>);
+    setNotice(`已套用${template.name}`);
+  };
+
+  const saveTemplate = (): void => {
+    const next = addArmyTemplate(templates, weights);
+    setTemplates(next);
+    saveArmyTemplates(next);
+    setNotice('当前配比已存为模板');
+  };
 
   const buildableCities = useMemo(() => {
     if (!game) {
@@ -258,6 +284,32 @@ export default function ArmyFormDialog({
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="army-templates" aria-label="编成模板">
+            <div className="army-templates-head">
+              <strong>编成模板</strong>
+              <button type="button" className="chip-button" onClick={saveTemplate}>
+                存为模板
+              </button>
+            </div>
+            {templates.length === 0 ? (
+              <p className="muted">尚无模板：调好兵种配比后点「存为模板」，下次一键套用。</p>
+            ) : (
+              <div className="army-template-list">
+                {templates.map((template) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    className="chip-button"
+                    title="套用该模板的兵种配比"
+                    onClick={() => applyTemplate(template)}
+                  >
+                    {template.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="army-builder">

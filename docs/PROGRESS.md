@@ -5,8 +5,8 @@
 | 最后更新 | 2026-10-29 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `ea6bd63`（P4-08 打包脚本提交；本文档与构建修复改动未提交） |
-| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 DONE（MinGW 本机实测：zip + 解压独立运行通过）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；P4-13 终局判定 DONE（统一/败亡弹窗 + dispatch/can 封盘，零存档迁移）；P4-11 新手引导 DONE（首月引导条 + 图鉴帮助面板 + 历史惯性说明）；P4-10 缺陷修复 DONE（QA 清单 16 项全部处置：P1 已修、QA-04 按方案 B 落地、无开放 P0/P1）；下一步 P4-12 批量指令 |
-| 测试基线 | 533 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 解压冒烟通过（见 `docs/qa/p4-08-packaging-report.md`） |
+| 当前阶段 | **P4 内容与打磨进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 DONE（MinGW 本机实测：zip + 解压独立运行通过）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；P4-13 终局判定 DONE（统一/败亡弹窗 + dispatch/can 封盘，零存档迁移）；P4-11 新手引导 DONE（首月引导条 + 图鉴帮助面板 + 历史惯性说明）；P4-10 缺陷修复 DONE（QA 清单 16 项全部处置：P1 已修、QA-04 按方案 B 落地、无开放 P0/P1）；P4-12 批量指令与军团预设 DONE（批量同令、一键补任、编成模板）；P4 任务全部完成，下一步 P5-01 1000 局模拟 |
+| 测试基线 | 544 passed；typecheck / lint / prettier / build 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 解压冒烟通过（见 `docs/qa/p4-08-packaging-report.md`） |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -66,8 +66,8 @@
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
 | P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
-| P4 内容与打磨 | IN PROGRESS | P4-01、P4-02、P4-03、P4-04a、P4-04b、P4-05a、P4-05b、P4-05c-f、P4-06、P4-07、P4-08、P4-09、P4-10、P4-11、P4-13 DONE；P4-05c/P4-05c-b/P4-05c-d/P4-05c-e PARTIAL；P4-12 TODO |
-| P5 平衡与发布 | TODO | 试玩、缺陷修复、发布 |
+| P4 内容与打磨 | DONE（代码） | P4-01 ~ P4-13 全部 DONE（P4-05c/P4-05c-b/P4-05c-d/P4-05c-e 为子项 PARTIAL，已并入 P4-05 验收）；P3-09 人工签收与干净 VM 验收留 P5 |
+| P5 平衡与发布 | TODO | P5-01 1000 局模拟、P5-03 试玩、P5-05/06 发布 |
 
 ### P1 任务
 
@@ -746,7 +746,20 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - **接受/延后 11 项**：`ai.run` 双跑属潜伏（UI 无入口）、政策 modifier 仅接忠诚、情报页签占位、MSVC `/MD` 运行库、干净 VM 未验证等，均在清单中写明原因与归属阶段。
 - **未覆盖（如实记录）**：P3-09 的 3 人人工签收仍 0/3；本轮无 Playwright 级 E2E，也无一次真人完整通关。
 
-**下一步**：P4-12 批量指令与军团预设（P4 最后一个未开始任务）。
+**下一步**：P5-01 1000 局模拟（先补 QA-04 造成的统一率回补评估）。
+
+## 6.45 P4-12 已完成：批量指令与军团预设
+
+设计稿 `docs/superpowers/specs/2026-10-29-p4-12-batch-templates-design.md`，实施计划 `docs/superpowers/plans/2026-10-29-p4-12-batch-templates.md`。
+
+- **批量同令（规则层）**：`core/batch.ts` 的 `city.batchDevelop`，按城池 id 字典序逐城复用 `develop`，失败的城只记跳过不中断；返回瞬时事件 `batch.completed`；日志回退到批量前快照后只写一条 `批量<指令>：N 城完成，M 城跳过`。
+- **一键补任太守**：`personnel.appointGovernors`，只补 `governorId === null` 的城，候选限本城/本势力/非君主，按政略→魅力→id 排序，每个候选都过 `planAppoint`（一人一职等规则零重复）。
+- **编成模板**：`app/military/armyTemplates.ts` 存 localStorage（`sui-end.army-templates.v1`，上限 6，超出丢最旧），只存兵种配比；id/名称由序号推导，不用 `Date.now()`，可复现。
+- **UI**：HUD「批量」→ `BatchDevelopDialog`（9 指令 chips + 实时「可执行 N 城 · 跳过 M 城」+ 一次确认 + toast）；人事·官职页「一键补任」；编成弹窗顶部模板 chips + 「存为模板」。
+- **测试**：`batch.test.ts` 5 例、`BatchDevelop.test.tsx` 2 例、`armyTemplates.test.ts` 4 例；全量 **544 passed**，typecheck / lint / prettier / build 通过（主 chunk 203.32 KB）。
+- **不动平衡**：AI 不使用批量命令，战斗/经济/RNG 完全未变；批量只是「同一批单城命令的编排」，逐城结果与手点一致。
+
+**下一步**：P5-01 1000 局模拟。
 
 ## 7. 已知缺口与风险
 

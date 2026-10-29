@@ -26,6 +26,7 @@ import TurnChecklistDialog from './TurnChecklistDialog';
 import EndgameDialog from './EndgameDialog';
 import OnboardingBar from '../onboarding/OnboardingBar';
 import { useOnboarding } from '../onboarding/useOnboarding';
+import BatchDevelopDialog from '../city/BatchDevelopDialog';
 
 // 非地图面板按需加载（P4-07）：首屏只保留外壳 + SVG 地图，其余面板首次进入时才拉取对应 chunk。
 const PolicyPanel = lazy(() => import('../policy/PolicyPanel'));
@@ -131,6 +132,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
   const [captivesOpen, setCaptivesOpen] = useState(false);
+  const [batchOpen, setBatchOpen] = useState(false);
   const [eventOpen, setEventOpen] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeView, setActiveView] = useState<
@@ -572,6 +574,15 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           <button
             type="button"
             className="ghost"
+            onClick={() => setBatchOpen(true)}
+            disabled={outcome !== null}
+            title={outcome !== null ? outcomeHoldMessage(outcome) : '批量执行同一内政指令'}
+          >
+            批量
+          </button>
+          <button
+            type="button"
+            className="ghost"
             onClick={() => void handleSave()}
             disabled={saving || activeSlot === null}
             title={saving ? '正在保存…' : activeSlot === null ? '未选择存档槽位' : '写入活跃槽位'}
@@ -758,6 +769,12 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       )}
 
       <CaptiveDialog open={captivesOpen} onOpenChange={setCaptivesOpen} />
+
+      <BatchDevelopDialog
+        open={batchOpen}
+        onOpenChange={setBatchOpen}
+        onDone={(text, tone) => setToast({ tone, text })}
+      />
 
       {toast !== null && (
         <Toast key={`${toast.tone}-${toast.text}`} tone={toast.tone}>

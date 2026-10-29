@@ -4346,3 +4346,61 @@ body,
     justify-content: flex-end;
   }
 }
+
+/* P4-12 批量内政、编成模板与一键补任 */
+.batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.batch-actions .chip-button {
+  min-height: 32px;
+}
+
+.office-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.office-head .ghost {
+  min-height: 32px;
+}
+
+.army-templates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.army-templates-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.army-templates-head strong {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.army-template-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.army-template-list .chip-button {
+  min-height: 32px;
+}

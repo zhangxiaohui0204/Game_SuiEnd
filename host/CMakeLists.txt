@@ -35,6 +35,12 @@ else()
   target_compile_options(sui-end-host PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+if(MINGW)
+  # 发布包必须自包含：静态链接 libgcc / libstdc++ / winpthreads，
+  # 否则干净 Windows 上会缺 libstdc++-6.dll、libwinpthread-1.dll 而无法启动。
+  target_link_options(sui-end-host PRIVATE -static)
+endif()
+
 add_custom_command(TARGET sui-end-host POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_SOURCE_DIR}/web/dist"

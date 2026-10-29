@@ -1,4 +1,4 @@
-# P4-08：生成 Windows 发布包。
+﻿# P4-08：生成 Windows 发布包。
 # 用法：pwsh scripts/package_windows.ps1 [-BuildDir build] [-OutDir dist] [-SkipSmoke]
 param(
   [string]$BuildDir = "build",
@@ -70,7 +70,20 @@ if (-not $SkipSmoke) {
 }
 
 if (Test-Path $Archive) { Remove-Item -Force $Archive }
-Compress-Archive -Path (Join-Path $Stage "*") -DestinationPath $Archive -CompressionLevel Optimal
+# 不用 Compress-Archive：Windows PowerShell 5.1 写出的条目名是反斜杠（web\assets\x.js），
+# 不符合 ZIP 规范，Linux unzip 会解成一个名字里带反斜杠的文件。这里显式写正斜杠条目。
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$Zip = [System.IO.Compression.ZipFile]::Open($Archive, 'Create')
+try {
+  Get-ChildItem -Path $Stage -Recurse -File | ForEach-Object {
+    $Relative = $_.FullName.Substring($Stage.Length + 1).Replace('\', '/')
+    [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+      $Zip, $_.FullName, $Relative, 'Optimal')
+  }
+} finally {
+  $Zip.Dispose()
+}
 $Hash = (Get-FileHash -Algorithm SHA256 $Archive).Hash.ToLowerInvariant()
 "$Hash  $StageName.zip" | Set-Content -Encoding ascii "$Archive.sha256"
 

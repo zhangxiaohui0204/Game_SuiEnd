@@ -9,6 +9,12 @@ export default [
   ...tseslint.configs.recommended,
   prettier,
   {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: { ...globals.node }
+    }
+  },
+  {
     languageOptions: {
       globals: { ...globals.browser }
     }

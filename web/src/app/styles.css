@@ -4463,6 +4463,55 @@ body,
   gap: 8px;
 }
 
+/* P5-03/F1 结算遮罩：只做“结算中”指示，不显示伪造的分段进度。 */
+.settle-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 7, 5, 0.62);
+  animation: overlay-in var(--motion-fast) ease-out;
+}
+
+.settle-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  min-width: 240px;
+  padding: 22px 26px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.settle-title {
+  margin: 0;
+  color: var(--gold);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+
+.settle-spinner {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgba(200, 168, 106, 0.25);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: settle-spin 0.9s linear infinite;
+}
+
+@keyframes settle-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .army-template-list .chip-button {
   min-height: 32px;
 }

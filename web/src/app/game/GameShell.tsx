@@ -3,7 +3,7 @@
  * P1-07 补齐：资源栏（含声望/民心）、结算警告、检查清单、toast 与可展开日志条。
  * P3-03 增加出征目标模式：军团详情 → 地图选目标 → 路线预览 → 确认出征。
  */
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { HISTORY_INERTIA_ORDER, historyInertiaOf } from '../../core/commands';
 import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
@@ -23,6 +23,7 @@ import Tooltip from '../common/Tooltip';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
 import TurnChecklistDialog from './TurnChecklistDialog';
+import { yieldToPaint } from './settleYield';
 import EndgameDialog from './EndgameDialog';
 import OnboardingBar from '../onboarding/OnboardingBar';
 import { useOnboarding } from '../onboarding/useOnboarding';
@@ -135,6 +136,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [batchOpen, setBatchOpen] = useState(false);
   const [eventOpen, setEventOpen] = useState(true);
   const [saving, setSaving] = useState(false);
+  // 结算中：遮罩 + 禁用 HUD 入口；规则层仍是一次 turn.end，不伪造分阶段进度。
+  const [settling, setSettling] = useState(false);
+  const settlingRef = useRef(false);
   const [activeView, setActiveView] = useState<
     'map' | 'policy' | 'military' | 'diplomacy' | 'personnel' | 'help'
   >('map');
@@ -454,41 +458,56 @@ export default function GameShell({ initialCityId }: GameShellProps) {
     setCaptivesOpen(true);
   };
 
-  const handleEndTurn = (): void => {
-    const before = sumResources(game, game.playerFactionId);
-    const result = dispatch({ type: 'turn.end' });
-    if (!result.ok) {
-      setToast({ tone: 'error', text: `${result.code} · ${result.message}` });
+  /**
+   * 结束回合：先上“正在结算”遮罩，让出一帧后再跑同步结算。
+   * `turn.end` 仍是唯一一次 execute（规则层不可拆），因此只展示“结算中”而不伪造 1/4 进度。
+   */
+  const handleEndTurn = async (): Promise<void> => {
+    if (settlingRef.current) {
       return;
     }
-    const reports = result.events.flatMap((event) =>
-      event.type === 'battle.finished' ? [event.report] : []
-    );
-    setBattleReports(reports);
+    settlingRef.current = true;
+    setSettling(true);
+    await yieldToPaint();
+    try {
+      const before = sumResources(game, game.playerFactionId);
+      const result = dispatch({ type: 'turn.end' });
+      if (!result.ok) {
+        setToast({ tone: 'error', text: `${result.code} · ${result.message}` });
+        return;
+      }
+      const reports = result.events.flatMap((event) =>
+        event.type === 'battle.finished' ? [event.report] : []
+      );
+      setBattleReports(reports);
 
-    const after = sumResources(result.state, result.state.playerFactionId);
-    const reportSuffix = reports.length > 0 ? ` · 战报 ${reports.length} 场` : '';
-    setToast({
-      tone: 'success',
-      text:
-        `${result.state.date.year}年${result.state.date.month}月结算完成 · ` +
-        `金 ${signedNumber(after.gold - before.gold)} · 粮 ${signedNumber(after.food - before.food)}` +
-        reportSuffix
-    });
-
-    // 自动存档只发生在 turn.end 成功后；失败不打断结算，只提示。
-    if (activeSlot !== null) {
-      void saveActiveSlot().then((saved) => {
-        if (!saved.ok) {
-          setToast({ tone: 'error', text: `结算完成，但自动存档失败：${saved.message}` });
-        }
+      const after = sumResources(result.state, result.state.playerFactionId);
+      const reportSuffix = reports.length > 0 ? ` · 战报 ${reports.length} 场` : '';
+      setToast({
+        tone: 'success',
+        text:
+          `${result.state.date.year}年${result.state.date.month}月结算完成 · ` +
+          `金 ${signedNumber(after.gold - before.gold)} · 粮 ${signedNumber(after.food - before.food)}` +
+          reportSuffix
       });
+
+      // 自动存档只发生在 turn.end 成功后；失败不打断结算，只提示。
+      if (activeSlot !== null) {
+        void saveActiveSlot().then((saved) => {
+          if (!saved.ok) {
+            setToast({ tone: 'error', text: `结算完成，但自动存档失败：${saved.message}` });
+          }
+        });
+      }
+    } finally {
+      settlingRef.current = false;
+      setSettling(false);
     }
   };
 
   return (
     <>
-      <header className="game-hud">
+      <header className="game-hud" aria-busy={settling}>
         <div className="hud-block">
           <span className="hud-label">势力</span>
           <strong>
@@ -540,7 +559,8 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                 type="button"
                 className={historyInertia === level ? 'chip-button active' : 'chip-button'}
                 aria-pressed={historyInertia === level}
-                title={INERTIA_HINTS[level]}
+                disabled={settling}
+                title={settling ? '结算中，暂不可修改' : INERTIA_HINTS[level]}
                 onClick={() => handleInertia(level)}
               >
                 {INERTIA_LABELS[level]}
@@ -555,6 +575,8 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                 type="button"
                 className="hud-warning"
                 aria-label={`结算警告：${warningLabel}`}
+                disabled={settling}
+                title={settling ? '正在结算本月…' : undefined}
                 onClick={() => setChecklistOpen(true)}
               >
                 ⚠ {warningLabel}
@@ -566,7 +588,8 @@ export default function GameShell({ initialCityId }: GameShellProps) {
               type="button"
               className="ghost"
               onClick={() => setEventOpen(true)}
-              title="打开待处理事件"
+              disabled={settling}
+              title={settling ? '正在结算本月…' : '打开待处理事件'}
             >
               事件 {eventOffers.length}
             </button>
@@ -575,8 +598,14 @@ export default function GameShell({ initialCityId }: GameShellProps) {
             type="button"
             className="ghost"
             onClick={() => setBatchOpen(true)}
-            disabled={outcome !== null}
-            title={outcome !== null ? outcomeHoldMessage(outcome) : '批量执行同一内政指令'}
+            disabled={settling || outcome !== null}
+            title={
+              settling
+                ? '正在结算本月…'
+                : outcome !== null
+                  ? outcomeHoldMessage(outcome)
+                  : '批量执行同一内政指令'
+            }
           >
             批量
           </button>
@@ -584,20 +613,40 @@ export default function GameShell({ initialCityId }: GameShellProps) {
             type="button"
             className="ghost"
             onClick={() => void handleSave()}
-            disabled={saving || activeSlot === null}
-            title={saving ? '正在保存…' : activeSlot === null ? '未选择存档槽位' : '写入活跃槽位'}
+            disabled={settling || saving || activeSlot === null}
+            title={
+              settling
+                ? '正在结算本月…'
+                : saving
+                  ? '正在保存…'
+                  : activeSlot === null
+                    ? '未选择存档槽位'
+                    : '写入活跃槽位'
+            }
           >
             {saving ? '保存中…' : '保存'}
           </button>
-          <button type="button" className="ghost" onClick={handleLeave}>
+          <button
+            type="button"
+            className="ghost"
+            onClick={handleLeave}
+            disabled={settling}
+            title={settling ? '正在结算本月…' : undefined}
+          >
             返回主菜单
           </button>
           <button
             type="button"
             className="primary"
             onClick={() => setChecklistOpen(true)}
-            disabled={outcome !== null}
-            title={outcome !== null ? outcomeHoldMessage(outcome) : undefined}
+            disabled={settling || outcome !== null}
+            title={
+              settling
+                ? '正在结算本月…'
+                : outcome !== null
+                  ? outcomeHoldMessage(outcome)
+                  : undefined
+            }
           >
             结束回合
           </button>
@@ -775,6 +824,16 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         onOpenChange={setBatchOpen}
         onDone={(text, tone) => setToast({ tone, text })}
       />
+
+      {settling && (
+        <div className="settle-overlay" role="status" aria-live="assertive" aria-busy="true">
+          <div className="settle-box">
+            <span className="settle-spinner" aria-hidden="true" />
+            <p className="settle-title">正在结算本月…</p>
+            <p className="muted">经济 · AI · 行军 · 事件一次结算，完成前请稍候。</p>
+          </div>
+        </div>
+      )}
 
       {toast !== null && (
         <Toast key={`${toast.tone}-${toast.text}`} tone={toast.tone}>

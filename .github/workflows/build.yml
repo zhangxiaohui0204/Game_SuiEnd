@@ -29,6 +29,14 @@ jobs:
         working-directory: web
         run: npm run check:events
 
+      - name: Run test suite
+        working-directory: web
+        run: npm test
+
+      - name: Check architecture invariants
+        working-directory: web
+        run: npm run check:arch
+
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 

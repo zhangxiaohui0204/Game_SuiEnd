@@ -2872,6 +2872,44 @@ img.officer-portrait {
   margin: 0;
 }
 
+/* P5-03/F2 出征二次确认：先核对兵力/粮草/跳数/守军估值，再发兵。 */
+.march-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(200, 168, 106, 0.4);
+  border-radius: 8px;
+  background: rgba(200, 168, 106, 0.08);
+}
+
+.march-confirm-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.march-confirm-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.march-confirm-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.march-confirm-buttons button {
+  flex: 1 1 auto;
+  min-height: 36px;
+}
+
 @media (max-width: 900px) {
   .map-stage-body,
   .map-stage-body.march-active {

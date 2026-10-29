@@ -94,7 +94,7 @@ describe('出征目标与路线', () => {
     expect(screen.getByRole('button', { name: /太原/ }).getAttribute('class')).toContain('origin');
   });
 
-  it('选择目标显示路线预览，确认后军团出征', async () => {
+  it('选择目标显示路线预览，二次确认后才发兵', async () => {
     const user = userEvent.setup();
     await enterTargetMode(user);
 
@@ -106,7 +106,19 @@ describe('出征目标与路线', () => {
     expect(preview.textContent).toContain('2 月');
     expect(preview.textContent).toContain('守军');
 
+    // 第一次点击只展开确认信息，不改变军团状态。
     await user.click(screen.getByRole('button', { name: '确认出征' }));
+    const confirm = screen.getByRole('group', { name: '出征二次确认' });
+    expect(confirm.textContent).toContain('兵力 3,000');
+    expect(confirm.textContent).toContain('随军粮 3,000');
+    expect(confirm.textContent).toContain('跳数 2 月');
+    expect(confirm.textContent).toContain('目标守军估值');
+
+    const pending = Object.values(useGameStore.getState().game?.armies ?? {})[0];
+    expect(pending?.stance).toBe('defend');
+    expect(pending?.toCityId).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: '确认发兵' }));
 
     expect(screen.queryByRole('region', { name: '出征路线预览' })).toBeNull();
     expect(screen.queryByText(/选择出征目标/)).toBeNull();
@@ -115,6 +127,22 @@ describe('出征目标与路线', () => {
     expect(army?.stance).toBe('march');
     expect(army?.toCityId).toBe('luoyang');
     expect(army?.daysLeft).toBe(2);
+  });
+
+  it('二次确认里“再想想”回到第一步且不发兵', async () => {
+    const user = userEvent.setup();
+    await enterTargetMode(user);
+    await user.click(screen.getByRole('button', { name: /洛阳/ }));
+
+    await user.click(await screen.findByRole('button', { name: '确认出征' }));
+    expect(screen.getByRole('group', { name: '出征二次确认' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: '再想想' }));
+
+    expect(screen.queryByRole('group', { name: '出征二次确认' })).toBeNull();
+    expect(screen.getByRole('button', { name: '确认出征' })).toBeTruthy();
+    const army = Object.values(useGameStore.getState().game?.armies ?? {})[0];
+    expect(army?.stance).toBe('defend');
   });
 
   it('右键取消目标模式，不发兵', async () => {

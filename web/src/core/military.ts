@@ -905,6 +905,9 @@ export interface MarchPreview {
   targetName: string;
   route: string[];
   etaMonths: number;
+  /** P5-03/F2：出征二次确认展示的随军兵力与粮草。 */
+  troops: number;
+  armyFood: number;
   foodCost: number;
   monthlyFood: number;
   foodMonths: number;
@@ -988,6 +991,8 @@ export function marchPreview(
       targetName: plan.target.name,
       route: [...plan.route.path],
       etaMonths: plan.route.etaMonths,
+      troops: troopTotal(plan.army.troops),
+      armyFood: plan.army.food,
       foodCost: monthly * plan.route.etaMonths,
       monthlyFood: monthly,
       foodMonths: monthly > 0 ? Math.floor(plan.army.food / monthly) : 0,

@@ -48,6 +48,31 @@ async function openBuilder(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole('dialog', { name: '编成军团' });
 }
 
+/** 太原编成 3000 人并向洛阳出征（2 跳），返回军团 id。 */
+function createAndMarch(): string {
+  const created = useGameStore.getState().dispatch({
+    type: 'army.create',
+    cityId: 'taiyuan',
+    leaderId: 'li_shimin',
+    troops: { infantry: 1800, cavalry: 600, archer: 600, navy: 0 },
+    food: 3000
+  });
+  if (!created.ok) {
+    throw new Error(created.message);
+  }
+  const armyId = Object.keys(created.state.armies)[0];
+  if (armyId === undefined) {
+    throw new Error('编成后没有军团');
+  }
+  const marched = useGameStore
+    .getState()
+    .dispatch({ type: 'army.march', armyId, targetCityId: 'luoyang' });
+  if (!marched.ok) {
+    throw new Error(marched.message);
+  }
+  return armyId;
+}
+
 describe('军务面板与编成', () => {
   it('军务入口展示空军团列表并可打开编成弹窗', async () => {
     const user = userEvent.setup();
@@ -134,5 +159,50 @@ describe('军务面板与编成', () => {
     const confirm = within(dialog).getByRole('button', { name: '确认编成' });
     expect(confirm).toHaveProperty('disabled', true);
     expect(within(dialog).getAllByText(/统率上限/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('P5-03/F2 行军召回', () => {
+  it('行军中军团可召回，回到出发城并清空目标', async () => {
+    const user = userEvent.setup();
+    const armyId = createAndMarch();
+    await openMilitary(user);
+
+    expect(screen.getByText('行军中')).toBeTruthy();
+    expect(screen.getByText(/剩余 2 月/)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: '召回' }));
+
+    expect(screen.getByText('召回成功')).toBeTruthy();
+    const army = useGameStore.getState().game?.armies[armyId];
+    expect(army?.stance).toBe('defend');
+    expect(army?.toCityId).toBeNull();
+    expect(army?.fromCityId).toBe('taiyuan');
+    expect(army?.daysLeft).toBe(0);
+    expect(army?.route).toEqual([]);
+    expect(screen.getByText('驻守')).toBeTruthy();
+  });
+
+  it('出发城失守时召回禁用并给出原因', async () => {
+    const user = userEvent.setup();
+    createAndMarch();
+    const game = useGameStore.getState().game;
+    if (game === null) {
+      throw new Error('开局失败');
+    }
+    useGameStore.setState({
+      game: {
+        ...game,
+        cities: {
+          ...game.cities,
+          taiyuan: { ...game.cities.taiyuan, factionId: 'xia' }
+        }
+      }
+    });
+    await openMilitary(user);
+
+    const recall = screen.getByRole('button', { name: '召回' });
+    expect(recall).toHaveProperty('disabled', true);
+    expect(recall.getAttribute('title')).toContain('退路已断');
   });
 });

@@ -125,10 +125,14 @@ function ArmyCardView({
             type="button"
             className="ghost"
             disabled={!retreatAvailability.ok}
-            title={retreatAvailability.ok ? '立即返回出发城' : retreatAvailability.message}
-            onClick={() => onAction('撤回', { type: 'army.retreat', armyId: army.id })}
+            title={
+              retreatAvailability.ok
+                ? `立即召回${game.cities[army.fromCityId]?.name ?? army.fromCityId}，行军进度作废`
+                : retreatAvailability.message
+            }
+            onClick={() => onAction('召回', { type: 'army.retreat', armyId: army.id })}
           >
-            撤回
+            召回
           </button>
         )}
         {army.stance === 'defend' && (

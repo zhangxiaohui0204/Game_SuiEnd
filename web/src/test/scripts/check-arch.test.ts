@@ -1,0 +1,72 @@
+// web/src/test/scripts/check-arch.test.ts
+// 直接测纯函数 checkArch（fixture 内联，不落盘）。
+import { describe, expect, it } from 'vitest';
+// @ts-expect-error 无类型声明的 Node ESM 脚本
+const { checkArch } = await import('../../../scripts/check-arch.mjs');
+
+type File = { path: string; content: string };
+const f = (path: string, content: string): File => ({ path, content });
+
+describe('check:arch', () => {
+  it('R1：core 导入 react 违规', () => {
+    const v = checkArch([f('core/a.ts', `import { useState } from 'react';`)]);
+    expect(v).toHaveLength(1);
+    expect(v[0].rule).toBe('R1');
+  });
+
+  it('R1：core 调用 document 违规，属性访问 anchor.window 不误报', () => {
+    const v = checkArch([
+      f('core/a.ts', `const x = document.getElementById('a');\nconst y = anchor.window.from;`)
+    ]);
+    expect(v).toHaveLength(1);
+  });
+
+  it('R1：core 导入 @radix-ui 与 zustand 违规', () => {
+    const v = checkArch([
+      f('core/a.ts', `import * as Tooltip from '@radix-ui/react-tooltip';`),
+      f('core/b.ts', `import { create } from 'zustand';`)
+    ]);
+    expect(v).toHaveLength(2);
+  });
+
+  it('R2：core 非 rng.ts 使用 Math.random 违规；rng.ts 放行', () => {
+    const v = checkArch([f('core/turn.ts', `const r = Math.random();`)]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['R2']);
+    expect(checkArch([f('core/rng.ts', `const r = Math.random();`)])).toHaveLength(0);
+  });
+
+  it('R3：data 导入 app 违规（含深层路径）', () => {
+    const v = checkArch([f('data/loader.ts', `import { x } from '../app/store/gameStore';`)]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['R3']);
+  });
+
+  it('R4：core 运行时导入 data 违规；type-only 放行（含多行）', () => {
+    const bad = checkArch([f('core/a.ts', `import { Balance } from '../data/schemas';`)]);
+    expect(bad.map((x: { rule: string }) => x.rule)).toEqual(['R4']);
+    const ok = checkArch([
+      f('core/a.ts', `import type { Balance } from '../data/schemas';`),
+      f('core/b.ts', `import type {\n  City,\n  Officer\n} from '../data/schemas';`)
+    ]);
+    expect(ok).toHaveLength(0);
+  });
+
+  it('R4：core 导入 app 违规', () => {
+    const v = checkArch([f('core/a.ts', `import { store } from '../app/store/gameStore';`)]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['R4']);
+  });
+
+  it('app 层导入 core/data 不违规', () => {
+    const v = checkArch([
+      f(
+        'app/store/gameStore.ts',
+        `import type { GameData } from '../../data/schemas';\nimport { can } from '../../core/commands';`
+      )
+    ]);
+    expect(v).toHaveLength(0);
+  });
+
+  it('已知豁免：core/save.ts 的 R4 运行时导入被白名单放行', () => {
+    const v = checkArch([f('core/save.ts', `import { CitySchema } from '../data/schemas';`)]);
+    expect(v).toHaveLength(0);
+  });
+});

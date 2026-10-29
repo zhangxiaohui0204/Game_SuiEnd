@@ -1271,6 +1271,45 @@ describe('military 月底结算与战报', () => {
     expect(turn.state.rng.counter).toBeGreaterThan(marched.state.rng.counter);
   });
 
+  it('城破后未被俘的守方武将转为在野，君主留守（P4-10 QA-04）', () => {
+    const weakened = withWeakMingzhou(base);
+    const withArmy = createTaiyuanArmy(weakened);
+    const army = Object.values(withArmy.armies)[0];
+    if (army === undefined) {
+      throw new Error('缺少军团');
+    }
+
+    const marched = execute(
+      withArmy,
+      { type: 'army.march', armyId: army.id, targetCityId: 'mingzhou' },
+      ctx()
+    );
+    expect(marched.ok).toBe(true);
+    if (!marched.ok) {
+      return;
+    }
+
+    const turn = resolveTurn(marched.state, data.balance);
+    const report = turn.reports[0];
+    if (report === undefined) {
+      throw new Error('缺少战报');
+    }
+    expect(report.cityCaptured).toBe(true);
+    const captured = new Set(report.capturedOfficerIds);
+
+    // 君主必须留在原势力，否则 assertValid 的 rulerId 校验会失败。
+    expect(turn.state.officers.dou_jiande?.factionId).toBe('xia');
+
+    // 其余守将：未被俘的转为在野（留在本城、可被胜方招降），且不再持有中央官职。
+    const stranded = ['liu_heita', 'su_dingfang'].filter((id) => !captured.has(id));
+    expect(stranded.length).toBeGreaterThan(0);
+    for (const officerId of stranded) {
+      expect(turn.state.officers[officerId]?.factionId).toBeNull();
+      expect(turn.state.officers[officerId]?.cityId).toBe('mingzhou');
+      expect(turn.state.personnel.officers[officerId]?.officeId ?? null).toBeNull();
+    }
+  });
+
   it('守方获胜时城池不失，攻方残军返回并转为驻守', () => {
     const result = execute(
       base,

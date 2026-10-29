@@ -1068,11 +1068,60 @@ function applyCapture(state: GameState, army: Army, target: City, report: Battle
 
   // 一人一职：主将就任太守时卸任中央官职，否则会违反“官职/太守互斥”不变式。
   const careers = { ...state.personnel.officers };
+  const factions = { ...state.factions };
+
+  // P4-10 QA-04（方案 B）：城破时未被俘的守方武将就地转为在野，留在本城，可被胜方招降。
+  // - 君主不转：assertValid 要求 faction.rulerId 属本势力，转走会破坏不变式。
+  // - 军团任职者不转：主帅/副将若变成在野，会出现“军团主将不属于该势力”。
+  // - 储君若一并失所，清空储位（`heirId: null`），避免“储君在敌城却仍属本势力”。
+  // - 中央官职一并卸任：在野武将不能持有官职。
+  const takenCaptive = new Set(report.capturedOfficerIds);
+  const servingInArmy = new Set<string>();
+  for (const army of Object.values(state.armies)) {
+    servingInArmy.add(army.leaderId);
+    for (const deputyId of army.deputyIds) {
+      servingInArmy.add(deputyId);
+    }
+  }
+  const stranded: string[] = [];
+  for (const officer of Object.values(state.officers)) {
+    if (!officer.alive || officer.factionId === null) {
+      continue;
+    }
+    if (officer.cityId !== target.id || officer.factionId !== target.factionId) {
+      continue;
+    }
+    if (takenCaptive.has(officer.id) || servingInArmy.has(officer.id)) {
+      continue;
+    }
+    const faction = state.factions[officer.factionId];
+    if (faction?.rulerId === officer.id) {
+      continue;
+    }
+
+    officers[officer.id] = { ...officer, factionId: null };
+    const career = careers[officer.id];
+    if (career !== undefined && career.officeId !== null) {
+      careers[officer.id] = { ...career, officeId: null };
+    }
+    if (faction !== undefined && faction.heirId === officer.id) {
+      factions[faction.id] = { ...faction, heirId: null };
+    }
+    stranded.push(officer.name);
+  }
+
   const leaderCareer = careers[army.leaderId];
   let log = appendLog(
     state,
     `${captured.name}易主：${report.defenderFactionName} → ${attackerName}，${report.attackerSurvivors} 人驻守`
   );
+  if (stranded.length > 0) {
+    log = appendLog(
+      { ...state, log },
+      `${stranded.join('、')}失去所部，流落${captured.name}`,
+      state.date
+    );
+  }
   if (leaderCareer !== undefined && leaderCareer.officeId !== null) {
     careers[army.leaderId] = { ...leaderCareer, officeId: null };
     log = appendLog(
@@ -1083,6 +1132,7 @@ function applyCapture(state: GameState, army: Army, target: City, report: Battle
 
   return {
     ...state,
+    factions,
     cities,
     officers,
     personnel: { ...state.personnel, officers: careers },

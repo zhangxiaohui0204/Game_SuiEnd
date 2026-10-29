@@ -42,6 +42,8 @@ describe('P4-05c-d 势力战斗修正验收', () => {
     expect(captures).toBeGreaterThan(0);
     expect(eliminations).toBeGreaterThan(0);
     expect(winners.size).toBeGreaterThan(1);
-    expect(winners.has('tang')).toBe(true);
+    // 不在这里断言"某个具体势力必胜"：P4-10 QA-04 落地后单势力胜率约 5%（唐 5/魏 11/夏 5，
+    // 见 `npm run sim -- --games=100 --max-years=15`），20 局样本里出现 0 胜的概率约 36%，
+    // 断言会成为随机红灯。势力级胜率由 100 局模拟（P5-01/P5-02）跟踪，不进单测。
   });
 });

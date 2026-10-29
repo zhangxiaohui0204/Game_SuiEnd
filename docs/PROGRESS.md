@@ -801,6 +801,14 @@ P1 退出条件已满足，下一步进入 P2 核心系统（AI、人事、军�
 - **验证**：typecheck / lint / 570 测试 / check:arch 全绿；`vite build` 主包 207.84 kB（优于 241.46 kB 基线）；GameShell/commands/military 抽查 56 例通过。
 - **提交**：`4c045c2`（脚本）、`82cc008`（单测）、`ad83a7a`（CI）、`a5fa93c`（规则）、`8ad81ac`（military 拆分）、`4d30507`（commands 拆分）。
 
+## 6.49 已完成：架构治理后续动作（评审跟进）
+
+Code Review（4 发现，无阻塞项）后的三项跟进：
+
+- **注释剥离预处理**（`df94c94`）：`check:arch` 扫描前剥离注释（块注释保行号、`(^|[^:])` 保护 URL 的 `//`），消除 JSDoc 示例代码的假阳性；新增 3 例单测。
+- **实体 schema 上移 contracts 共享契约层**（`570bc66`）：`CitySchema`/`FactionSchema`/`OfficerSchema` 及 Terrain/Aptitude 等基础枚举移入 `web/src/contracts/entities.ts`（中立层，core 与 data 单向依赖），`data/schemas.ts` re-export 保持 API 不变；`core/save.ts` 改从契约层取形状校验，**core → data 运行时依赖归零**，脚本白名单删除；护栏新增 R5（契约层禁依赖 core/data/app）。测试基线 570 → **573 passed**，主包 207.85 kB。
+- **图谱增量复跑验证**：替换 186 节点、修剪已删 `military.ts` 的 53 个旧节点，**0 幽灵节点**；新目录节点（military/ 8 文件、commands/ 13 文件、contracts/ 14 节点）全部就位。1948 节点 / 5299 边 / 107 社区；唯一自环为 `check-arch.mjs` 的 `listFiles` 真实递归自调用（良性）。
+
 ## 7. 已知缺口与风险
 
 - P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 已在 P4-07 实测（见下）。

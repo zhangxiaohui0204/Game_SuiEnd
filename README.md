@@ -2,7 +2,7 @@
 
 单机、回合制、历史模拟 SLG。玩家扮演隋末群雄之一，在 40 城地图上经营城池、招募人才、管理官员、征伐外交，最终统一天下。
 
-当前状态：**P4 内容与打磨**。P1-01 ~ P1-10c、P2-01 ~ P2-12、P3-01 ~ P3-11 已完成；P3-09 人工签收留发布前（0/3）；P4 已完成事件工具与样例、平衡模拟器、战斗核心、AI 补员与推进、势力平衡（100 局 15 年统一率 32–34%，唐/魏/夏多胜者）、兵役池与马匹、存档迁移（v1 → v2）、性能与缓存（结算 p95 6.17ms / 帧时间 p95 17.16ms / 内存增量 202–207MB）；下一步 P4-10 缺陷修复；Linux 包已生成，Windows 包待 Windows/CI 验证。
+当前状态：**P4 内容与打磨**。P1-01 ~ P1-10c、P2-01 ~ P2-12、P3-01 ~ P3-11 已完成；P3-09 人工签收留发布前（0/3）；P4 已完成事件工具与样例、平衡模拟器、战斗核心、AI 补员与推进、势力平衡（100 局 15 年统一率 32–34%，唐/魏/夏多胜者）、兵役池与马匹、存档迁移（v1 → v2）、性能与缓存（结算 p95 6.17ms / 帧时间 p95 17.16ms / 内存增量 202–207MB）；P4-08 Windows 包（MinGW 静态自包含 zip，解压独立运行通过）、P4-11 新手引导、P4-13 终局判定已完成，全量 532 passed；下一步 P4-12 批量指令。
 
 进度与跨环境交接：`docs/PROGRESS.md`。
 
@@ -61,6 +61,18 @@ cmake --build build --config Release
 
 .\build\host\Release\sui-end-host.exe
 ```
+
+没有 Visual Studio 时，可用 MinGW-w64 + Ninja（单配置生成器，产物路径不带 `Release/`）：
+
+```powershell
+$env:Path = "$env:LOCALAPPDATA\mingw64\bin;" + $env:Path
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+
+.\build\host\sui-end-host.exe
+```
+
+MinGW 构建会自动加 `-static`（见 `host/CMakeLists.txt`），产出的 exe 不依赖 `libstdc++-6.dll` / `libwinpthread-1.dll`，可直接放进绿色包。
 
 ## 开发模式
 

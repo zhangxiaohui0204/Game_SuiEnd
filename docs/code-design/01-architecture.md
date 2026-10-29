@@ -82,7 +82,9 @@
 | UI 不直接修改 `GameState` | 只能 `dispatch(command)` |
 | UI 不计算规则数值 | 用 `selectors` 取派生值；预览也用同一函数 |
 | `host` 不包含游戏规则 | 只认路径、字节、HTTP 状态码 |
-| `data` 不 import `core` | 避免循环依赖；类型由 `core/types` 定义，schema 单独维护 |
+| `data` 不 import `app` | 数据层是最底层；由 `check:arch`（R3）断言 |
+| `data` ↔ `core` 仅允许 type-only 引用 | 类型契约（Balance/City/Faction/Officer 等）由 `data/schemas` 持有，`core` type-only 消费；运行时值双向禁止（`core` 不直接读 JSON，R4 断言；已知例外：`core/save.ts` 反序列化形状校验，待外移） |
+| 应用层可直接读数据层 | 分层为 `UI → 应用 → {core, 数据}`：应用层负责加载数据并注入 `core`，面板可读取数据类型；`core` 仍不 import `app`（R4 断言） |
 | 测试可以 import 任意层 | 但集成测试必须从 `core` 入口走 |
 
 ## 4. 目录结构

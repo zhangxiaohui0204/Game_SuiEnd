@@ -69,4 +69,28 @@ describe('check:arch', () => {
     const v = checkArch([f('core/save.ts', `import { CitySchema } from '../data/schemas';`)]);
     expect(v).toHaveLength(0);
   });
+
+  it('注释剥离：注释中的示例代码不触发假阳性', () => {
+    const v = checkArch([
+      f(
+        'core/a.ts',
+        [
+          '/**',
+          " * 示例：import { x } from '../app/store';",
+          ' * 另见 document.getElementById 与 Math.random 的替代写法。',
+          ' */',
+          '// window.alert 属浏览器 API',
+          'export const ok = 1;'
+        ].join('\n')
+      )
+    ]);
+    expect(v).toHaveLength(0);
+  });
+
+  it('注释剥离：URL 中的 // 不被误当行注释（否则同行后续代码被吞）', () => {
+    const v = checkArch([
+      f('data/a.ts', `const u = 'https://example.com/a'; import { y } from '../app/store';`)
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['R3']);
+  });
 });

@@ -30,6 +30,19 @@ function lineOf(content, index) {
   return content.slice(0, index).split('\n').length;
 }
 
+/**
+ * 注释剥离（保行号）：避免注释中的示例代码（如 JSDoc 里的 `document.`、
+ * `import ... from '../app/...'`）触发假阳性违规。
+ * - 块注释替换为等量空白但保留换行，行号不变；
+ * - 行注释整段移除（不含换行，行号不变）；
+ * - `(^|[^:])` 保护 URL 里的 `http://` 不被误当行注释。
+ * 已知边界：模板字符串内的 `//` 会被误剥，属护栏可接受误差。
+ */
+function stripComments(src) {
+  const withoutBlock = src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  return withoutBlock.replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+}
+
 function specHasSegment(spec, seg) {
   const parts = spec.replace(/\.(js|mjs|ts|tsx)$/, '').split('/');
   return parts.includes(seg);
@@ -51,7 +64,8 @@ export function checkArch(files) {
   // （运行时值导入）。后续应把形状校验外移出 core，移除本条白名单。
   const KNOWN_EXCEPTIONS = new Set(['core/save.ts|R4']);
 
-  for (const { path, content } of files) {
+  for (const { path, content: rawContent } of files) {
+    const content = stripComments(rawContent);
     const layer = layerOf(path);
     const inCore = layer === 'core';
     const inData = layer === 'data';

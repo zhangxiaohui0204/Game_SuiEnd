@@ -16,16 +16,6 @@ function listFiles(dir, exts, out = []) {
   return out;
 }
 
-// 解析相对导入到 src 下的 posix 相对路径；非相对导入返回 null。
-function resolveRelative(fromDir, spec) {
-  const stack = fromDir.split('/');
-  for (const part of spec.split('/')) {
-    if (part === '..') stack.pop();
-    else if (part !== '.') stack.push(part);
-  }
-  return stack.join('/');
-}
-
 function layerOf(srcRel) {
   if (srcRel.startsWith('core/') || srcRel === 'core') return 'core';
   if (srcRel.startsWith('data/') || srcRel === 'data') return 'data';
@@ -65,7 +55,6 @@ export function checkArch(files) {
     const layer = layerOf(path);
     const inCore = layer === 'core';
     const inData = layer === 'data';
-    const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
 
     if (inCore && !path.endsWith('core/rng.ts')) {
       const idx = content.search(/Math\.random|Date\.now/);

@@ -14,6 +14,8 @@ interface MapNodeProps {
   onHover: (cityId: string | null) => void;
   /** 目标模式下的节点状态；未进入目标模式时不传。 */
   marchState?: MapNodeMarchState;
+  /** 敌军正在向本城行军（P5-03/F3）：叠加红色告警环。 */
+  threatened?: boolean;
 }
 
 const MARCH_LABELS: Record<MapNodeMarchState, string> = {
@@ -23,7 +25,14 @@ const MARCH_LABELS: Record<MapNodeMarchState, string> = {
   target: '已选目标'
 };
 
-export function MapNodeView({ node, ownerName, onSelect, onHover, marchState }: MapNodeProps) {
+export function MapNodeView({
+  node,
+  ownerName,
+  onSelect,
+  onHover,
+  marchState,
+  threatened = false
+}: MapNodeProps) {
   const handleKeyDown = (event: KeyboardEvent<SVGGElement>): void => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -31,13 +40,19 @@ export function MapNodeView({ node, ownerName, onSelect, onHover, marchState }: 
     }
   };
 
-  const className = ['map-node', node.selected ? 'selected' : '', marchState ?? '']
+  const className = [
+    'map-node',
+    node.selected ? 'selected' : '',
+    marchState ?? '',
+    threatened ? 'threatened' : ''
+  ]
     .filter((name) => name !== '')
     .join(' ');
-  const label =
+  const baseLabel =
     marchState === undefined
       ? `${node.name}，${ownerName}`
       : `${node.name}，${ownerName}，${MARCH_LABELS[marchState]}`;
+  const label = threatened ? `${baseLabel}，敌军来袭` : baseLabel;
 
   return (
     <g
@@ -57,6 +72,7 @@ export function MapNodeView({ node, ownerName, onSelect, onHover, marchState }: 
     >
       <circle className="map-node-hit" r={32} />
       <g className="map-node-inner">
+        {threatened && <circle className="map-node-threat-ring" r={28} />}
         {node.selected && <circle className="map-node-ring" r={26} />}
         {marchState !== undefined && <circle className="map-node-march-ring" r={25} />}
         <circle className="map-node-body" r={18} fill={node.color} />

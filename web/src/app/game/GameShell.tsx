@@ -7,6 +7,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { HISTORY_INERTIA_ORDER, historyInertiaOf } from '../../core/commands';
 import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
+import { deriveThreats } from '../../core/threat';
 import { marchPreview, marchTargetOptions } from '../../core/military';
 import { deriveOutcome, outcomeHoldMessage } from '../../core/outcome';
 import { advanceDate } from '../../core/turn';
@@ -155,6 +156,10 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   // 终局是 cities 的派生事实（P4-13）：只算一次，供弹窗与 HUD 禁用原因共用。
   const outcome = useMemo(() => (game ? deriveOutcome(game) : null), [game]);
 
+  // 敌军来袭（P5-03/F3）：纯派生，不写状态；HUD 与地图告警环共用同一份结果。
+  const threats = useMemo(() => (game ? deriveThreats(game) : []), [game]);
+  const threatCityIds = useMemo(() => threats.map((threat) => threat.toCityId), [threats]);
+
   const marchArmy = game !== null && marchArmyId !== null ? game.armies[marchArmyId] : undefined;
   const marchOptions = useMemo(() => {
     if (!game || marchArmyId === null) {
@@ -299,6 +304,17 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const lastLog = game.log.length > 0 ? game.log[game.log.length - 1] : undefined;
   const nextDate = advanceDate(game.date.year, game.date.month);
   const historyInertia = historyInertiaOf(game);
+
+  // 多条来袭只取最近一条展示，其余折算成计数；完整列表放在 title 里。
+  const nearestThreat = threats[0];
+  const threatTargetName =
+    nearestThreat === undefined
+      ? ''
+      : (game.cities[nearestThreat.toCityId]?.name ?? nearestThreat.toCityId);
+  const threatLines = threats.map((threat) => {
+    const cityName = game.cities[threat.toCityId]?.name ?? threat.toCityId;
+    return `${threat.factionName} → ${cityName}，${threat.hops} 月后抵达（兵力 ${formatNumber(threat.troops)}）`;
+  });
 
   const handleSave = async (): Promise<void> => {
     setSaving(true);
@@ -569,6 +585,20 @@ export default function GameShell({ initialCityId }: GameShellProps) {
           </div>
         </div>
         <div className="hud-actions">
+          {nearestThreat !== undefined && (
+            <button
+              type="button"
+              className="hud-threat"
+              aria-label={`敌军来袭：${nearestThreat.factionName} → ${threatTargetName}`}
+              title={threatLines.join('\n')}
+              disabled={settling}
+              onClick={() => handleSelectCity(nearestThreat.toCityId)}
+            >
+              ⚠ 敌军来袭：{nearestThreat.factionName} → {threatTargetName}，{nearestThreat.hops}{' '}
+              月后抵达（兵力 {formatNumber(nearestThreat.troops)}）
+              {threats.length > 1 && ` · 另 ${threats.length - 1} 路`}
+            </button>
+          )}
           {warningLabel !== '' && (
             <Tooltip content={critical.map((item) => item.message).join('\n')}>
               <button
@@ -754,6 +784,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                       selectedCityId={ui.selectedCityId}
                       onSelectCity={handleSelectCity}
                       march={marchConfig}
+                      threatCityIds={threatCityIds}
                     />
                     {marchPreviewResult !== null && marchPreviewResult.ok && (
                       <MarchRoutePanel

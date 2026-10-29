@@ -29,6 +29,8 @@ interface GameMapProps {
   selectedCityId: string | null;
   onSelectCity: (cityId: string) => void;
   march?: MarchMapConfig | null;
+  /** 敌军来袭的目标城（P5-03/F3）：只做红色告警环，不进入规则。 */
+  threatCityIds?: readonly string[];
 }
 
 export default function GameMap({
@@ -36,8 +38,10 @@ export default function GameMap({
   map,
   selectedCityId,
   onSelectCity,
-  march = null
+  march = null,
+  threatCityIds = []
 }: GameMapProps) {
+  const threatCities = useMemo(() => new Set(threatCityIds), [threatCityIds]);
   // 静态层只依赖 map：状态变化时引用不变，配合 MapStaticLayers 的 memo 不再重渲染。
   const staticLayers = useMemo(() => buildMapStaticLayers(map), [map]);
 
@@ -166,6 +170,7 @@ export default function GameMap({
               node={node}
               ownerName={game.factions[node.factionId]?.name ?? '中立'}
               marchState={marchStateOf(node.cityId)}
+              threatened={threatCities.has(node.cityId)}
               onSelect={handleNodeSelect}
               onHover={setHoveredCityId}
             />
@@ -227,6 +232,9 @@ export default function GameMap({
                 ? `路程 ${hoveredMarch.etaMonths} 月 · 驻军 ${formatNumber(hoveredCity.garrison)}`
                 : `不可达：${hoveredMarch.reason ?? '无法通行'}`}
             </span>
+          )}
+          {threatCities.has(hoveredNode.cityId) && (
+            <span className="threat-tooltip">⚠ 敌军正在向此城行军</span>
           )}
         </div>
       )}

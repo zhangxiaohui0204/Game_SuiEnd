@@ -768,6 +768,36 @@ button.ghost:disabled {
   }
 }
 
+/* P5-03/F3 敌军来袭告警环：复用选中环的虚线旋转样式，改用赤色区分。 */
+.map-node-threat-ring {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-ring 3s linear infinite;
+}
+
+.threat-tooltip {
+  color: #e3a18f;
+}
+
+.hud-threat {
+  padding: 4px 10px;
+  border: 1px solid rgba(184, 92, 74, 0.7);
+  border-radius: 999px;
+  background: rgba(184, 92, 74, 0.16);
+  color: #e3a18f;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.hud-threat:hover {
+  border-color: var(--red);
+  color: var(--ink);
+}
+
 .map-toolbar {
   position: absolute;
   top: 12px;
@@ -1901,7 +1931,8 @@ img.officer-portrait {
     transition: none;
   }
 
-  .map-node-ring {
+  .map-node-ring,
+  .map-node-threat-ring {
     animation: none;
   }
 

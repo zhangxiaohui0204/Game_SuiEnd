@@ -296,6 +296,60 @@ button.ghost:disabled {
   margin-top: 42px;
 }
 
+/* ---------- 势力选择（P5-03/F5） ---------- */
+
+.faction-select {
+  margin-top: 42px;
+}
+
+.faction-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.faction-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  min-height: 96px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.faction-card:hover {
+  border-top-color: rgba(200, 168, 106, 0.45);
+  border-right-color: rgba(200, 168, 106, 0.45);
+  border-bottom-color: rgba(200, 168, 106, 0.45);
+}
+
+.faction-card.selected {
+  background: rgba(200, 168, 106, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(200, 168, 106, 0.55);
+}
+
+.faction-name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.faction-ruler {
+  font-size: 13px;
+}
+
+.faction-facts {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 /* ---------- 存档槽位（P1-10c） ---------- */
 
 .save-slots {
@@ -1895,6 +1949,10 @@ img.officer-portrait {
 
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .faction-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .slot-grid {
@@ -4107,6 +4165,10 @@ body,
 
   .slot-actions {
     flex-direction: column;
+  }
+
+  .faction-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .event-dialog,

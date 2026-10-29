@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import MainMenu from '../../app/menu/MainMenu';
 import { createUiState, useGameStore } from '../../app/store/gameStore';
 import { buildSaveMeta, fnv1a, serializeSave } from '../../core/save';
-import { initGame } from '../../core/state';
+import { assertValid, initGame } from '../../core/state';
 import { validateGameData } from '../../data/loader';
 import { validateMapData } from '../../data/mapLoader';
 import { SUI_617_SCENARIO } from '../../data/scenario';
@@ -124,6 +124,63 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe('势力选择（P5-03/F5）', () => {
+  it('默认高亮唐，卡片数据由数据派生', async () => {
+    stubServer({ slots: emptySlots() });
+    render(<MainMenu />);
+
+    const radios = await screen.findAllByRole('radio');
+    expect(radios).toHaveLength(6);
+
+    const tang = screen.getByRole('radio', { name: /唐/ });
+    expect(tang.getAttribute('aria-checked')).toBe('true');
+    expect(tang.textContent).toContain('李渊');
+    expect(tang.textContent).toContain(
+      `${data.cities.filter((c) => c.factionId === 'tang').length} 城`
+    );
+    expect(tang.textContent).toContain(
+      `声望 ${data.factions.find((f) => f.id === 'tang')?.prestige}`
+    );
+
+    const xia = screen.getByRole('radio', { name: /夏/ });
+    expect(xia.textContent).toContain('窦建德');
+    expect(xia.textContent).toContain('4 城');
+  });
+
+  it('选「夏」后空槽开新局，playerFactionId 为 xia 且状态合法', async () => {
+    const user = userEvent.setup();
+    stubServer({ slots: emptySlots() });
+    render(<MainMenu />);
+
+    await user.click(await screen.findByRole('radio', { name: /夏/ }));
+    expect(screen.getByRole('radio', { name: /夏/ }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: /唐/ }).getAttribute('aria-checked')).toBe('false');
+
+    await user.click(screen.getByRole('button', { name: '在槽位 1 开新局' }));
+
+    await waitFor(() => expect(window.location.hash).toBe('#/game'));
+    const game = useGameStore.getState().game;
+    expect(game).not.toBeNull();
+    if (game === null) {
+      throw new Error('开局失败');
+    }
+    expect(game.playerFactionId).toBe('xia');
+    expect(game.date).toEqual({ year: 617, month: 1 });
+    expect(() => assertValid(game)).not.toThrow();
+  });
+
+  it('未选势力时仍以唐开局', async () => {
+    const user = userEvent.setup();
+    stubServer({ slots: emptySlots() });
+    render(<MainMenu />);
+
+    await user.click(await screen.findByRole('button', { name: '在槽位 1 开新局' }));
+
+    await waitFor(() => expect(useGameStore.getState().game).not.toBeNull());
+    expect(useGameStore.getState().game?.playerFactionId).toBe('tang');
+  });
 });
 
 describe('主菜单存档槽位', () => {

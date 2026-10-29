@@ -170,6 +170,16 @@ describe('startNewGame', () => {
     expect(game?.rng.counter).toBe(0);
   });
 
+  it('playerFactionId 覆盖剧本势力，缺省仍为唐', () => {
+    readyStore();
+    expect(useGameStore.getState().startNewGame({ seed: 7, playerFactionId: 'xia' })).toBe(true);
+    expect(useGameStore.getState().game?.playerFactionId).toBe('xia');
+    expect(useGameStore.getState().scenarioId).toBe(SUI_617_SCENARIO.id);
+
+    expect(useGameStore.getState().startNewGame({ seed: 7 })).toBe(true);
+    expect(useGameStore.getState().game?.playerFactionId).toBe('tang');
+  });
+
   it('剧本引用不存在的势力时 fail-closed', () => {
     readyStore();
     const badScenario = { ...SUI_617_SCENARIO, playerFactionId: 'ghost' };

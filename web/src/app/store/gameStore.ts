@@ -47,6 +47,8 @@ export interface UiState {
 export interface StartOptions {
   seed?: number;
   scenario?: Scenario;
+  /** P5-03/F5：势力选择只在开局时覆盖剧本，不写进 GameState 之外的任何地方。 */
+  playerFactionId?: string;
 }
 
 /** 选槽/存读档结果；读档失败时透出失败种类，供主菜单做差异化提示。 */
@@ -162,7 +164,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return false;
     }
     try {
-      const scenario = options.scenario ?? SUI_617_SCENARIO;
+      const base = options.scenario ?? SUI_617_SCENARIO;
+      // 势力选择只改剧本的 playerFactionId；未指定时沿用剧本默认（唐）。
+      const scenario =
+        options.playerFactionId === undefined || options.playerFactionId === base.playerFactionId
+          ? base
+          : { ...base, playerFactionId: options.playerFactionId };
       // 换局：清空立绘缓存，避免上一局的立绘残留到新局。
       clearPortraitCache();
       const initial = initGame(data, scenario, options.seed ?? DEFAULT_SEED);

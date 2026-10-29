@@ -1,12 +1,23 @@
 /** 主菜单（P1-10c）：宿主与数据状态 + 3 个存档槽位（有档续玩 / 空槽开新局 / 删除）。
  * P4-06 起：摘要版本高于当前时禁用“继续”，读档失败按 too-new / corrupt 在卡片内联提示。
+ * P5-03/F5：开新局前可选势力，卡片数据全部由 factions/cities/officers 派生。
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SAVE_VERSION, type SaveFailureKind } from '../../core/save';
 import { DEFAULT_SEED, useGameStore } from '../store/gameStore';
 import { SAVE_SLOTS, type SaveSlot, type SlotEntry } from '../save/saveApi';
 import { useHostHealth } from '../hooks/useHostHealth';
 import { navigate } from '../router';
+
+/** 势力卡片展示数据：只从已校验的游戏数据派生，不写死任何势力。 */
+interface FactionCard {
+  id: string;
+  name: string;
+  rulerName: string;
+  color: string;
+  prestige: number;
+  cityCount: number;
+}
 
 const SLOT_LABELS: Record<SaveSlot, string> = {
   slot1: '槽位 1',
@@ -201,6 +212,8 @@ export default function MainMenu() {
   const [busySlot, setBusySlot] = useState<SaveSlot | null>(null);
   const [confirmSlot, setConfirmSlot] = useState<SaveSlot | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // 默认唐；只在空槽位开新局时生效，读档以存档内势力为准。
+  const [factionId, setFactionId] = useState('tang');
   // 读档失败按槽位记录，提示内联在对应卡片，避免与列表错误混淆。
   const [slotFailure, setSlotFailure] = useState<{
     slot: SaveSlot;
@@ -212,6 +225,30 @@ export default function MainMenu() {
 
   const ready = status === 'ready' && data !== null;
   const mapNodeCount = map ? Object.keys(map.cities).length : 0;
+
+  // 君主名取 officers，城池数由 cities 统计，其余字段取 factions；不写死任何势力。
+  const factionCards = useMemo<FactionCard[]>(() => {
+    if (data === null) {
+      return [];
+    }
+    const rulerNames = new Map(data.officers.map((officer) => [officer.id, officer.name]));
+    const cityCounts = new Map<string, number>();
+    for (const city of data.cities) {
+      cityCounts.set(city.factionId, (cityCounts.get(city.factionId) ?? 0) + 1);
+    }
+    return data.factions.map((faction) => ({
+      id: faction.id,
+      name: faction.name,
+      rulerName: rulerNames.get(faction.rulerId) ?? faction.rulerId,
+      color: faction.color,
+      prestige: faction.prestige,
+      cityCount: cityCounts.get(faction.id) ?? 0
+    }));
+  }, [data]);
+
+  // 列表未就绪时保留默认唐；数据里没有唐时退回第一项，保证显示与开局一致。
+  const selectedFaction =
+    factionCards.find((card) => card.id === factionId) ?? factionCards[0] ?? null;
 
   useEffect(() => {
     void refreshSaves();
@@ -227,7 +264,10 @@ export default function MainMenu() {
     setSlotFailure(null);
     setBusySlot(slot);
     try {
-      const result = await enterSlot(slot, { seed: DEFAULT_SEED });
+      const result = await enterSlot(slot, {
+        seed: DEFAULT_SEED,
+        playerFactionId: selectedFaction?.id
+      });
       if (!result.ok) {
         setSlotFailure({ slot, kind: result.kind ?? null, message: result.message });
         return;
@@ -265,8 +305,8 @@ export default function MainMenu() {
     }
   };
 
-  const factionColorOf = (factionId: string): string =>
-    data?.factions.find((faction) => faction.id === factionId)?.color ?? '#c8a86a';
+  const factionColorOf = (id: string): string =>
+    data?.factions.find((faction) => faction.id === id)?.color ?? '#c8a86a';
 
   return (
     <>
@@ -345,6 +385,52 @@ export default function MainMenu() {
               {probe.state === 'error' && `（${probe.message}）`}
             </p>
           </aside>
+        </section>
+
+        <section className="faction-select" aria-label="选择势力">
+          <div className="save-slots-head">
+            <div>
+              <p className="eyebrow">开始新局</p>
+              <h2>选择势力</h2>
+            </div>
+            <span className="chip" role="status">
+              {selectedFaction === null
+                ? '势力数据加载中'
+                : `已选 ${selectedFaction.name} · ${selectedFaction.rulerName}`}
+            </span>
+          </div>
+
+          {factionCards.length > 0 ? (
+            <div className="faction-grid" role="radiogroup" aria-label="可选势力">
+              {factionCards.map((card) => {
+                const selected = selectedFaction?.id === card.id;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className={selected ? 'faction-card selected' : 'faction-card'}
+                    style={{ borderLeftColor: card.color }}
+                    title={`以${card.name}开局：君主 ${card.rulerName}，${card.cityCount} 城`}
+                    onClick={() => setFactionId(card.id)}
+                  >
+                    <span className="faction-name" style={{ color: card.color }}>
+                      {card.name}
+                    </span>
+                    <span className="faction-ruler">{card.rulerName}</span>
+                    <span className="faction-facts">
+                      {card.cityCount} 城 · 声望 {card.prestige}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="muted">势力数据加载后可选择开局势力。</p>
+          )}
+
+          <p className="muted">所选势力只用于空槽位开新局；读取已有存档时以存档内势力为准。</p>
         </section>
 
         <section className="save-slots" aria-label="存档槽位">

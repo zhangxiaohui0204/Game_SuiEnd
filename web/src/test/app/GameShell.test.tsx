@@ -77,6 +77,19 @@ describe('GameShell', () => {
     expect(window.location.hash).toBe('#/game');
   });
 
+  it('选定夏开局后 HUD 显示「夏 · 窦建德」与 4 城', () => {
+    useGameStore.getState().startNewGame({ seed: 42, playerFactionId: 'xia' });
+    render(<GameShell />);
+
+    expect(screen.getByText('夏 · 窦建德')).toBeTruthy();
+    expect(useGameStore.getState().game?.playerFactionId).toBe('xia');
+    expect(
+      Object.values(useGameStore.getState().game?.cities ?? {}).filter(
+        (city) => city.factionId === 'xia'
+      )
+    ).toHaveLength(4);
+  });
+
   it('未开局时提示返回主菜单', () => {
     useGameStore.getState().leaveGame();
     render(<GameShell />);

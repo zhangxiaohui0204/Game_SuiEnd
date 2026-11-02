@@ -149,6 +149,25 @@ describe('save 序列化与反序列化（纯函数）', () => {
     }
   });
 
+  it('state 形状损坏时报出具体实体路径（死档诊断）', () => {
+    // 复现 P5-04 死档现场：morale 被写成浮点，能序列化但读不回来。
+    const tampered = JSON.parse(serializeDefault()) as {
+      meta: SaveMeta;
+      state: GameState;
+      checksum: string;
+    };
+    (tampered.state.cities.taiyuan as unknown as { morale: number }).morale = 62.5;
+    tampered.checksum = fnv1a(JSON.stringify({ meta: tampered.meta, state: tampered.state }));
+
+    const result = deserializeSave(tampered, { balance: data.balance });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe('E_SAVE_VERSION');
+      // 关键：不只说「形状校验失败」，要指出坏的是哪座城。
+      expect(result.message).toContain('cities.taiyuan');
+    }
+  });
+
   it('buildSaveMeta 填充势力、日期、回合数', () => {
     const meta = buildSaveMeta(state, SUI_617_SCENARIO.id, 30, 'AAAA');
 

@@ -292,6 +292,53 @@ function isOfficerValid(value: unknown): boolean {
   return OfficerSchema.safeParse(value).success;
 }
 
+/**
+ * 实体级形状校验，返回首个不合法的实体路径（如 `cities.taiyuan`），全部合法时返回 null。
+ * 只用于诊断：死档排查时「哪个实体坏了」比「形状校验失败」有用得多。
+ */
+function firstInvalidEntityPath(value: unknown): string | null {
+  if (!isRecord(value)) {
+    return 'state';
+  }
+  const state = value as Partial<GameState>;
+  if (
+    state.version !== SAVE_VERSION ||
+    !isGameDate(state.date) ||
+    typeof state.playerFactionId !== 'string'
+  ) {
+    return 'version/date/playerFactionId';
+  }
+  if (
+    !isStringRecord(state.factions) ||
+    !isStringRecord(state.cities) ||
+    !isStringRecord(state.officers) ||
+    !isStringRecord(state.armies)
+  ) {
+    return 'factions/cities/officers/armies 不是合法记录';
+  }
+  for (const [id, faction] of Object.entries(state.factions)) {
+    if (!isFactionValid(faction)) {
+      return `factions.${id}`;
+    }
+  }
+  for (const [id, city] of Object.entries(state.cities)) {
+    if (!isCityValid(city)) {
+      return `cities.${id}`;
+    }
+  }
+  for (const [id, officer] of Object.entries(state.officers)) {
+    if (!isOfficerValid(officer)) {
+      return `officers.${id}`;
+    }
+  }
+  for (const [id, army] of Object.entries(state.armies)) {
+    if (!isArmy(army)) {
+      return `armies.${id}`;
+    }
+  }
+  return null;
+}
+
 /** state 全量形状校验；字段清单与 types.GameState 一一对应。 */
 function validateStateShape(value: unknown): value is GameState {
   if (!isRecord(value)) {
@@ -597,7 +644,13 @@ export function deserializeSave(raw: unknown, context: MigrationContext): Deseri
 
   // 7. 迁移后形状校验（要求 state.version === SAVE_VERSION）
   if (!validateStateShape(current.state)) {
-    return fail('corrupt', '存档 state 形状校验失败');
+    const badPath = firstInvalidEntityPath(current.state);
+    return fail(
+      'corrupt',
+      badPath === null
+        ? '存档 state 形状校验失败'
+        : `存档 state 形状校验失败：${badPath} 不符合实体契约（可能是旧版本写入的非法字段值）`
+    );
   }
 
   // 8. 不变式校验

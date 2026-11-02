@@ -12,6 +12,7 @@ import type { Balance, City, CityStatName, Officer } from '../data/schemas';
 import { cityGarrisonMix, defaultTroopMix, weightedTroopMix } from './battle';
 import { forecastCityMonth, manpowerCap, seasonOfMonth } from './economy';
 import { appendLog } from './log';
+import { modifiersOf } from './modifiers';
 import { nextFloat } from './rng';
 import type {
   CommandResult,
@@ -136,15 +137,16 @@ export function governorEfficiencyBonus(state: GameState, city: City, balance: B
   return validGovernorOf(state, city) === null ? 0 : balance.office.governor.efficiencyBonus;
 }
 
-/** 执行效率 = 基础效率 + 执行人政治 / 除数 + 太守加成；无官员按最低效率（GAME_DESIGN §4.2）。 */
+/** 执行效率 = 基础效率 + 执行人政治 / 除数 + 太守加成 + 政策建设加成（buildSpeed）；无官员按最低效率。 */
 export function developEfficiency(
   officer: Officer | null,
   balance: Balance,
-  extraEfficiency = 0
+  extraEfficiency = 0,
+  buildSpeed = 0
 ): number {
   const config = balance.cityAction;
   const politics = officer?.stats.politics ?? 0;
-  return config.efficiencyBase + politics / config.politicsDivisor + extraEfficiency;
+  return config.efficiencyBase + politics / config.politicsDivisor + extraEfficiency + buildSpeed;
 }
 
 /** 解析执行人：显式指定必须可用；缺省时用太守，太守不可用则按无官员处理。 */
@@ -321,7 +323,9 @@ export function planDevelop(
   const efficiency = developEfficiency(
     officerResult.officer,
     balance,
-    governorEfficiencyBonus(state, city, balance)
+    governorEfficiencyBonus(state, city, balance),
+    // 政策 buildSpeed（筑城/兴学）作用到内政效率；预览与结算共用本函数，不会漂移。
+    modifiersOf(state, actorFactionId, balance).buildSpeed
   );
   const scale = cityScale(city, balance);
   const rawDelta = Math.floor(base * efficiency * scale * jitter);

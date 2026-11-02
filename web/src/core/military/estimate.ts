@@ -1,4 +1,5 @@
 import { battlePowers, captureChanceOf, type BattleContext } from '../battle';
+import { modifiersOf } from '../modifiers';
 import type { GameState } from '../types';
 import type { Balance } from '../../data/schemas';
 
@@ -39,7 +40,10 @@ export function estimateBattle(
     attackerLeader: leader,
     defenderLeader,
     attackerFactionName: state.factions[army.factionId]?.name ?? army.factionId,
-    defenderFactionName: state.factions[city.factionId]?.name ?? city.factionId
+    defenderFactionName: state.factions[city.factionId]?.name ?? city.factionId,
+    // 预估必须与真实结算传同一组政策修正，否则「城破概率」会骗人。
+    policyAttack: modifiersOf(state, army.factionId, balance).attack,
+    policyDefense: modifiersOf(state, city.factionId, balance).defense
   };
   const mid = battlePowers(context, 0.5);
   const min = battlePowers(context, 0);

@@ -4,6 +4,7 @@
  */
 import type { Balance } from '../data/schemas';
 import { appendLog } from './log';
+import { modifiersOf } from './modifiers';
 import { heldPostOf, officeHolderOf, postLabel } from './offices';
 import { affinityGap, careerOf, monthStamp, rollFork } from './personnel';
 import type { Captive, City, CommandResult, ErrorCode, GameState, Officer, PostRef } from './types';
@@ -48,7 +49,9 @@ export function recruitChance(
     (ruler.stats.charm / 100) * balance.personnel.recruit.charmWeight +
     (faction.prestige / 100) * balance.personnel.recruit.prestigeWeight +
     (gold / balance.personnel.recruit.maxGold) * balance.personnel.recruit.goldWeight +
-    fit * balance.personnel.recruit.affinityWeight;
+    fit * balance.personnel.recruit.affinityWeight +
+    // 政策 recruitChance（科举取士 / 兴学）：直接加到成功率上，未接政策时为 0。
+    modifiersOf(state, actorFactionId, balance).recruitChance;
   return clamp(raw, balance.personnel.recruit.successMin, balance.personnel.recruit.successMax);
 }
 

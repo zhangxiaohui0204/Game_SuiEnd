@@ -376,7 +376,10 @@ function siegeDefenseMultiplier(city: City, balance: Balance): number {
   return Math.max(0.5, 1 - level * balance.combat.siegePenaltyPerLevel);
 }
 
-/** 攻方战力；roll 为 0..1 的随机系数，预估与结算共用。 */
+/**
+ * 攻方战力；roll 为 0..1 的随机系数，预估与结算共用。
+ * `policyAttack` 为势力政策 attack 修正（府兵制/募兵制）；缺省 0 → 与接入前完全一致。
+ */
 export function attackerPower(
   army: Army,
   leader: Officer,
@@ -384,7 +387,8 @@ export function attackerPower(
   roll: number,
   morale: number = army.morale,
   enemyMix: TroopMix = { infantry: 1, cavalry: 0, archer: 0, navy: 0 },
-  terrain: Terrain = 'plain'
+  terrain: Terrain = 'plain',
+  policyAttack = 0
 ): number {
   const formation = formationConfig(balance, army.formation);
   const tactic = tacticMultipliers(balance, army.tactics ?? []);
@@ -402,6 +406,7 @@ export function attackerPower(
   return Math.floor(
     Math.pow(effective, 0.9) *
       factionAttack *
+      (1 + policyAttack) *
       (0.5 + leader.stats.lead / 100) *
       (1 + leader.stats.might / 500) *
       (0.5 + clamp(morale, 0, 100) / 150) *
@@ -418,7 +423,9 @@ export function defenderPower(
   leader: Officer | null,
   balance: Balance,
   morale: number = city.morale,
-  attackerMix: TroopMix = { infantry: 1, cavalry: 0, archer: 0, navy: 0 }
+  attackerMix: TroopMix = { infantry: 1, cavalry: 0, archer: 0, navy: 0 },
+  /** 势力政策 defense 修正（府兵制/筑城）；缺省 0 → 与接入前完全一致。 */
+  policyDefense = 0
 ): number {
   const lead = leader?.stats.lead ?? 50;
   const formation = formationConfig(balance, 'square');
@@ -438,6 +445,7 @@ export function defenderPower(
   return Math.floor(
     Math.pow(effective, 0.9) *
       factionDefense *
+      (1 + policyDefense) *
       (0.5 + lead / 100) *
       (1 + (leader?.stats.intel ?? 50) / 1000) *
       (0.5 + clamp(morale, 0, 100) / 150) *
@@ -460,6 +468,12 @@ export interface BattleContext {
   defenderOfficers?: Officer[];
   attackerFactionName: string;
   defenderFactionName: string;
+  /**
+   * 势力政策战斗修正（P2-06 接入）：`attack` 作用于攻方、`defense` 作用于守方。
+   * 缺省 0 → 与接入前完全一致；战前预估与结算必须传同一组值，否则预估会骗人。
+   */
+  policyAttack?: number;
+  policyDefense?: number;
 }
 
 export interface BattleOutcome {
@@ -487,14 +501,16 @@ export function battlePowers(
       roll,
       attackerMorale,
       defenderMix,
-      context.city.terrain
+      context.city.terrain,
+      context.policyAttack ?? 0
     ),
     defenderPower: defenderPower(
       context.city,
       context.defenderLeader,
       context.balance,
       defenderMorale,
-      context.army.troops
+      context.army.troops,
+      context.policyDefense ?? 0
     )
   };
 }

@@ -67,3 +67,26 @@ export function aggregatePolicyModifiers(
 }
 
 export { aggregatePolicyModifiers as aggregate };
+
+/** 空修正的引用值：用于「没有政策时结果与接入前逐字段一致」的快速判定。 */
+const NO_MODIFIERS: ModifierSet = Object.freeze(emptyModifiers());
+
+/** 修正是否全为 0（避免在热路径上做无意义的乘算与浮点误差）。 */
+export function hasAnyModifier(modifiers: ModifierSet): boolean {
+  return MODIFIER_KEYS.some((key) => modifiers[key] !== 0);
+}
+
+/** 按势力取修正；势力不存在或无政策时返回空修正（不返回 null，调用方少一层判空）。 */
+export function modifiersOf(state: GameState, factionId: string, balance: Balance): ModifierSet {
+  return aggregatePolicyModifiers(state, factionId, balance);
+}
+
+export { NO_MODIFIERS };
+
+/**
+ * 把「比例修正」应用到数值上（如 goldIncome +0.15 → ×1.15）。
+ * 未接政策或修正为 0 时**原样返回**，保证接入前的既有数值分毫不变。
+ */
+export function applyRatio(value: number, modifier: number): number {
+  return modifier === 0 ? value : value * (1 + modifier);
+}

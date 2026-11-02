@@ -8,6 +8,7 @@ import {
 } from '../battle';
 import { troopFoodCost } from '../economy';
 import { appendLog } from '../log';
+import { modifiersOf } from '../modifiers';
 import { takeCaptive } from '../personnelCommands';
 import type { Army, BattleReport, City, GameState, Officer } from '../types';
 import type { Balance } from '../../data/schemas';
@@ -395,7 +396,12 @@ function consumeArmySupply(
     };
   }
 
-  const foodCost = troopFoodCost(troopTotal(moving.troops));
+  // 政策 supplyCost（府兵制 -0.05）按比例降低行军月耗；未接政策时为 0，口径不变。
+  const supplyModifier = modifiersOf(current, moving.factionId, balance).supplyCost;
+  const foodCost = Math.max(
+    0,
+    Math.round(troopFoodCost(troopTotal(moving.troops)) * (1 + supplyModifier))
+  );
   if (moving.food >= foodCost) {
     moving = { ...moving, food: moving.food - foodCost };
   } else {
@@ -429,7 +435,10 @@ function resolveArrival(
     defenderLeader,
     defenderOfficers: capturableDefenders(state, city),
     attackerFactionName: state.factions[army.factionId]?.name ?? army.factionId,
-    defenderFactionName: state.factions[city.factionId]?.name ?? city.factionId
+    defenderFactionName: state.factions[city.factionId]?.name ?? city.factionId,
+    // 政策战斗修正（P2-06）：攻方取自己势力的 attack，守方取守城势力的 defense。
+    policyAttack: modifiersOf(state, army.factionId, balance).attack,
+    policyDefense: modifiersOf(state, city.factionId, balance).defense
   });
 
   const postArmy: Army = { ...army, morale: outcome.report.attackerMorale };

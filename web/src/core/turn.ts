@@ -10,6 +10,7 @@ import { rollEvents } from './events';
 import { observeAllAnchors } from './history';
 import { resolveIntelExpiry } from './intel';
 import { appendLog } from './log';
+import { modifiersOf } from './modifiers';
 import { successionTick } from './succession';
 import { resolveMovement } from './military';
 import { settlePersonnel } from './personnelSettle';
@@ -40,7 +41,8 @@ export function resolveTurn(state: GameState, balance: Balance): TurnResolution 
   const cities = Object.fromEntries(
     Object.entries(movement.state.cities).map(([id, city]) => [
       id,
-      settleCity(city, balance, season)
+      // 政策修正按城池所属势力取（P2-06 接入经济）：金/粮收入、人口增长、民心。
+      settleCity(city, balance, season, modifiersOf(movement.state, city.factionId, balance))
     ])
   );
 

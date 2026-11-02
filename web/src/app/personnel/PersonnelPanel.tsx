@@ -1,9 +1,12 @@
 /**
  * 人事武将列表（P1-08）：本城/本势力武将、筛选 chips、排序与详情入口。
  * 筛选与排序只属于 UI 状态，不写入 GameState；武将本体与忠诚拆解都来自 core。
+ * P5-03/F7 起增加「访贤纳士」：与本城内政共用每月 1 个行动位。
  */
 import { useState } from 'react';
 import type { Officer } from '../../core/types';
+import { hasActedThisMonth } from '../../core/city';
+import { planSearchTalent } from '../../core/talent';
 import { useGameStore } from '../store/gameStore';
 import OfficerDetailDialog from './OfficerDetailDialog';
 import OfficerPortrait from './OfficerPortrait';
@@ -97,11 +100,14 @@ interface PersonnelPanelProps {
 export default function PersonnelPanel({ cityId }: PersonnelPanelProps) {
   const game = useGameStore((state) => state.game);
   const data = useGameStore((state) => state.data);
+  const can = useGameStore((state) => state.can);
+  const dispatch = useGameStore((state) => state.dispatch);
   const [sortKey, setSortKey] = useState<SortKey>('lead');
   const [loyalty, setLoyalty] = useState<LoyaltyFilter>('all');
   const [aptitude, setAptitude] = useState<AptitudeFilter>('all');
   const [trait, setTrait] = useState<string>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [talentNotice, setTalentNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   if (!game || !data) {
     return null;
@@ -133,6 +139,44 @@ export default function PersonnelPanel({ cityId }: PersonnelPanelProps) {
   const cityName = cityId === undefined ? undefined : game.cities[cityId]?.name;
   const selected = selectedId === null ? undefined : game.officers[selectedId];
 
+  // 访贤纳士（P5-03/F7）：只在城池内展示，与本城内政共用每月 1 个行动位。
+  const talentCity = cityId === undefined ? undefined : game.cities[cityId];
+  const talentConfig = data.balance.personnel.searchTalent;
+  const talentCommand =
+    talentCity === undefined
+      ? null
+      : { type: 'personnel.searchTalent' as const, cityId: talentCity.id };
+  const talentAvailability = talentCommand === null ? null : can(talentCommand);
+  const talentPlan =
+    talentCity === undefined || talentCommand === null
+      ? null
+      : planSearchTalent(game, game.playerFactionId, { cityId: talentCity.id }, data.balance);
+  // 池量直接复用 plan 已算好的结果，避免渲染路径上再全量扫一次武将表；
+  // plan 不通过时（已行动/金不足）不展示池量，避免显示成「待寻访 0 人」。
+  const poolSize = talentPlan !== null && talentPlan.ok ? talentPlan.pool.length : null;
+  const actedThisMonth = talentCity !== undefined && hasActedThisMonth(game, talentCity.id);
+
+  const runSearchTalent = (): void => {
+    if (talentCommand === null) {
+      return;
+    }
+    const result = dispatch(talentCommand);
+    if (!result.ok) {
+      setTalentNotice({ ok: false, text: `${result.code} · ${result.message}` });
+      return;
+    }
+    const discovered = result.events.find((event) => event.type === 'officer.discovered');
+    const name =
+      discovered !== undefined && discovered.type === 'officer.discovered'
+        ? (result.state.officers[discovered.officerId]?.name ?? discovered.officerId)
+        : null;
+    setTalentNotice(
+      name === null
+        ? { ok: false, text: '访贤未遇：本月行动位已用，下月再来' }
+        : { ok: true, text: `寻得 ${name}，可到人事 · 在野页招募` }
+    );
+  };
+
   return (
     <div className="personnel-panel">
       <header className="personnel-head">
@@ -161,6 +205,43 @@ export default function PersonnelPanel({ cityId }: PersonnelPanelProps) {
         />
         <FilterChips label="特技筛选" options={traitOptions} value={trait} onChange={setTrait} />
       </div>
+
+      {talentCity !== undefined && talentConfig !== undefined && (
+        <section className="talent-search" aria-label="访贤纳士">
+          <div>
+            <p className="panel-label">访贤纳士</p>
+            <p className="muted">
+              耗金 {talentConfig.goldCost} · 成功约{' '}
+              {talentPlan?.ok === true ? `${Math.round(talentPlan.chance * 100)}%` : '—'} · 待寻访{' '}
+              {poolSize === null ? '—' : `${poolSize} 人`} · 占用 {talentCity.name} 本月行动位
+            </p>
+          </div>
+          <button
+            type="button"
+            className="ghost"
+            disabled={talentAvailability?.ok !== true}
+            title={
+              talentAvailability === null
+                ? '当前城池不可访贤'
+                : talentAvailability.ok === false
+                  ? talentAvailability.message
+                  : `寻得者仍需在人事 · 在野页招募`
+            }
+            onClick={runSearchTalent}
+          >
+            访贤纳士
+          </button>
+          {talentNotice !== null && (
+            <p
+              className={talentNotice.ok ? 'action-notice' : 'error'}
+              role={talentNotice.ok ? 'status' : 'alert'}
+            >
+              {talentNotice.text}
+            </p>
+          )}
+          {actedThisMonth && <p className="action-banner">本月行动位已用，下月可再访贤。</p>}
+        </section>
+      )}
 
       <ul className="officer-list" aria-label="武将列表">
         {visible.map((officer) => {

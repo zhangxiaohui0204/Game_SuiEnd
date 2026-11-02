@@ -3586,6 +3586,41 @@ button.danger:disabled {
   margin: 0;
 }
 
+/* P5-03/F7 访贤纳士：与内政共用每月行动位，放在筛选项上方。 */
+.talent-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(200, 168, 106, 0.3);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.talent-search > div:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.talent-search .panel-label {
+  margin: 0 0 2px;
+}
+
+.talent-search .muted {
+  margin: 0;
+  font-size: 12px;
+}
+
+.talent-search .action-banner,
+.talent-search .action-notice,
+.talent-search .error {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 12px;
+}
+
 .officer-row.selected {
   border-color: var(--gold);
   background: rgba(200, 168, 106, 0.08);

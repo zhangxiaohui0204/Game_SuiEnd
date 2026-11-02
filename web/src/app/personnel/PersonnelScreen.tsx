@@ -4,6 +4,7 @@
  */
 import { useMemo, useState } from 'react';
 import { heldPostOf, listVacantPosts, officeHolderOf, postLabel } from '../../core/offices';
+import { talentPool } from '../../core/talent';
 import type { Officer, PostRef } from '../../core/types';
 import Tabs from '../common/Tabs';
 import { formatNumber } from '../format';
@@ -105,6 +106,11 @@ export default function PersonnelScreen() {
         ? []
         : game.personnel.captives.filter((captive) => captive.holderFactionId === factionId),
     [game, factionId]
+  );
+  // 贤才池（P5-03/F7）：尚未被发现，只能靠城池内「访贤纳士」寻访出来。
+  const talentPoolSize = useMemo(
+    () => (game === null || game === undefined ? 0 : talentPool(game).length),
+    [game]
   );
 
   // 80 将列表的“筛选 + 排序”是重派生计算：只在列表源或筛选/排序条件变化时重算。
@@ -257,6 +263,9 @@ export default function PersonnelScreen() {
           <span className="chip">本势力 {factionOfficers.length}</span>
           <span className="chip">在野 {unaffiliated.length}</span>
           <span className="chip">俘虏 {captives.length}</span>
+          <span className="chip" title="尚未被寻访出来的贤才，需在城池详情 → 人事页「访贤纳士」">
+            贤才池 {talentPoolSize}
+          </span>
         </div>
       </header>
 
@@ -590,7 +599,13 @@ export default function PersonnelScreen() {
                 );
               })}
             </ul>
-            {visible.length === 0 && <p className="muted">没有符合条件的武将。</p>}
+            {visible.length === 0 && (
+              <p className="muted">
+                {tab === 'unaffiliated' && talentPoolSize > 0
+                  ? `暂无在野武将；尚有 ${talentPoolSize} 名贤才未出仕，可在城池详情 → 人事页「访贤纳士」。`
+                  : '没有符合条件的武将。'}
+              </p>
+            )}
           </aside>
 
           <aside className="personnel-action-panel" aria-label="武将操作">

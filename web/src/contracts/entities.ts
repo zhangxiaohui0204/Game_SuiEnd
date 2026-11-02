@@ -129,3 +129,51 @@ export const OfficerSchema = z.object({
   portrait: z.object({ key: z.string().min(1) }).optional()
 });
 export type Officer = z.infer<typeof OfficerSchema>;
+
+// ---------- 军团 ----------
+
+/**
+ * 军团契约（P5-04）。
+ *
+ * 此前军团没有 Zod schema，形状校验散落在 `core/save.ts` 的手写 `isArmy` 里，
+ * 而 `assertValid` 又另写一套整数检查——正是「多套校验器漂移」的另一种形态。
+ * 上移到契约层后，`isArmy` 与 `assertValid` 的数值部分都从这一处派生。
+ *
+ * 注意：这里只描述**形状**。`route` 连通性、`quality` 总数是否等于兵力等
+ * 跨字段/跨实体不变式仍由 `core/state.ts` 的 assertValid 负责（Zod 表达不了）。
+ */
+export const TroopMixSchema = z.object({
+  infantry: z.number().int().min(0),
+  cavalry: z.number().int().min(0),
+  archer: z.number().int().min(0),
+  navy: z.number().int().min(0)
+});
+
+export const QualityMixSchema = z.object({
+  rookie: z.number().int().min(0),
+  veteran: z.number().int().min(0),
+  elite: z.number().int().min(0)
+});
+
+export const ArmySchema = z.object({
+  id: z.string().min(1),
+  factionId: z.string().min(1),
+  leaderId: z.string().min(1),
+  deputyIds: z.array(z.string().min(1)),
+  troops: TroopMixSchema,
+  quality: QualityMixSchema.optional(),
+  food: z.number().int().min(0),
+  /** 士气/训练是 0–100 整数，与 City 的 Stat 同口径。 */
+  morale: z.number().int().min(0).max(100),
+  training: z.number().int().min(0).max(100),
+  fromCityId: z.string().min(1),
+  toCityId: z.string().min(1).nullable(),
+  daysLeft: z.number().int().min(0),
+  stance: z.enum(['march', 'siege', 'defend', 'retreat']),
+  route: z.array(z.string().min(1)).optional(),
+  formation: z.string().min(1).optional(),
+  tactics: z.array(z.string().min(1)).optional(),
+  duel: z.boolean().optional(),
+  siegeOnFailure: z.boolean().optional()
+});
+export type ArmyContract = z.infer<typeof ArmySchema>;

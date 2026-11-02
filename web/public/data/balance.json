@@ -124,7 +124,17 @@
       "successMax": 0.9
     },
     "releasePrestige": 3,
-    "executePrestige": -5
+    "executePrestige": -5,
+    "searchTalent": {
+      "goldCost": 300,
+      "baseChance": 0.15,
+      "intelWeight": 0.3,
+      "orderWeight": 0.15,
+      "moraleWeight": 0.1,
+      "prestigeWeight": 0.1,
+      "successMin": 0.05,
+      "successMax": 0.85
+    }
   },
   "office": {
     "governor": {

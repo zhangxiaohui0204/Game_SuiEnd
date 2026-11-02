@@ -298,6 +298,7 @@ export type DomainEvent =
       skipped: number;
     }
   | { type: 'officer.recruited'; officerId: string; factionId: string }
+  | { type: 'officer.discovered'; officerId: string; cityId: string; factionId: string }
   | { type: 'officer.left'; officerId: string; factionId: string }
   | { type: 'officer.betrayed'; officerId: string; factionId: string }
   | { type: 'officer.released'; officerId: string; factionId: string }
@@ -383,6 +384,7 @@ export type Command =
     }
   | { type: 'army.disband'; armyId: string }
   | { type: 'personnel.recruit'; officerId: string; cityId: string; gold: number }
+  | { type: 'personnel.searchTalent'; cityId: string; officerId?: string }
   | { type: 'personnel.reward'; officerId: string; cityId: string }
   | { type: 'personnel.persuade'; officerId: string; cityId: string; gold: number }
   | { type: 'personnel.release'; officerId: string }

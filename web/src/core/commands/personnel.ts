@@ -15,6 +15,7 @@ import {
   release,
   reward
 } from '../personnelCommands';
+import { planSearchTalent, searchTalent } from '../talent';
 import { register } from './registry';
 
 // ---------- personnel.recruit / personnel.reward（P2-01） ----------
@@ -94,6 +95,17 @@ register(
   (state, command, ctx) => dismiss(state, ctx.actorFactionId, command.officerId, ctx.balance),
   (state, command, ctx) => {
     const plan = planDismiss(state, ctx.actorFactionId, command.officerId);
+    return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
+  }
+);
+
+// ---------- personnel.searchTalent（P5-03/F7） ----------
+
+register(
+  'personnel.searchTalent',
+  (state, command, ctx) => searchTalent(state, ctx.actorFactionId, command, ctx.balance),
+  (state, command, ctx) => {
+    const plan = planSearchTalent(state, ctx.actorFactionId, command, ctx.balance);
     return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };
   }
 );

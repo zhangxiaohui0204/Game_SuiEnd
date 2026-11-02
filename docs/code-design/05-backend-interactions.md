@@ -341,8 +341,10 @@ save                  → types
 
 | 顺序 | 步骤 | 模块 | 说明 |
 | --- | --- | --- | --- |
-| 1 | `ai.runAll` | `ai` | 按 `turnOrder`：先算历史锚点 active/broken 与权重，再做战略评估；AI 生成并执行命令，只走 `commands`，使用确定性预算 |
-| 2 | `military.resolveMovement` | `military` | 玩家 + AI 军队，按 `armyId` 排序；受 `moveSpeed` 修正 |
+| 命令 | 主要校验 | 主要效果 | 时机 |
+| --- | --- | --- | --- |
+| 1 | `ai.runAll` | `ai` | 按 `turnOrder`：先算历史锚点 active/broken 与权重，再做战略评估；AI 生成并执行命令，只走 `commands`，使用确定性预算。**当前实现为 `turn.end` 内的 `runAiFactions`** |
+| 2 | `military.resolveMovement` | `military` | 玩家 + AI 军队，按 `armyId` 排序。**`moveSpeed` 尚未消费**：ETA 以跳数计月，无月内速度概念（见 `PROGRESS.md` §6.53）；天气系统亦未实现 |
 | 3 | `battle.resolve` | `battle` | 到达点战斗；返回报告，不落盘 |
 | 4 | `city.resolveSiege` | `city` | 围城、城防、城池易主 |
 | 5 | `economy.settle` | `economy` | 粮产、粮耗、金收、人口、民心、治安、建设完成 |
@@ -564,6 +566,9 @@ function forecastNext(state: GameState, regionId: string): WeatherForecast; // �
 | `economy` | `foodProduction` / `goldIncome` | 暴雨粮产 ×0.85；大旱 ×0.6 |
 | `city` | `morale` / `order` | 酷暑民心 −2/月；严寒治安 −1 |
 | `military` | `moveSpeed` / `supplyCost` | 大雪移动 ×0.6，粮耗 ×1.2 |
+
+> **状态**：天气系统在 MVP 中**尚未实现**（`state.weatherByRegion` 只有空字段与存档校验）。
+> 上表是规划中的接线方式，`moveSpeed` 目前也没有任何消费点。
 | `battle` | `armyAttack` / `armyDefense` / `battleMorale` | 大雾远程 −15%；暴雨骑兵 −10% |
 | `personnel` | 通过城市民心间接影响忠诚 | 不直接改忠诚 |
 | `diplomacy` | 使者行程延迟（可选） | 暴雨答复延后 1 月 |

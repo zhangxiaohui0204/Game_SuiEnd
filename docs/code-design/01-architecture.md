@@ -224,29 +224,42 @@ interface AppStore {
 
 ### 7.1 命令类型
 
+> 以 `web/src/core/types.ts` 的 `Command` 联合类型为准；本节是导读，不是权威清单。
+> 新增命令时必须同步本节与 §7.3 命令目录（`check:arch` 不覆盖文档一致性，靠评审把关）。
+
 ```ts
 type Command =
+  // 城池与回合
   | { type: 'city.develop'; cityId: string; action: DevelopAction; officerId?: string }
-  | { type: 'city.recruit'; cityId: string; amount: number }
-  | { type: 'city.transport'; fromCityId: string; toCityId: string; food: number; gold: number }
-  | { type: 'policy.enact'; policyId: string; slot: number }
-  | { type: 'policy.repeal'; policyId: string }
-  | { type: 'personnel.appoint'; officerId: string; post: PostRef }
-  | { type: 'personnel.dismiss'; officerId: string }
-  | { type: 'personnel.reward'; officerId: string; kind: 'gold' | 'treasure'; amount?: number }
-  | { type: 'personnel.recruit'; officerId: string; gold: number }
-  | { type: 'personnel.persuade'; officerId: string; terms: PersuadeTerms }
+  | { type: 'city.batchDevelop'; action: DevelopAction } // P4-12 批量同令
+  | { type: 'turn.end' }
+  | { type: 'settings.historyInertia'; level: HistoryInertiaLevel }
+  | { type: 'settings.ai'; enabled: boolean } // P5-04 势力 AI 总开关
+  // 军团
+  | { type: 'army.create'; cityId: string; leaderId: string; deputyIds?: string[]; troops: TroopMix; food: number }
+  | { type: 'army.march'; armyId: string; targetCityId: string }
+  | { type: 'army.retreat'; armyId: string }
+  | { type: 'army.resupply'; armyId: string; cityId: string; food: number }
+  | { type: 'army.orders'; armyId: string; formation: string; tactics: string[]; duel: boolean; siegeOnFailure: boolean }
+  | { type: 'army.disband'; armyId: string }
+  // 人事
+  | { type: 'personnel.recruit'; officerId: string; cityId: string; gold: number }
+  | { type: 'personnel.searchTalent'; cityId: string; officerId?: string } // P5-03/F7 访贤纳士
+  | { type: 'personnel.reward'; officerId: string; cityId: string }
+  | { type: 'personnel.persuade'; officerId: string; cityId: string; gold: number }
   | { type: 'personnel.release'; officerId: string }
   | { type: 'personnel.execute'; officerId: string }
-  | { type: 'army.create'; cityId: string; leaderId: string; deputyIds: string[]; troops: TroopMix; food: number }
-  | { type: 'army.march'; armyId: string; targetCityId: string; stance: MarchStance }
-  | { type: 'army.defend'; armyId: string; cityId: string }
-  | { type: 'army.withdraw'; armyId: string; cityId: string }
-  | { type: 'army.resupply'; armyId: string; fromCityId: string; food: number }
-  | { type: 'army.disband'; armyId: string }
+  | { type: 'personnel.appoint'; officerId: string; post: PostRef }
+  | { type: 'personnel.appointGovernors' } // P4-12 一键补任太守
+  | { type: 'personnel.dismiss'; officerId: string }
+  | { type: 'succession.setHeir'; officerId: string | null }
+  // 外交 / 政策 / 事件 / 情报 / AI
   | { type: 'diplomacy.action'; targetFactionId: string; action: DiploAction; offer?: DiploOffer }
-  | { type: 'event.choose'; eventId: string; choiceId: string }
-  | { type: 'turn.end' };
+  | { type: 'policy.enact'; policyId: string; slot: number; replace?: boolean }
+  | { type: 'policy.repeal'; policyId: string }
+  | { type: 'event.choose'; eventId: string; optionId: string }
+  | { type: 'intel.recon'; targetFactionId: string; targetCityId: string; mode: 'recon' | 'infiltrate'; officerId: string; gold?: number }
+  | { type: 'ai.run' };
 ```
 
 ### 7.2 执行结果
@@ -273,15 +286,30 @@ interface CommandContext {
 | 命令 | 主要校验 | 主要效果 | 时机 |
 | --- | --- | --- | --- |
 | `city.develop` | 城池归属、本月未执行、资源足、执行人可用 | 扣资源、加开发度、入队完成 | 立即 |
-| `city.recruit` | 兵役人口、民心、粮草 | 兵力 +、民心 − | 立即 |
-| `city.transport` | 两城相邻/连通、库存足 | 生成运输队，月底到达 | 月底 |
-| `policy.enact` | 槽位空、前置、月耗 | 建 `PolicyState`，按月推进 | 立即 |
+| `city.batchDevelop` | 同 `city.develop`，逐城可用性 | 对全部可执行城一次性下同一条指令 | 立即 |
+| `personnel.searchTalent` | 城池归属、本月行动位、金足、贤才池非空 | 扣金、占用行动位、贤才落到本城（仍无势力） | 立即 |
+| `personnel.recruit` | 在野、礼金、声望、本月未试 | 成功率判定、归属变化 | 立即 |
+| `policy.enact` | 槽位空、不冲突、金足 | 建 `PolicyState`，按月推进 | 立即 |
+| `policy.repeal` | 政策存在 | 废止、进入冷却 | 立即 |
 | `personnel.appoint` | 官职空、武将归属、相性 | 任命、忠诚变化 | 立即 |
-| `personnel.recruit` | 在野、礼金、声望 | 成功率判定、归属变化 | 立即 |
+| `personnel.appointGovernors` | 有空缺太守位 | 为全部空缺挑本城能力最高者 | 立即 |
+| `personnel.dismiss` | 持有职务 | 罢免、清槽位 | 立即 |
+| `personnel.reward` | 本势力存活、非俘虏、金足、本月未赏 | 扣金、忠诚提升（递减） | 立即 |
+| `personnel.persuade` | 俘虏、礼金、本月未试 | 成功率判定、招降 | 立即 |
+| `personnel.release` | 俘虏存在 | 释放（回原势力或留城） | 立即 |
+| `personnel.execute` | 俘虏存在 | 处决，声望下降 | 立即 |
+| `succession.setHeir` | 血缘标记、存活、本势力 | 立储 / 撤销 | 立即 |
 | `army.create` | 城池、主将、统率上限、粮草 | 生成 `Army` | 立即 |
-| `army.march` | 军团状态、相邻、粮草 | 设置目标、进入行军 | 指令，月底结算 |
+| `army.march` | 军团状态、路线连通、粮草 | 设置目标、进入行军 | 指令，月底结算 |
+| `army.retreat` | 出发城仍属本势力 | 立即回出发城 | 立即 |
+| `army.resupply` | 军团状态、来源城粮足 | 运粮、按已走跳数计损耗 | 立即 |
+| `army.orders` | 军团状态、战法数上限 | 设置阵法/战法/单挑/围城 | 立即 |
+| `army.disband` | 军团存在 | 兵力回城 | 立即 |
 | `diplomacy.action` | 关系、金钱、条约、使者 | 关系变化或生成答复事件 | 立即/次月 |
+| `intel.recon` | 接壤、执行人智力、金足 | 提升情报等级 / 潜入失败暴露 | 立即 |
 | `event.choose` | 事件存在、选项合法 | 执行效果、清事件 | 立即 |
+| `settings.ai` / `settings.historyInertia` | 玩家势力 | 写 `flags`，不产生领域事件 | 立即 |
+| `ai.run` | 仅测试/调试 | 手动触发一轮 AI（正式对局由 `turn.end` 内联调用） | 立即 |
 | `turn.end` | 无阻塞弹窗 | 进入回合流水线 | 月底 |
 
 ## 8. 运行时序

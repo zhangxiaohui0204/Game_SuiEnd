@@ -1,0 +1,94 @@
+---
+description: 本项目的架构不变量、数值约束单一事实源、命令与文档同步要求
+globs:
+  - "web/src/**/*.ts"
+  - "web/src/**/*.tsx"
+  - "web/scripts/**/*.mjs"
+  - "docs/code-design/*.md"
+  - "docs/release/*.md"
+alwaysApply: true
+---
+
+# 项目规则（隋末·天下）
+
+> 这些规则来自真实事故，不是风格偏好。每条的「为什么」都指向 `docs/PROGRESS.md` 里的具体记录。
+> 违反前三条会被 `npm run check:arch` / `check:docs` / `npm test` 直接拦下；其余靠评审。
+
+## 1. 分层依赖（`check:arch` R1–R5 强制）
+
+| 规则 | 说明 |
+| --- | --- |
+| `core` 不 import React / DOM / `window` / `fetch` / `zustand` / `@radix-ui` | 保证规则层可在 Node 无头运行 |
+| `core` 不直接读 JSON | 数据由应用层加载校验后注入 |
+| `core` 只允许 **type-only** 引用 `data` | 运行时值禁止（R4） |
+| `data` 不 import `app` | 数据层是最底层（R3） |
+| `contracts` 只依赖 zod 与同层 `entities` | 禁止 import `core`/`data`/`app`（R5） |
+| `core` 里 `Math.random` / `Date.now` 仅限 `rng.ts` | 确定性回放的前提（R2） |
+
+改完代码跑 `npm run check:arch`。
+
+## 2. 数值约束只有一处来源
+
+**`web/src/contracts/entities.ts` 是实体形状与 `.int()`/`.min()`/`.max()` 的唯一出处。**
+
+- `contracts/numericConstraints.ts` 在模块加载时从 schema 派生整数/范围清单；
+- `core/state.ts` 的 `assertValid` 与 `core/save.ts` 的读档校验都消费这份清单；
+- **禁止在 `assertValid` 里手写字段清单**——P5-04 死档事故就是手写清单与 schema 漂移导致的：
+  浮点士气通过了结算、写进了存档，直到下次读档才 fail-closed，玩家存档变成死档。
+
+新增实体字段：改 schema 即可自动被校验。新增**实体**：需在 `numericConstraints.ts` 加一行
+`derive(新Schema)` 并在 `assertNumericShape` 消费一次。
+
+**数值必须保持整数**：写入 `city.morale` / `army.morale` 等字段前先取整。不要用 Zod 全量 parse
+替代 `assertValid`——实测慢 12.6x，一回合 300 次命令会突破 250ms 软阈值。
+
+## 3. 命令与文档必须同步（`check:docs` 强制）
+
+新增/删除 `core/types.ts` 的 `Command` 变体时，**必须同步**：
+
+- `docs/code-design/01-architecture.md` §7.1 命令类型
+- `docs/code-design/01-architecture.md` §7.3 命令目录
+
+否则 `npm run check:docs` 失败。P5 时这份文档漂移了整整四个阶段：写着 4 个不存在的命令
+（`city.recruit`/`city.transport`/`army.defend`/`army.withdraw`），又缺 13 个已实现命令。
+
+## 4. 命令层约定
+
+- **唯一写入口是 `execute`**：UI 与 AI 都只能 `dispatch(command)`，不得直接改 `GameState`。
+- 每个命令必须成对注册 **handler + can**（`core/commands/registry.ts`）；`can()` 的禁用原因
+  与 `execute()` 的拒绝原因必须一致，否则按钮灰掉却说不清为什么。
+- 校验与执行共用 `planXxx` 函数（预览 = 结算），不要在 UI 里复制公式。
+- 随机数只从 `state.rng` 派生；独立逻辑用 `fork(rng, label)` 分流，不消耗主 `counter`。
+
+## 5. 政策修正的接入方式
+
+`MODIFIER_KEYS` 的修正必须**有实际消费点**，不能只聚合不读取（P5 前 11 个键空转了很久）。
+
+- 入口参数缺省 `NO_MODIFIERS`（全 0），`applyRatio(v, 0)` 原样返回 → 未接政策时数值不变；
+- **预览与结算必须传同一份修正**，否则「预览 = 结算」的验收会破；
+- 新增修正键时，同步更新 `docs/PROGRESS.md` 里「哪个键没接」的记录。
+
+## 6. 测试要求
+
+- 新功能必须有测试；**能验证「缺陷会被抓到」才叫有效测试**。
+  反例：`policyEffects.test.ts` 早期版本直接把 `modifiers` 塞进函数，回退接入后测试仍全绿。
+  必须走「设置状态 → 真实聚合 → 进业务函数」的端到端路径。
+- 修 bug 时优先补一条**回归用例**，并验证「回退修复后该用例确实失败」。
+- 全量基线见 `docs/PROGRESS.md` 头部「测试基线」；不得降低。
+
+## 7. 文档更新
+
+改动完成后同步：`docs/PROGRESS.md`（§6.x 记录 + §7 缺口）、`docs/code-design/04-phase-tasks.md` 状态。
+`docs/PROGRESS.md` §7「已知缺口与风险」里**已解决的条目必须删掉或标注完成**——
+过期的风险条目会误导后续接手者（P5 时清理出 6 条早已不成立的描述）。
+
+## 8. 常用命令
+
+```bash
+cd web
+npm run typecheck && npm test      # 类型 + 全量测试
+npm run check:arch                 # 分层依赖不变量
+npm run check:docs                 # 命令清单与文档一致
+npm run lint && npm run format:check
+npm run sim -- --games=200 --max-years=15   # 平衡复核
+```

@@ -87,6 +87,7 @@
 | **数值约束只有一处来源** | `contracts/entities.ts` 是实体形状与 `.int()`/`.min()`/`.max()` 的唯一出处；`contracts/numericConstraints.ts` 在模块加载时从 schema 派生整数/范围清单，`core/state.ts` 的 `assertValid` 与 `core/save.ts` 的读档校验都消费它。**禁止**在 `assertValid` 里手写字段清单——P5-04 死档事故就是手写清单与 schema 漂移导致的 |
 | 应用层可直接读数据层 | 分层为 `UI → 应用 → {core, 数据}`：应用层负责加载数据并注入 `core`，面板可读取数据类型；`core` 仍不 import `app`（R4 断言） |
 | 测试可以 import 任意层 | 但集成测试必须从 `core` 入口走 |
+| **命令清单与文档同步** | `check:docs`（`web/scripts/check-docs.mjs`）断言 `01-architecture.md` §7.1/§7.3 的命令清单与 `types.ts` 的 `Command` 联合一致。P5 时这份文档漂移了四个阶段（写着 4 个不存在的命令、缺 13 个已实现命令），故加护栏 |
 
 ## 4. 目录结构
 
@@ -225,7 +226,7 @@ interface AppStore {
 ### 7.1 命令类型
 
 > 以 `web/src/core/types.ts` 的 `Command` 联合类型为准；本节是导读，不是权威清单。
-> 新增命令时必须同步本节与 §7.3 命令目录（`check:arch` 不覆盖文档一致性，靠评审把关）。
+> **本节与 §7.3 由 `npm run check:docs` 强制校验**：新增/删除命令而未同步文档时 CI 直接失败。
 
 ```ts
 type Command =

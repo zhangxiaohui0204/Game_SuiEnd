@@ -6,7 +6,7 @@
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `3ec043a`（文档 §6.49；P5-03 第二批改动未提交） |
 | 当前阶段 | **P5 平衡与发布进行中**；P0 ~ P4 代码全部完成，P3-09 人工签收 0/3 留发布前。P5-01 1000 局基线 + P5-02 数值回补 DONE。**P5-03 首轮试玩反馈：第一批（F5/F1/F3/F2）DONE；第二批（F7 访贤纳士 + 20 人贤才池 / F4 文案）DONE**；第三批 F6 事件扩充需存档 v3，未开工。**P5-05 发布文档 DONE**；**架构治理 DONE**。**P5-04 DONE（2026-11-02）：修掉两个 P0——势力 AI 从未在真实对局运行、战斗士气浮点导致死档**，详见 §6.52。⚠ **首轮试玩的平衡反馈因 AI 未参战而作废，需重跑**。下一步：重跑完整试玩 + P3-09 人工签收 |
-| 测试基线 | **619 passed**；typecheck / lint / format:check / check:arch 全通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 29.0%（魏25/夏17/唐16，0 错误）。 |
+| 测试基线 | **628 passed**；typecheck / lint / format:check / check:arch 全通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 29.0%（魏25/夏17/唐16，0 错误）。 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -983,6 +983,49 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 
 **测试基线**：606 → **619 passed**。
 
+## 6.54 已完成：文档一致性护栏（`check:docs`）+ Cursor 规则
+
+**背景**：§6.52/§6.53 那轮修文档时发现，`01-architecture.md` 的命令清单从 P1 漂到 P5 都没人察觉——
+里面写着 4 个不存在的命令、缺 13 个已实现命令。原因很清楚：
+**`check:arch` 守住了代码分层，但没有任何机制阻止文档与代码漂移**。
+看文档的人不会去数命令，写代码的人不看文档，于是双方谁都没发现。
+
+**护栏分两层**（事前提醒 + 事后悔）：
+
+### 第一层：`check:docs` 可执行断言
+
+`web/scripts/check-docs.mjs`，与 `check-arch.mjs` 同范式（纯函数 + CLI 入口 + fixture 单测）：
+
+- 从 `core/types.ts` 的 `Command` 联合提取命令清单；
+- 从 `01-architecture.md` §7.1（TS 片段）与 §7.3（表格）提取文档清单；
+- 双向比对：**missing**（代码有文档无）+ **extra**（文档有代码无），任一非空即失败。
+
+**两个实现陷阱（都已修，并各有回归用例）**：
+
+1. **误报**：文档里 `state.rng` 这类路径被反引号正则误判为命令。解法：文档侧加域名白名单
+   （`city/turn/army/personnel/policy/diplomacy/event/intel/settings/succession/ai`）。
+2. **盲区（更危险）**：早期版本在**代码侧**也做域名过滤，导致 `probe.fakeCommand` 这类
+   **新域名命令静默绕过守卫**——护栏看起来在跑，实际放过了它本该抓的情况。
+   解法：代码侧不过滤，文档侧用「代码集合优先」判定（`actualSet.has(name) || isCommandName(name)`）。
+
+**接入**：`package.json` 加 `check:docs`；CI `build.yml` 在 `check:arch` 之后执行。
+新增/删除命令而未同步文档 → CI 直接失败。
+
+**验证**：`check-docs.test.ts` 9 例（提取、双向检测、新域名回归、`state.rng` 误报回归、
+章节缺失抛错、多目标顺序）；并实测「加 `army.fakeNewCommand` 与 `probe.fakeCommand` 均被拦截」。
+
+### 第二层：`.cursor/rules/project-rules.mdc`
+
+项目此前**没有任何 Cursor 规则**（无 `.cursor/rules/`、无 `AGENTS.md`）。
+新增规则文件，把已固化的约定写进 AI 上下文：分层依赖 R1–R5、数值约束单一事实源、
+命令与文档同步、命令层约定（唯一写入口/`can`≡`execute`/共享 `planXxx`）、
+政策修正接入方式（必须有消费点、缺省 `NO_MODIFIERS`、预览=结算）、
+测试有效性要求（「回退修复后用例必须失败」）、文档更新纪律（§7 过期条目必须清）。
+
+每条规则都附「为什么」并指向 `PROGRESS.md` 的具体事故，避免变成空泛的风格建议。
+
+**测试基线**：619 → **628 passed**。
+
 ## 7. 已知缺口与风险
 
 - P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 已在 P4-07 实测（见下）。
@@ -1109,7 +1152,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 619 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 628 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。
@@ -1163,6 +1206,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - [ ] 通用组件抽查：按钮禁用原因、Tabs aria-selected、Modal 关闭、Tooltip、Toast、EmptyState、StatBar meter。
 - [ ] 动效抽查：正常模式有 140/220ms 过渡；系统 reduced-motion 时近零动画。
 - [ ] 事件工具抽查：`npm run check:events` 通过；未知条件/重复 ID/悬空 schedule 均被拒绝。
+- [ ] 护栏抽查：`npm run check:arch`（5 条不变量）与 `npm run check:docs`（命令清单与文档一致）均通过；给 `types.ts` 临时加一条命令而不改文档，`check:docs` 必须失败。
 - [ ] CI 抽查：workflow 在 build 后执行事件校验；非法事件提交会失败。
 - [ ] 事件内容抽查：16 个事件（10 历史 + 5 随机 + 1 fallback）；每回合最多 1 个随机；突厥链条件破坏时转突厥游骑。
 - [ ] 模拟器抽查：`npm run sim -- --games=100 --max-years=8` 输出 metrics.json/games.csv；同种子重复结果一致。

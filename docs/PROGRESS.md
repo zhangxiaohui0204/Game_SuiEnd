@@ -6,7 +6,7 @@
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `3ec043a`（文档 §6.49；P5-03 第二批改动未提交） |
 | 当前阶段 | **P5 平衡与发布进行中**；P0 ~ P4 代码全部完成，P3-09 人工签收 0/3 留发布前。P5-01 1000 局基线 + P5-02 数值回补 DONE（统一率 21.5%→26.9%，胜者 魏150/唐76/夏43）。**P5-03 首轮试玩反馈：第一批（F5 势力选择 / F1 结算遮罩 / F3 敌军预警 / F2 出征确认与召回）DONE；第二批（F7 访贤纳士 + 20 人贤才池 / F4 回合制文案）DONE**；第三批 F6 事件扩充需存档 v3，未开工。**架构治理 DONE**（check:arch 五断言入 CI、依赖规则修订、military/commands 拆分、contracts 契约层，见 §6.48–§6.49）。下一步：再跑两次完整试玩 + P3-09 人工签收 |
-| 测试基线 | **587 passed**；typecheck / lint / check:arch 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 28.5%（AI 未使用访贤）。**注：`npm run format:check` 有 11 个存量文件报错**（`scripts/check-arch.mjs`、`core/commands/{diplomacy,personnel,succession}.ts`、`core/military/*.ts`），与本次改动无关 |
+| 测试基线 | **587 passed**；typecheck / lint / format:check / check:arch 全通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 28.5%（AI 未使用访贤）。 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。

@@ -9,20 +9,9 @@ import {
 import { troopFoodCost } from '../economy';
 import { appendLog } from '../log';
 import { takeCaptive } from '../personnelCommands';
-import type {
-  Army,
-  BattleReport,
-  City,
-  GameState,
-  Officer
-} from '../types';
+import type { Army, BattleReport, City, GameState, Officer } from '../types';
 import type { Balance } from '../../data/schemas';
-import {
-  addMix,
-  addQuality,
-  normalizeQuality,
-  withoutArmy
-} from './internal';
+import { addMix, addQuality, normalizeQuality, withoutArmy } from './internal';
 import { routeOf } from './route';
 
 export interface MovementResolution {

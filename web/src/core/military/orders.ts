@@ -1,16 +1,6 @@
-import {
-  cityGarrisonMix,
-  cityGarrisonQuality,
-  troopTotal
-} from '../battle';
+import { cityGarrisonMix, cityGarrisonQuality, troopTotal } from '../battle';
 import { appendLog } from '../log';
-import type {
-  Army,
-  City,
-  CommandResult,
-  GameState,
-  Officer
-} from '../types';
+import type { Army, City, CommandResult, GameState, Officer } from '../types';
 import type { Balance } from '../../data/schemas';
 import {
   addMix,

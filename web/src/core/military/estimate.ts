@@ -1,11 +1,5 @@
-import {
-  battlePowers,
-  captureChanceOf,
-  type BattleContext
-} from '../battle';
-import type {
-  GameState
-} from '../types';
+import { battlePowers, captureChanceOf, type BattleContext } from '../battle';
+import type { GameState } from '../types';
 import type { Balance } from '../../data/schemas';
 
 export interface BattleEstimate {

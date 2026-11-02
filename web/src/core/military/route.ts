@@ -1,7 +1,4 @@
-import type {
-  Army,
-  GameState
-} from '../types';
+import type { Army, GameState } from '../types';
 
 /** 行军路线（P2-03）：含出发城与目标城，ETA 以跳数计。 */
 export interface MarchRoute {

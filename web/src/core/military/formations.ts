@@ -6,13 +6,7 @@ import {
   troopTotal
 } from '../battle';
 import { appendLog } from '../log';
-import type {
-  Army,
-  CommandResult,
-  GameState,
-  Officer,
-  TroopMix
-} from '../types';
+import type { Army, CommandResult, GameState, Officer, TroopMix } from '../types';
 import {
   MAX_DEPUTIES,
   INITIAL_ARMY_MORALE,

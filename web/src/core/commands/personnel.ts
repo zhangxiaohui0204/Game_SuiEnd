@@ -58,7 +58,8 @@ register(
 
 register(
   'personnel.execute',
-  (state, command, ctx) => executeOfficer(state, ctx.actorFactionId, command.officerId, ctx.balance),
+  (state, command, ctx) =>
+    executeOfficer(state, ctx.actorFactionId, command.officerId, ctx.balance),
   (state, command, ctx) => {
     const plan = planExecute(state, ctx.actorFactionId, command.officerId);
     return plan.ok ? { ok: true } : { ok: false, code: plan.code, message: plan.message };

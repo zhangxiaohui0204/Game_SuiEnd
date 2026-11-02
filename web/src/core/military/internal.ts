@@ -1,15 +1,5 @@
-import {
-  troopTotal
-} from '../battle';
-import type {
-  Army,
-  City,
-  ErrorCode,
-  GameState,
-  Officer,
-  QualityMix,
-  TroopMix
-} from '../types';
+import { troopTotal } from '../battle';
+import type { Army, City, ErrorCode, GameState, Officer, QualityMix, TroopMix } from '../types';
 import type { MarchRoute } from './route';
 
 export const MAX_DEPUTIES = 2;

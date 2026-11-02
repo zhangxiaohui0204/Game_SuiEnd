@@ -109,8 +109,19 @@ export function checkArch(files) {
     for (const { spec, isType, index } of specs) {
       const line = lineOf(content, index);
       const key = `${path}|`;
-      if (layer === 'contracts' && spec.startsWith('.') && (specHasSegment(spec, 'app') || specHasSegment(spec, 'data') || specHasSegment(spec, 'core'))) {
-        violations.push({ file: path, line, rule: 'R5', message: '契约层禁止依赖 core/data/app（只能 import zod 等第三方库）' });
+      if (
+        layer === 'contracts' &&
+        spec.startsWith('.') &&
+        (specHasSegment(spec, 'app') ||
+          specHasSegment(spec, 'data') ||
+          specHasSegment(spec, 'core'))
+      ) {
+        violations.push({
+          file: path,
+          line,
+          rule: 'R5',
+          message: '契约层禁止依赖 core/data/app（只能 import zod 等第三方库）'
+        });
         continue;
       }
       if (inCore && BARE_BANNED_IN_CORE.test(spec)) {

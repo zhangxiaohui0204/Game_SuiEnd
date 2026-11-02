@@ -1,10 +1,6 @@
-import {
-  troopTotal
-} from '../battle';
+import { troopTotal } from '../battle';
 import { troopFoodCost } from '../economy';
-import type {
-  GameState
-} from '../types';
+import type { GameState } from '../types';
 import type { Balance } from '../../data/schemas';
 import { MilitaryFailure } from './internal';
 import { planMarch } from './orders';

@@ -16,6 +16,11 @@ const HELP_TABS = [
 
 const RULES: ReadonlyArray<{ term: string; detail: string }> = [
   {
+    term: '时间',
+    detail:
+      '回合制：只有点「结束回合」才推进一月，内政、政策、外交期间时间不动，不会被催促；每回合结算后自动存档。'
+  },
+  {
     term: '资源',
     detail:
       '金用于内政、俸禄与外交；粮决定行军与守城；人口影响征兵上限；兵力是城池驻军；声望影响忠诚与外交；民心按月回归。'
@@ -23,6 +28,11 @@ const RULES: ReadonlyArray<{ term: string; detail: string }> = [
   {
     term: '内政',
     detail: '9 条指令，每城每月只能执行 1 条；预览即结算结果；太守加成与城池属性决定效率。'
+  },
+  {
+    term: '人事',
+    detail:
+      '每城每月只有 1 个行动位，内政指令与「访贤纳士」共用；访贤只把人找到本城，仍需在人事 · 在野页招募才是自己人。'
   },
   {
     term: '军团',

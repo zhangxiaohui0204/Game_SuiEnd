@@ -148,7 +148,7 @@ export function developEfficiency(
 }
 
 /** 解析执行人：显式指定必须可用；缺省时用太守，太守不可用则按无官员处理。 */
-function resolveOfficer(
+export function resolveCityOfficer(
   state: GameState,
   actorFactionId: string,
   city: City,
@@ -271,7 +271,7 @@ export function planDevelop(
     return fail('E_ALREADY_ACTED', `${city.name}本月已执行过指令`);
   }
 
-  const officerResult = resolveOfficer(state, actorFactionId, city, request.officerId);
+  const officerResult = resolveCityOfficer(state, actorFactionId, city, request.officerId);
   if (!officerResult.ok) {
     return officerResult;
   }

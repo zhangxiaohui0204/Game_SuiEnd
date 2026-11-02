@@ -151,7 +151,8 @@ export default function CityDrawer({ cityId, onClose }: CityDrawerProps) {
 
               <Tabs.Content value="personnel" className="city-tab-panel">
                 {isOwn ? (
-                  <PersonnelPanel cityId={city.id} />
+                  // key={city.id}：切城时重建面板，避免「访贤纳士」等本地提示残留到下一座城。
+                  <PersonnelPanel key={city.id} cityId={city.id} />
                 ) : (
                   <div className="tab-placeholder">
                     <h3>人事</h3>

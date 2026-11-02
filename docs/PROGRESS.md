@@ -2,11 +2,11 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 最后更新 | 2026-10-29 |
+| 最后更新 | 2026-11-02 |
 | 当前分支 | `feat/p0-scaffold` |
-| 编写基线 | `ea6bd63`（P4-08 打包脚本提交；本文档与构建修复改动未提交） |
-| 当前阶段 | **P5 平衡与发布进行中**；P1 ~ P3 代码完成，P3-09 人工签收 0/3 留发布前；P4-01、P4-02、P4-03、P4-04a、P4-05a、P4-05b DONE；P4-05c 公平模拟/反领先者 + P4-05c-b 历史版图 PARTIAL；P4-05c-c 消融完成；P4-05c-d 势力战斗修正 PARTIAL；P4-05c-f 唐回摆 DONE；P4-04b 兵役池/马匹/兵种经济 DONE（34% 统一，唐/魏/夏三胜者）；P4-06 存档迁移 DONE（存档版本升 v2）；P4-07 性能与缓存 DONE；P4-08 Windows 打包 DONE（MinGW 本机实测：zip + 解压独立运行通过）；P4-09 Linux 打包 DONE（tar.gz + 解压冒烟通过）；P4-13 终局判定 DONE（统一/败亡弹窗 + dispatch/can 封盘，零存档迁移）；P4-11 新手引导 DONE（首月引导条 + 图鉴帮助面板 + 历史惯性说明）；P4-10 缺陷修复 DONE（QA 清单 16 项全部处置：P1 已修、QA-04 按方案 B 落地、无开放 P0/P1）；P4-12 批量指令与军团预设 DONE（批量同令、一键补任、编成模板）；P4 任务全部完成；P5-01 1000 局基线 + P5-02 数值回补 DONE（统一率 21.5%→26.9%，胜者 魏150/唐76/夏43，0 错误）；P5-03 第 1 位试玩者**第一批反馈处置 DONE**（F5 势力选择 / F1 结算遮罩 / F3 敌军来袭预警 / F2 出征两步确认与召回，见 §6.47）；架构治理 DONE（check:arch 五断言入 CI、规则修订、military/commands 拆分，见 §6.48–§6.49）；**下一步 P5-03 第二批（F7 搜索贤才 + F4 文案）**，随后第三批（存档 v3）与第 2/3 位试玩者 |
-| 测试基线 | 573 passed（含 check:arch 单测 12 例）；typecheck / lint / prettier / build 通过；check:arch 五条架构不变量通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms、avgFps 58.3–59.1；游戏内存增量 202–207MB；Linux tar.gz 解压冒烟通过；Windows zip 解压冒烟通过（见 `docs/qa/p4-08-packaging-report.md`） |
+| 编写基线 | `3ec043a`（文档 §6.49；P5-03 第二批改动未提交） |
+| 当前阶段 | **P5 平衡与发布进行中**；P0 ~ P4 代码全部完成，P3-09 人工签收 0/3 留发布前。P5-01 1000 局基线 + P5-02 数值回补 DONE（统一率 21.5%→26.9%，胜者 魏150/唐76/夏43）。**P5-03 首轮试玩反馈：第一批（F5 势力选择 / F1 结算遮罩 / F3 敌军预警 / F2 出征确认与召回）DONE；第二批（F7 访贤纳士 + 20 人贤才池 / F4 回合制文案）DONE**；第三批 F6 事件扩充需存档 v3，未开工。**架构治理 DONE**（check:arch 五断言入 CI、依赖规则修订、military/commands 拆分、contracts 契约层，见 §6.48–§6.49）。下一步：再跑两次完整试玩 + P3-09 人工签收 |
+| 测试基线 | **587 passed**；typecheck / lint / check:arch 通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 28.5%（AI 未使用访贤）。**注：`npm run format:check` 有 11 个存量文件报错**（`scripts/check-arch.mjs`、`core/commands/{diplomacy,personnel,succession}.ts`、`core/military/*.ts`），与本次改动无关 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -18,7 +18,7 @@
 - 当前可玩路径：主菜单 → 选择存档槽位（空槽开新局 / 有档继续）→ SVG 主地图 40 城 → 点击城池打开右侧抽屉（五页签）→ 结束回合自动存档。
 - 新局固定种子 42（唐，617 年正月）；活跃槽在返回主菜单后清空，读档会恢复状态与游玩时长。
 - 内政页已可完整操作：9 条指令、默认太守、预览、确认执行、本月已执行禁用；情报页签为占位。
-- 人事页已可查看本城武将：占位立绘、五维、适性、特技、忠诚拆解，支持排序与筛选；敌方城池提示情报不足。
+- 人事页已可查看本城武将：占位立绘、五维、适性、特技、忠诚拆解，支持排序与筛选；敌方城池提示情报不足。P5-03/F7 起城池人事页另有「访贤纳士」，与本城内政共用每月 1 个行动位。
 - 军事页已可编成/解散军团；P3-03 起从军务面板进入地图目标模式，多跳选择敌城/友城出征，确认前显示路线与粮耗预览。
 - 宿主存档 API 已落地：`/api/saves` 3 槽位列表、`/api/saves/:slot` 读写删、双文件与 8MB 上限。
 - 选槽与自动存档已接入：主菜单 3 张槽位卡（势力/年月/时长/缩略图占位）、空槽开新局立即写入、有档续玩、摘要缺失可二次确认删除。
@@ -34,7 +34,7 @@
 - P2-08a 势力 AI 骨架已在规则层落地：三国策、战略评估、城市开发/招募/编军/出征/撤退、每势力确定性预算与 20 回合可复现；默认关闭，P3-08 接入。
 - P2-08b 历史锚点已在规则层落地：6 条锚点、窗口/条件/权重、active/broken 永久状态、警惕值、事件调度与 AI 目标偏置；不刷兵、不传送。
 - P2-09 40 城已接入：40 城全连通、无孤立、邻接双向一致，地图 40 节点/55 道路可渲染。
-- P2-10 6 势力/80 将已接入：唐/郑/夏/隋/魏/吴，40 城重分配为 14/8/1/8/5/4；79 名势力将 + 1 名在野，40 城均有合法太守。
+- P2-10 6 势力/80 将已接入：唐/郑/夏/隋/魏/吴，40 城重分配为 14/8/1/8/5/4；79 名势力将 + 1 名在野，40 城均有合法太守。P5-03/F7 追加 20 名贤才（`factionId`/`cityId` 双 `null`），当前共 **100 将**。
 - P2-11 情报最小版已落地：势力对等级 0–3、斥候/潜入、可见度裁剪、6 个月降级、离间门槛与 AI 区间估计；情报 UI 留待 P3 后续面板。
 - P2-12 继承与君主寿命已落地：年度病故、立储/撤销、AI 自动即位、声望/忠诚/相性切换、无继承人分裂与固定种子复现；继承 UI 留待 P3-06。
 - P3-01 政策面板已接入：朝政导航、3 槽位、14 政策分类卡、详情、4 次点击颁布/替换、废止二次确认、冲突/冷却/欠费提示。
@@ -64,10 +64,10 @@
 | --- | --- | --- |
 | P0 工程骨架 | DONE | 宿主、前端外壳、数据 schema、构建链路；CI 配置已提交，未在本机复跑 |
 | P1 垂直切片 | DONE | P1-01 ~ P1-10c DONE；选槽/读档/自动存档闭环已通过组件测试，浏览器走查待复跑 |
-| P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/80 将已接入 |
+| P2 核心系统 | DONE | P2-01 ~ P2-12 全部 DONE；规则层与 40 城/6 势力/100 将已接入 |
 | P3 五套面板 | DONE（代码） | P3-01 ~ P3-11 代码 DONE；P3-09 人工签收 0/3 留发布前 |
 | P4 内容与打磨 | DONE（代码） | P4-01 ~ P4-13 全部 DONE（P4-05c/P4-05c-b/P4-05c-d/P4-05c-e 为子项 PARTIAL，已并入 P4-05 验收）；P3-09 人工签收与干净 VM 验收留 P5 |
-| P5 平衡与发布 | IN PROGRESS | P5-01 基线 + P5-02 回补 DONE（26.9%，三胜者）；P5-03 试玩 IN PROGRESS（第 1 位试玩者第一批 F5/F1/F3/F2 已处置，第二批 F7/F4 待做）；P5-05/06 发布 TODO |
+| P5 平衡与发布 | IN PROGRESS | P5-01 基线 + P5-02 回补 DONE（26.9%，三胜者）；P5-03 第一批 + 第二批 DONE（F5/F1/F3/F2/F7/F4）；第三批 F6 待存档 v3；P5-04/05/06 待做 |
 
 ### P1 任务
 
@@ -119,11 +119,11 @@
 | 层 | 位置 | 状态 |
 | --- | --- | --- |
 | C++ 宿主 | `host/src/`、`cmake/` | P0 完成：端口探测、单实例、静态文件、`/api/health`、`/api/version`；P1-10a 新增 `/api/saves` 双文件存取 |
-| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`personnelSettle`、`personnelCommands`、`offices`、`battle`、`military`、`diplomacy`、`policy`、`modifiers`、`events`、`ai`、`history`、`save`、`log`、`geo`、`map` |
-| 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario` |
-| 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡）、`save/saveApi`、HUD（历史惯性档位）、结束回合清单、toast、日志条、SVG 地图、城池抽屉、内政/人事/军事面板、战报、政策面板、军务面板与编成/军令/俘虏弹窗、外交面板与关系矩阵、事件弹窗、通用组件、占位立绘 |
-| 内容 | `web/public/data/` | 40 城、6 势力、80 将、`balance.json`（含官职/AI/历史锚点配置）、`map.json` |
-| 测试 | `web/src/test/` | 483 个用例（core / data / app / sim），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-11 面板/交互、P4-01 事件 schema/lint、P4-02 事件内容/fallback、P4-03 模拟器、P4-04a 质量/克制/三阶段、P4-04b 兵役/马匹、P4-05a AI 补员/多军团、P4-05b AI 推进、P4-05c 公平模拟/历史版图/多胜者/唐回摆，以及存档、选槽、历史惯性 |
+| 规则层 | `web/src/core/` | `types`、`rng`、`state`、`commands`、`city`、`economy`、`turn`、`turnChecklist`、`personnel`、`personnelSettle`、`personnelCommands`、`talent`（P5-03/F7 访贤）、`offices`、`battle`、`military/`、`diplomacy`、`policy`、`modifiers`、`events`、`ai`、`history`、`save`、`log`、`geo`、`map`、`threat`、`outcome`、`succession`、`intel`、`batch` |
+| 数据层 | `web/src/data/` | Zod schema、`loader`、`mapLoader`、`scenario`；实体契约在 `web/src/contracts/` |
+| 应用层 | `web/src/app/` | Zustand store、Hash 路由、主菜单（3 槽位卡 + 势力选择）、`save/saveApi`、HUD（历史惯性档位、结算遮罩、敌军来袭预警）、结束回合清单、toast、日志条、SVG 地图（含告警环）、城池抽屉、内政/人事（含访贤纳士）/军事面板、战报、政策面板、军务面板与编成/军令/俘虏弹窗、外交面板与关系矩阵、事件弹窗、通用组件、占位立绘 |
+| 内容 | `web/public/data/` | 40 城、6 势力、100 将（含 20 名未出仕贤才）、`balance.json`（含官职/AI/历史锚点/访贤配置）、`map.json` |
+| 测试 | `web/src/test/` | 586 个用例（core / data / app / sim），含 P2-01 至 P2-12 全部规则、P3-01 ~ P3-11 面板/交互、P4-01 事件 schema/lint、P4-02 事件内容/fallback、P4-03 模拟器、P4-04a 质量/克制/三阶段、P4-04b 兵役/马匹、P4-05a AI 补员/多军团、P4-05b AI 推进、P4-05c 公平模拟/历史版图/多胜者/唐回摆、P5-03/F7 访贤纳士，以及存档、选槽、历史惯性 |
 
 尚未创建：`history.json`、`ai.json`；新势力 AI 国策与历史锚点待 P4 细化。
 
@@ -809,6 +809,22 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - **实体 schema 上移 contracts 共享契约层**（`570bc66`）：`CitySchema`/`FactionSchema`/`OfficerSchema` 及 Terrain/Aptitude 等基础枚举移入 `web/src/contracts/entities.ts`（中立层，core 与 data 单向依赖），`data/schemas.ts` re-export 保持 API 不变；`core/save.ts` 改从契约层取形状校验，**core → data 运行时依赖归零**，脚本白名单删除；护栏新增 R5（契约层禁依赖 core/data/app）。测试基线 570 → **573 passed**，主包 207.85 kB。
 - **图谱增量复跑验证**：替换 186 节点、修剪已删 `military.ts` 的 53 个旧节点，**0 幽灵节点**；新目录节点（military/ 8 文件、commands/ 13 文件、contracts/ 14 节点）全部就位。1948 节点 / 5299 边 / 107 社区；唯一自环为 `check-arch.mjs` 的 `listFiles` 真实递归自调用（良性）。
 
+## 6.50 P5-03 第二批已完成：F7 访贤纳士 + 贤才池 / F4 文案
+
+计划 `docs/superpowers/plans/2026-11-02-p5-03-batch2-talent.md`，反馈来源 `docs/qa/p5-03-playtest-feedback.md`。
+两项均**不改 `GameState` 形状、不升 `SAVE_VERSION`**：
+
+- **贤才池 20 人（80 → 100 将）**：`officers.json` 追加魏征、岑文本、颜师古、孔颖达、虞世南、高士廉、张亮、侯君集、段志玄、牛进达、公孙武达、薛万均、薛万彻、刘师立、李君羡、褚亮、薛收、温彦博、李百药、于志宁。**「尚未被发现」直接复用 `factionId === null && cityId === null`**，零新字段；数值上限 92（低于李世民 95），特技取自既有词表，`loyalty` 统一 50。
+- **`personnel.searchTalent`（访贤纳士）**：新增 `core/talent.ts`；成功率 = `baseChance + 执行人智力/100×0.3 + 治安/100×0.15 + 民心/100×0.1 + 声望/100×0.1`，夹在 5%–85%，系数在 `balance.personnel.searchTalent`（耗金 300）。**与内政共用 `city.acted.<cityId>` 月戳**——访贤后本月不能再执行内政指令，反之亦然。成功时从池中随机取一名把 `cityId` 指向搜索城（仍 `factionId: null`），随后走既有 `personnel.recruit`；新增 `officer.discovered` 事件。池空返回 `E_PREREQUISITE`。
+- **随机数与确定性**：一次命令用独立 fork 流取 2 个数（成败 + 选谁），不消耗主 `rng.counter`；`can()` 复用 `planSearchTalent`，禁用原因与执行拒绝原因一致。
+- **UI**：城池抽屉「人事」页新增「访贤纳士」区（耗金 / 成功率 / 待寻访人数 / 行动位说明 + 结果提示），按钮禁用时带原因；全局人事面板头部显示「贤才池 N」，在野页空态提示去城池寻访。`PersonnelPanel` 随城池加 `key={city.id}`，切城重建，本地提示不跨城残留。
+- **F4 文案**：图鉴「规则速查」新增「时间」（回合制，只有结束回合推进一月）与「人事」（每城每月 1 个行动位，内政与访贤共用；访贤只把人找到本城，仍需招募）。
+- **测试**：新增 `talent.test.ts` 10 例、`PersonnelPanel.test.tsx` +3（含「切城不残留访贤提示」回归）、`Onboarding.test.tsx` +2 断言、`samples.test.ts` 新增贤才池用例；数量断言 80 → 100（`samples`/`state`）。全量 **587 passed**（基线 573），typecheck / lint / check:arch 全绿。
+- **平衡复核**：`npm run sim -- --games=200 --max-years=15` → **统一 57/200（28.5%）**、0 错误，仍在 25–40% 区间；AI 不使用访贤，规则与经济未被扰动。
+- **遗留**：`npm run format:check` 仍报 11 个**存量**文件（`scripts/check-arch.mjs`、`core/commands/{diplomacy,personnel,succession}.ts`、`core/military/*.ts`），本次改动文件已格式化；已用 `git stash` 验证这批警告在改动前即存在。
+
+**下一步**：第三批 F6 事件扩充（需存档 v3）或再跑两次完整试玩 + P3-09 人工签收。
+
 ## 7. 已知缺口与风险
 
 - P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 已在 P4-07 实测（见下）。
@@ -857,6 +873,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - 游玩时长以 `Date.now()` 在 UI 层累计（不参与规则与随机数）；读档沿用 `meta.playtimeSec`，重存保留原 `createdAt`。
 - 删除槽位只允许在主菜单（未开局）操作；对局中返回主菜单不会自动写档，未结算的改动可能丢失。
 - 全局人事面板已接入四页签；城市内的人事页仍只显示本城武将。
+- **P5-03/F7 访贤纳士**：贤才池是全局共享的「无主」武将，任何势力访贤都可能寻得同一批人（AI 目前不访贤）；无「某贤才只认某势力」的相性门槛，也不在寻访后保留被拒记录；贤才池 20 人取尽后该指令永久不可用（`E_PREREQUISITE`），尚无「新人登场」补充机制。与内政共用行动位意味着**访贤会挤掉当月的内政收益**，属刻意设计，UI 已在城池人事页明示。
 - 忠诚拆解已接入回归、君主魅力、相性、势力声望、闲置、官职、俸禄七项；仅战败/离间标注“P2 接入”，由 P2-04 补齐。
 - 招募/赏赐/招降/释放/处决/任命/罢免已有 UI 入口；调任、批量任命与履历/关系网尚未接入。
 - 州牧/都督依赖 P2-09 的州制，尚未建槽；中央官职目前只有忠诚与俸禄效果，国家内政效率与全军士气分别留给 P2-06、P2-03。
@@ -930,11 +947,13 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 48. `docs/superpowers/plans/2026-10-27-manpower-horses-economy.md`：P4-04b 兵役/马匹计划。
 49. `docs/superpowers/plans/2026-10-28-packaging.md`：P4-08/P4-09 打包计划。
 50. `docs/qa/p4-08-packaging-report.md`：双平台打包验收记录。
+51. `docs/superpowers/plans/2026-10-29-p5-03-batch1-ux.md`：P5-03 第一批（F5/F1/F3/F2）计划。
+52. `docs/superpowers/plans/2026-11-02-p5-03-batch2-talent.md`：P5-03 第二批（F7 访贤纳士 + F4 文案）计划。
 
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 483 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 587 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。

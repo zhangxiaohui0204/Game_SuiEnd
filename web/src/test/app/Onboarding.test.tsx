@@ -94,6 +94,9 @@ describe('P4-11 图鉴帮助面板', () => {
     await user.click(screen.getByRole('tab', { name: '规则速查' }));
     expect(screen.getByText(/每城每月只能执行 1 条/)).toBeTruthy();
     expect(screen.getByText(/3 个槽位、14 项政策/)).toBeTruthy();
+    // P5-03/F4：明确回合制，并说明访贤与内政共用行动位。
+    expect(screen.getByText(/只有点「结束回合」才推进一月/)).toBeTruthy();
+    expect(screen.getByText(/与「访贤纳士」共用/)).toBeTruthy();
 
     await user.click(screen.getByRole('tab', { name: '历史惯性' }));
     expect(screen.getByText(/史实只作限时、带条件的目标权重/)).toBeTruthy();

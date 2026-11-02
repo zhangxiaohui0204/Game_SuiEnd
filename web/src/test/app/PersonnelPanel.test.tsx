@@ -118,11 +118,100 @@ describe('人事武将列表', () => {
     expect(document.querySelector('img')).toBeNull();
   });
 
+  it('P5-03/F7 切城后不残留上一座城的访贤提示', async () => {
+    const config = data.balance.personnel.searchTalent;
+    if (config === undefined) {
+      throw new Error('balance.personnel.searchTalent 缺失');
+    }
+    useGameStore.setState({
+      data: {
+        ...data,
+        balance: {
+          ...data.balance,
+          personnel: {
+            ...data.balance.personnel,
+            searchTalent: { ...config, successMin: 1, successMax: 1 }
+          }
+        }
+      }
+    });
+    const user = userEvent.setup();
+    await openPersonnelTab(user, 'taiyuan');
+
+    const section = screen.getByRole('region', { name: '访贤纳士' });
+    await user.click(within(section).getByRole('button', { name: '访贤纳士' }));
+    expect(screen.getByText(/可到人事 · 在野页招募/)).toBeTruthy();
+
+    // 保持「人事」页签切到另一座己方城池：面板必须以新城重建，提示不得残留。
+    useGameStore.getState().selectCity('changan');
+    await screen.findByRole('dialog', { name: '长安' });
+    expect(screen.queryByText(/可到人事 · 在野页招募/)).toBeNull();
+    expect(screen.getByRole('region', { name: '访贤纳士' })).toBeTruthy();
+  });
+
   it('敌方城池的人事页提示情报不足', async () => {
     const user = userEvent.setup();
     render(<GameShell initialCityId="luoyang" />);
     await user.click(await screen.findByRole('tab', { name: '人事' }));
 
     expect(screen.getByText(/情报不足/)).toBeTruthy();
+  });
+
+  it('P5-03/F7 访贤纳士：展示耗金与池量，成功后贤才落到本城且共用行动位', async () => {
+    const user = userEvent.setup();
+    const list = await openPersonnelTab(user);
+    expect(list).toBeTruthy();
+
+    const section = screen.getByRole('region', { name: '访贤纳士' });
+    const config = data.balance.personnel.searchTalent;
+    expect(config).toBeDefined();
+    expect(within(section).getByText(new RegExp(`耗金 ${config?.goldCost}`))).toBeTruthy();
+    expect(within(section).getByText(/待寻访 20 人/)).toBeTruthy();
+
+    const goldBefore = useGameStore.getState().game?.cities['taiyuan']?.gold ?? 0;
+    await user.click(within(section).getByRole('button', { name: '访贤纳士' }));
+
+    const game = useGameStore.getState().game;
+    expect(game?.cities['taiyuan']?.gold).toBe(goldBefore - (config?.goldCost ?? 0));
+
+    // 无论成败，本月行动位都已被占用：访贤按钮与内政指令同时灰掉。
+    const search = screen.getByRole('button', { name: '访贤纳士' });
+    expect((search as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('tab', { name: '内政' }));
+    const reclaim = screen.getByRole('button', { name: '开垦' });
+    expect((reclaim as HTMLButtonElement).disabled).toBe(true);
+    expect(reclaim.getAttribute('title')).toContain('E_ALREADY_ACTED');
+  });
+
+  it('P5-03/F7 访贤成功后提示可到在野页招募', async () => {
+    // 固定成功率，保证这次访贤一定成功（避免测试依赖随机种子）。
+    const config = data.balance.personnel.searchTalent;
+    if (config === undefined) {
+      throw new Error('balance.personnel.searchTalent 缺失');
+    }
+    useGameStore.setState({
+      data: {
+        ...data,
+        balance: {
+          ...data.balance,
+          personnel: {
+            ...data.balance.personnel,
+            searchTalent: { ...config, successMin: 1, successMax: 1 }
+          }
+        }
+      }
+    });
+    const user = userEvent.setup();
+    await openPersonnelTab(user);
+
+    const section = screen.getByRole('region', { name: '访贤纳士' });
+    await user.click(within(section).getByRole('button', { name: '访贤纳士' }));
+
+    expect(within(section).getByText(/可到人事 · 在野页招募/)).toBeTruthy();
+    const game = useGameStore.getState().game;
+    const discovered = Object.values(game?.officers ?? {}).filter(
+      (officer) => officer.factionId === null && officer.cityId === 'taiyuan'
+    );
+    expect(discovered.length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -520,7 +520,20 @@ export const BalanceSchema = z
         successMax: z.number().min(0).max(1)
       }),
       releasePrestige: z.number().min(-100).max(100),
-      executePrestige: z.number().min(-100).max(100)
+      executePrestige: z.number().min(-100).max(100),
+      /** P5-03/F7 访贤纳士：每次耗金固定，成功率由执行人智力 / 治安 / 民心 / 声望组成。 */
+      searchTalent: z
+        .object({
+          goldCost: z.number().int().min(0),
+          baseChance: z.number().min(0).max(1),
+          intelWeight: z.number().min(0),
+          orderWeight: z.number().min(0),
+          moraleWeight: z.number().min(0),
+          prestigeWeight: z.number().min(0),
+          successMin: z.number().min(0).max(1),
+          successMax: z.number().min(0).max(1)
+        })
+        .optional()
     }),
     office: z.object({
       governor: z.object({

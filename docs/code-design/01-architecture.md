@@ -84,6 +84,7 @@
 | `host` 不包含游戏规则 | 只认路径、字节、HTTP 状态码 |
 | `data` 不 import `app` | 数据层是最底层；由 `check:arch`（R3）断言 |
 | `data` ↔ `core` 仅允许 type-only 引用 | 类型契约（Balance/City/Faction/Officer 等）由 `data/schemas` 持有，`core` type-only 消费；运行时值双向禁止（`core` 不直接读 JSON，R4 断言；实体 schema 已上移 `contracts/` 共享契约层，`core/save.ts` 经其获取形状校验） |
+| **数值约束只有一处来源** | `contracts/entities.ts` 是实体形状与 `.int()`/`.min()`/`.max()` 的唯一出处；`contracts/numericConstraints.ts` 在模块加载时从 schema 派生整数/范围清单，`core/state.ts` 的 `assertValid` 与 `core/save.ts` 的读档校验都消费它。**禁止**在 `assertValid` 里手写字段清单——P5-04 死档事故就是手写清单与 schema 漂移导致的 |
 | 应用层可直接读数据层 | 分层为 `UI → 应用 → {core, 数据}`：应用层负责加载数据并注入 `core`，面板可读取数据类型；`core` 仍不 import `app`（R4 断言） |
 | 测试可以 import 任意层 | 但集成测试必须从 `core` 入口走 |
 

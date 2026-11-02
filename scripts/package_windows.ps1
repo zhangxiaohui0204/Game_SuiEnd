@@ -40,6 +40,10 @@ New-Item -ItemType Directory -Force -Path (Join-Path $Stage "saves") | Out-Null
 Copy-Item $HostExe (Join-Path $Stage "sui-end-host.exe")
 Copy-Item (Join-Path $Web "*") (Join-Path $Stage "web") -Recurse -Force
 Copy-Item (Join-Path $Root "scripts/package_README.txt") (Join-Path $Stage "README.txt")
+# 玩家向文档（P5-05）：操作说明与故障排查随包分发
+New-Item -ItemType Directory -Force -Path (Join-Path $Stage "docs") | Out-Null
+Copy-Item (Join-Path $Root "docs/release/player-guide.md") (Join-Path $Stage "docs/player-guide.md")
+Copy-Item (Join-Path $Root "docs/release/troubleshooting.md") (Join-Path $Stage "docs/troubleshooting.md")
 New-Item -ItemType File -Force -Path (Join-Path $Stage "saves/.keep") | Out-Null
 
 if (-not $SkipSmoke) {

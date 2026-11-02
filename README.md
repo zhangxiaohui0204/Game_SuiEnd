@@ -2,9 +2,15 @@
 
 单机、回合制、历史模拟 SLG。玩家扮演隋末群雄之一，在 40 城地图上经营城池、招募人才、管理官员、征伐外交，最终统一天下。
 
-当前状态：**P4 内容与打磨**。P1-01 ~ P1-10c、P2-01 ~ P2-12、P3-01 ~ P3-11 已完成；P3-09 人工签收留发布前（0/3）；P4 已完成事件工具与样例、平衡模拟器、战斗核心、AI 补员与推进、势力平衡（100 局 15 年统一率 32–34%，唐/魏/夏多胜者）、兵役池与马匹、存档迁移（v1 → v2）、性能与缓存（结算 p95 6.17ms / 帧时间 p95 17.16ms / 内存增量 202–207MB）；P4-08 Windows 包（MinGW 静态自包含 zip，解压独立运行通过）、P4-11 新手引导、P4-13 终局判定已完成，全量 532 passed；下一步 P4-12 批量指令。
+当前状态：**P5 平衡与发布**。P0 ~ P4 全部完成（代码），进入发布收尾。
 
-进度与跨环境交接：`docs/PROGRESS.md`。
+- **P5-01 / P5-02**：1000 局基线（统一率 21.5%）+ 数值回补（→26.9%，魏/唐/夏三胜者）。
+- **P5-03 三次完整试玩（进行中）**：首轮反馈已处置两批——第一批 F5 势力选择 / F1 结算进度遮罩 / F3 敌军来袭预警 / F2 出征两步确认与召回；第二批 F7 访贤纳士（贤才池 20 人，武将池 80 → 100）/ F4 回合制文案。第三批 F6 事件扩充需存档 v3，未开工。
+- **架构治理**：`npm run check:arch` 五条架构不变量入 CI（core 纯度、确定性、data 底向依赖、core 独立、contracts 中立），并补跑测试套件；`military` / `commands` 已按职责拆分。
+- **质量基线**：全量 **587 passed**；typecheck / lint / format:check / check:arch 全绿；结算 p95 6.17ms、帧时间 p95 17.16ms；主包 207.85 kB。
+- **待办**：P5-03 第 2/3 位试玩者、P3-09 人工签收（0/3）、P5-04 缺陷修复、P5-05 文档、P5-06 发布归档。
+
+进度与跨环境交接：`docs/PROGRESS.md`；玩家向说明：`docs/release/player-guide.md`、`docs/release/troubleshooting.md`。
 
 ## 技术栈
 
@@ -135,10 +141,14 @@ Project_1/
 ├── web/                   # React + TypeScript 前端
 │   ├── src/app/           # 外壳、主菜单、SVG 地图、城池抽屉、Zustand store
 │   ├── src/core/          # 规则层（纯 TS，无 React/DOM）
-│   ├── src/data/          # schema、loader、scenario
+│   │   ├── commands/      # 命令总线：registry + 按域注册文件
+│   │   └── military/      # 军团与行军：route/formations/orders/estimate/preview/movement
+│   ├── src/contracts/     # 实体契约层（core 与 data 共享的 Zod schema）
+│   ├── src/data/          # schema re-export、loader、scenario
+│   ├── src/test/          # 单元与集成测试（含 check:arch 规则测试）
 │   ├── public/data/       # cities/factions/officers/balance/map
 │   └── dist/              # 构建产物，随宿主分发
-├── scripts/               # 打包脚本（P4 补）
+├── scripts/               # 打包脚本与 check-arch.mjs
 ├── tests/host_smoke.sh
 ├── lib/civetweb-1.15.tar.gz
 └── docs/
@@ -225,4 +235,4 @@ P1 已完成：
 
 - 宿主只监听 `127.0.0.1`，不联网、不收集数据。
 - 除新游戏命名、存档名等少数输入外，目标交互为纯鼠标操作。
-- 首版范围：40 城、6 势力、80 将、617 年正月开局。
+- 首版范围：40 城、6 势力、**100 将**（其中 20 人为未出仕贤才，可经「访贤纳士」寻得）、617 年正月开局。

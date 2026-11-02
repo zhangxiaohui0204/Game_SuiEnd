@@ -42,6 +42,10 @@ cp "${HOST}" "${STAGE}/sui-end-host"
 chmod +x "${STAGE}/sui-end-host"
 cp -R "${WEB}/." "${STAGE}/web/"
 cp "${ROOT}/scripts/package_README.txt" "${STAGE}/README.txt"
+# 玩家向文档（P5-05）：操作说明与故障排查随包分发
+mkdir -p "${STAGE}/docs"
+cp "${ROOT}/docs/release/player-guide.md" "${STAGE}/docs/player-guide.md"
+cp "${ROOT}/docs/release/troubleshooting.md" "${STAGE}/docs/troubleshooting.md"
 touch "${STAGE}/saves/.keep"
 
 if [[ "${SKIP_SMOKE:-0}" != "1" ]]; then

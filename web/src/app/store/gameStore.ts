@@ -49,6 +49,8 @@ export interface StartOptions {
   scenario?: Scenario;
   /** P5-03/F5：势力选择只在开局时覆盖剧本，不写进 GameState 之外的任何地方。 */
   playerFactionId?: string;
+  /** P5-04：势力 AI 开关，缺省开启；关闭仅用于调试/对照，正式对局不应关闭。 */
+  aiEnabled?: boolean;
 }
 
 /** 选槽/存读档结果；读档失败时透出失败种类，供主菜单做差异化提示。 */
@@ -173,13 +175,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
       // 换局：清空立绘缓存，避免上一局的立绘残留到新局。
       clearPortraitCache();
       const initial = initGame(data, scenario, options.seed ?? DEFAULT_SEED);
-      // 默认档位写入 flags，保证新局存档也携带设置；失败时保留初始状态。
-      const configured = execute(
+      // 开局设置写入 flags，保证新局存档也携带；两个开关互相独立，任一失败只回退它自己。
+      const ctx = { actorFactionId: initial.playerFactionId, balance: data.balance };
+      const withInertia = execute(
         initial,
         { type: 'settings.historyInertia', level: DEFAULT_HISTORY_INERTIA },
-        { actorFactionId: initial.playerFactionId, balance: data.balance }
+        ctx
       );
-      const game = configured.ok ? configured.state : initial;
+      const beforeAi = withInertia.ok ? withInertia.state : initial;
+      // P5-04：势力 AI 必须在真实对局里开启，否则除玩家外无人行动（此前只在模拟器里跑）。
+      const withAi = execute(
+        beforeAi,
+        { type: 'settings.ai', enabled: options.aiEnabled ?? true },
+        ctx
+      );
+      const game = withAi.ok ? withAi.state : beforeAi;
       set({
         game,
         ui: createUiState(),

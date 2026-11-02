@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AI_ENABLED_FLAG } from '../../core/ai';
 import { HISTORY_INERTIA_FLAG, historyInertiaOf } from '../../core/commands';
 import { buildSaveMeta, serializeSave } from '../../core/save';
 import { createUiState, useGameStore } from '../../app/store/gameStore';
@@ -168,6 +169,52 @@ describe('startNewGame', () => {
     expect(game?.date).toEqual({ year: 617, month: 1 });
     expect(game?.playerFactionId).toBe('tang');
     expect(game?.rng.counter).toBe(0);
+  });
+
+  it('开局默认写入势力 AI 开关与历史惯性（P5-04）', () => {
+    readyStore();
+    expect(useGameStore.getState().startNewGame({ seed: 42 })).toBe(true);
+    const flags = useGameStore.getState().game?.flags ?? {};
+    // AI 默认开启：关掉它等于对局里除玩家外无人行动，属调试口而非常规选项。
+    expect(flags[AI_ENABLED_FLAG]).toBe(1);
+    expect(flags['settings.historyInertia']).toBe(2);
+
+    // 显式关闭用于对照实验。
+    readyStore();
+    expect(useGameStore.getState().startNewGame({ seed: 42, aiEnabled: false })).toBe(true);
+    expect(useGameStore.getState().game?.flags[AI_ENABLED_FLAG]).toBe(0);
+  });
+
+  it('默认开局后结束回合，非玩家势力会真的行动（原缺陷回归）', () => {
+    readyStore();
+    useGameStore.getState().startNewGame({ seed: 42 });
+    const before = useGameStore.getState().game;
+    expect(before).not.toBeNull();
+    if (before === null) {
+      return;
+    }
+    const beforeNonPlayerGarrison = Object.values(before.cities)
+      .filter((city) => city.factionId !== 'tang')
+      .reduce((sum, city) => sum + city.garrison, 0);
+
+    for (let index = 0; index < 3; index += 1) {
+      expect(useGameStore.getState().dispatch({ type: 'turn.end' }).ok).toBe(true);
+    }
+
+    const after = useGameStore.getState().game;
+    expect(after).not.toBeNull();
+    if (after === null) {
+      return;
+    }
+    const afterNonPlayerGarrison = Object.values(after.cities)
+      .filter((city) => city.factionId !== 'tang')
+      .reduce((sum, city) => sum + city.garrison, 0);
+
+    // 旧行为：`settings.ai.enabled` 无人写入，敌方 3 个月兵力分毫不动、军团恒为空。
+    const aiActed =
+      afterNonPlayerGarrison !== beforeNonPlayerGarrison ||
+      Object.values(after.armies).some((army) => army.factionId !== 'tang');
+    expect(aiActed).toBe(true);
   });
 
   it('playerFactionId 覆盖剧本势力，缺省仍为唐', () => {

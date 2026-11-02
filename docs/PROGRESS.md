@@ -6,7 +6,7 @@
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `3ec043a`（文档 §6.49；P5-03 第二批改动未提交） |
 | 当前阶段 | **P5 平衡与发布进行中**；P0 ~ P4 代码全部完成，P3-09 人工签收 0/3 留发布前。P5-01 1000 局基线 + P5-02 数值回补 DONE。**P5-03 首轮试玩反馈：第一批（F5/F1/F3/F2）DONE；第二批（F7 访贤纳士 + 20 人贤才池 / F4 文案）DONE**；第三批 F6 事件扩充需存档 v3，未开工。**P5-05 发布文档 DONE**；**架构治理 DONE**。**P5-04 DONE（2026-11-02）：修掉两个 P0——势力 AI 从未在真实对局运行、战斗士气浮点导致死档**，详见 §6.52。⚠ **首轮试玩的平衡反馈因 AI 未参战而作废，需重跑**。下一步：重跑完整试玩 + P3-09 人工签收 |
-| 测试基线 | **606 passed**；typecheck / lint / format:check / check:arch 全通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 25.0%（魏32/唐10/夏8，0 错误）。 |
+| 测试基线 | **619 passed**；typecheck / lint / format:check / check:arch 全通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 29.0%（魏25/夏17/唐16，0 错误）。 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -944,6 +944,45 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 
 **下一步**：重跑真实试玩（此前的平衡反馈已作废）；政策效果仅接忠诚、情报 UI 占位、缺 LICENSE 仍待处理。
 
+## 6.53 P5-04 续：政策效果接入（12 个修正键从空转变生效）
+
+**背景**：`aggregatePolicyModifiers` 从 P2-06 起就存在并被测试覆盖，但全仓只有 `loyalty` 一个键被消费。
+玩家颁布「均田制」「盐铁专卖」后金/粮收入分毫不变——配置写了、结算没读，属功能空转（`§7` 长期记录）。
+
+**接入点**（每个键都有明确的消费位置，不再有「聚合了但没人读」的键）：
+
+| 修正键 | 接入位置 | 语义 |
+| --- | --- | --- |
+| `goldIncome` / `foodIncome` | `economy.forecastCityMonth` | 按比例乘到金/粮收入（×1+modifier） |
+| `morale` | `economy.settleCity` | 月度民心直接加减（仁政 +5、盐铁专卖 -3） |
+| `order` | `economy.forecastCityMonth` | 并入治安项（影响金收入） |
+| `populationGrowth` | `economy.settleCity` | 按比例乘到人口自然增长 |
+| `buildSpeed` | `city.developEfficiency` | 加到内政执行效率（预览与结算共用） |
+| `recruitChance` | `personnelCommands.recruitChance` | 直接加到招募成功率 |
+| `attack` / `defense` | `battle.attackerPower` / `defenderPower`（经 `BattleContext`） | 战力乘算 |
+| `supplyCost` | `military/movement` 行军月耗 | 按比例降低粮耗 |
+| `loyalty` | `personnelSettle`（P2-01 已接） | 忠诚分项 |
+| `moveSpeed` | **未接** | 行军 ETA 按跳数计，无「月内速度」概念；留待需要时再接 |
+
+**两条硬约束**（决定这次改动能安全落地）：
+
+1. **未接政策时数值必须分毫不变**：所有入口的 `modifiers` 参数缺省为 `NO_MODIFIERS`（全 0），
+   `applyRatio(value, 0)` 原样返回。全量 606 用例在接入后**一条不改**即通过，反向证明兼容性。
+2. **预览必须等于结算**：`forecastCityMonth` 与 `settleCity` 共用同一 `modifiers`；
+   战前预估（`military/estimate.ts`）与真实结算（`military/movement.ts`）传同一组政策值，
+   否则「城破概率」会骗人。
+
+**测试**：新增 `policyEffects.test.ts` 13 例。关键设计——**用端到端路径而非直接传参**：
+早期版本把 `modifiers` 直接塞进函数，回退接入后测试仍全绿（**测试无效**）；
+改为「设置政策 → `modifiersOf` 聚合 → 进业务函数」后，回退 `foodIncome` 与 `buildSpeed`
+接入均能准确失败（已验证）。
+
+**平衡影响**：200 局模拟统一率 25.0% → **29.0%**，胜者分布 魏25/夏17/唐16
+（原 魏32/唐10/夏8）。政策真正生效后，弱势势力的增益型政策（仁政/均田）相对收益更大，
+**魏一家独大的局面反而收敛**，三强更均衡。仍在 25–40% 区间内。
+
+**测试基线**：606 → **619 passed**。
+
 ## 7. 已知缺口与风险
 
 - P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 已在 P4-07 实测（见下）。
@@ -958,7 +997,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - 外交面板已接入；AI 主动外交与态度权重仍未接入；当前每势力每月只能执行 1 次外交动作。面板不提供独立“撕毁条约”命令，撕毁通过宣战实现。
 - 外交答复为确定性阈值，不使用随机数；称臣只做“目标向主动方称臣”，拥立/反向称臣、联姻子嗣与贸易留待后续。
 - 劝降吞并会删除目标势力，并清理条约/关系/待答复事件；历史锚点 flags 等跨系统引用尚未清理，P2-08b 接入时需补。
-- 政策效果目前只在人事忠诚接入；金/粮/攻防/建设等修正已聚合但尚未接入经济、战斗、内政公式，P3/P4 继续统一消费。
+- 政策效果 12 个修正键已接入（P5-04 §6.53）：金/粮/民心/治安/人口/建设/招募/攻防/补给。**`moveSpeed` 仍未接**——行军 ETA 以跳数计月、没有「月内速度」概念，接它需要先引入行军速度模型。
 - 政策面板已接入；分类与效果中文文案是 UI 常量，配置新增政策时需同步。政策仍放在 `balance.json`，未单独建 `policies.json`。
 - 事件配置放在 `balance.json` 的 `events` 组，未单独建 `events.json`；P3-07 已接入事件弹窗，事件 offer 可通过 UI 选择。
 - 事件只面向玩家势力，AI 事件与 AI 选项在 P2-08a；条件为确定性字段比较，暂无随机权重/降级事件。
@@ -1070,7 +1109,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 606 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 619 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。

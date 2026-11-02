@@ -5,8 +5,8 @@
 | 最后更新 | 2026-11-02 |
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `3ec043a`（文档 §6.49；P5-03 第二批改动未提交） |
-| 当前阶段 | **P5 平衡与发布进行中**；P0 ~ P4 代码全部完成，P3-09 人工签收 0/3 留发布前。P5-01 1000 局基线 + P5-02 数值回补 DONE（统一率 21.5%→26.9%，胜者 魏150/唐76/夏43）。**P5-03 首轮试玩反馈：第一批（F5 势力选择 / F1 结算遮罩 / F3 敌军预警 / F2 出征确认与召回）DONE；第二批（F7 访贤纳士 + 20 人贤才池 / F4 回合制文案）DONE**；第三批 F6 事件扩充需存档 v3，未开工。**P5-05 发布文档 DONE**（`docs/release/player-guide.md` + `troubleshooting.md`，已随打包脚本入包实测）。**架构治理 DONE**（check:arch 五断言入 CI、依赖规则修订、military/commands 拆分、contracts 契约层，见 §6.48–§6.49）。下一步：再跑两次完整试玩 + P3-09 人工签收 |
-| 测试基线 | **587 passed**；typecheck / lint / format:check / check:arch 全通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 28.5%（AI 未使用访贤）。 |
+| 当前阶段 | **P5 平衡与发布进行中**；P0 ~ P4 代码全部完成，P3-09 人工签收 0/3 留发布前。P5-01 1000 局基线 + P5-02 数值回补 DONE。**P5-03 首轮试玩反馈：第一批（F5/F1/F3/F2）DONE；第二批（F7 访贤纳士 + 20 人贤才池 / F4 文案）DONE**；第三批 F6 事件扩充需存档 v3，未开工。**P5-05 发布文档 DONE**；**架构治理 DONE**。**P5-04 DONE（2026-11-02）：修掉两个 P0——势力 AI 从未在真实对局运行、战斗士气浮点导致死档**，详见 §6.52。⚠ **首轮试玩的平衡反馈因 AI 未参战而作废，需重跑**。下一步：重跑完整试玩 + P3-09 人工签收 |
+| 测试基线 | **596 passed**；typecheck / lint / format:check / check:arch 全通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 25.0%（魏32/唐10/夏8，0 错误）。 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -837,6 +837,59 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 
 **下一步**：P5-03 第三批 F6（存档 v3）、第 2/3 位试玩者、P3-09 人工签收、P5-04/06。
 
+## 6.52 P5-04 缺陷修复：势力 AI 从未在真实对局运行（P0）+ 战斗士气浮点导致死档（P0）
+
+**发现**：P5-03 试玩反馈处置完毕后复核「还有哪些事可做」，逐条核对 `PROGRESS.md` §7 的已知缺口时发现：
+`settings.ai.enabled` 这个开关**全仓没有任何写入点**——`turn.end` 读它、`initGame` 里 `flags: {}`、
+`startNewGame` 只写 `settings.historyInertia`。实测 6 个回合：敌城兵力一个兵没变、`armies` 恒为空。
+
+**影响面**（比缺陷本身更大）：
+
+- 玩家在真实对局里是唯一会动的人，其余 5 势力全程静止。
+- P4-05 全系列平衡结论（26.9% / 28.5% 统一率）只在模拟器成立——`sim/simulate.ts` 直接调 `runAiFactions`、
+  传 `includePlayer: true`，**绕过了这个 flag**，所以模拟数据好看、真实对局无效。
+- P5-03/F3 敌军来袭预警永远不会触发；首轮试玩者打到 621 年第 50 回合全程没有对手，
+  **那次试玩的平衡反馈全部失真**，P5-01/P5-02 的数值校准也从未被真正验证过。
+
+**修复一：接通 AI 开关（`settings.ai` 命令 + 开局默认开启）**
+
+- 新增 `settings.ai` 命令（`enabled: boolean` → `flags['settings.ai.enabled'] = 1|0`），与 `settings.historyInertia` 同构：
+  仅玩家势力可改、`can`/`execute` 同口径、非玩家势力返回 `E_NOT_OWNER`。
+- `startNewGame` 在写入历史惯性后写入 AI 开关，`StartOptions.aiEnabled` 缺省 `true`；两个开关互相独立，任一失败只回退自己。
+- **不放进 HUD**：关闭 AI 不是难度选项而是对照实验口，避免误触。
+- 影响面实测：直接改 `initGame` 默认值会让 10 个规则测试失败（`military`/`diplomacy` 等直接 `initGame` 的隔离用例被 AI 干扰）；
+  改为在 app 层开局写入后降到 3 个，规则层测试全部保持隔离。
+
+**修复二：战斗士气浮点（接通 AI 后暴露的真 P0 死档）**
+
+- 现象：AI 开启后 `deserializeSave` 返回 `E_SAVE_VERSION / 存档 state 形状校验失败`，`CitySchema` 报
+  `morale: Expected integer, received float`（洛阳、襄阳）。**`assertValid` 只查范围不查整数**，
+  所以状态能玩、能存，但读档 fail-closed → 玩家存档变成死档。
+- 根因：`battle.ts` 的回合士气损失 `moraleLoss = moraleLossBase + moraleLossPerCasualty × loserLossRatio`
+  是浮点，经 `report.defenderMorale` 写回 `city.morale`。
+- **修法选择**（重要）：先试在 `moraleLoss` 处 `Math.round`，导致 20 局平衡用例从「≥2 胜者」塌成单胜者
+  ——浮点士气会在多轮内累加，改计算过程等于改平衡。最终改为**只在 BattleReport 出口处取整**
+  （`attackerMorale`/`defenderMorale`），战斗内部仍保留浮点精度，`battle.test.ts` 与 20 局/200 局模拟口径均不变。
+
+**测试**（596 passed，基线 587）：
+
+- 新增 `aiSaveCompat.test.ts` 4 例：AI 跑 24 回合后实体 schema 仍全通过且存档可往返、士气恒为整数、
+  每回合结束都能立即往返、关闭 AI 时确实无人行动。**已验证有效**：回退 `Math.round` 后其中 3 例失败。
+- `commands.test.ts` +3：`settings.ai` 写入 flags、开启后 `turn.end` 确实产生 AI 行动、越权返回 `E_NOT_OWNER`。
+- `gameStore.test.ts` +2：开局默认写入两个开关、默认开局 3 回合内非玩家势力兵力/军团必有变化。
+  **已验证有效**：回退 `startNewGame` 的 AI 写入后 2 例失败。
+- 过时断言修正：`MilitaryPanel`「战报 1 场」→「战报 N 场」（AI 首回合产生 5 场）、
+  洺州易主不再必然（AI 可能抢先攻下）；`TurnControls` 日志用例先关战报弹窗。
+
+**平衡复核**：`npm run sim -- --games=200 --max-years=15` → 统一 50/200（**25.0%**），胜者 魏32/唐10/夏8，
+0 错误。较修复前 28.5% 下降至下沿，但 200 局抽样误差约 ±3pp，且三胜者结构未破坏；
+以 `balance.test.ts` 的 20 局用例（出口取整后仍 ≥2 胜者）作为口径守门。
+
+**遗留**：`assertValid` 仍不校验整数性，同类浮点泄漏可能再次穿过；本可用例从「存档往返」侧兜住，
+是否把整数检查并入 `assertValid` 待评估（会牵动既有用例）。
+
+**下一步**：重跑真实试玩（此前的平衡反馈已作废）；政策效果仅接忠诚、情报 UI 占位、缺 LICENSE 仍待处理。
+
 ## 7. 已知缺口与风险
 
 - P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 已在 P4-07 实测（见下）。
@@ -856,9 +909,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - 事件配置放在 `balance.json` 的 `events` 组，未单独建 `events.json`；P3-07 已接入事件弹窗，事件 offer 可通过 UI 选择。
 - 事件只面向玩家势力，AI 事件与 AI 选项在 P2-08a；条件为确定性字段比较，暂无随机权重/降级事件。
 - 首回合可能同时生成 9 个事件 offer；P3-07 已做逐个队列与稍后处理；延迟事件条件在到期时重算，不满足则丢弃。
-- AI 默认关闭（`settings.ai.enabled` 未设置）；P3-08 打开开关并接入 UI。`ai.run` 与开关同时使用会重复运行。
-- AI 首版是启发式：目标只看最弱邻城，未接入外交、情报可见性、历史锚点与完整战略评分；P2-08b/P2-11 继续。
-- AI 配置暂放 `balance.json` 的 `ai` 组，未单独建 `ai.json`；历史锚点同样放在 `balance.history`，未单独建 `history.json`，P2-09/P4 统一数据层时再迁移。
+- AI 配置暂放 `balance.json` 的 `ai` 组，未单独建 `ai.json`；历史锚点同样放 `balance.history`，未单独建 `history.json`，P2-09/P4 统一数据层时再迁移。6 势力中仅唐/郑/夏/魏有专属 AI 档，隋/吴用默认档。
 - 历史锚点首版仅 6 条，未接历史惯性系数/时代衰减（P4-05 调优）；broken 后只写警惕权重，未生成复仇/外交命令。
 - 历史锚点无 UI 展示 active/broken；P3-08/P4 补。锚点调度的延迟事件在锚点破灭后不会自动取消。
 - 情报 UI 未接（P3 后续面板）；当前只有规则与测试。AI 不会主动派斥候，长期停留在接壤默认 1 级。
@@ -896,14 +947,12 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - 官职数值放在 `balance.json` 的 `office` 组（沿用 `cityAction.actions` 先例），未单独建 `offices.json`；扩充到 40 城/更多官职时再评估拆分。
 - 检查清单目前只覆盖缺粮、欠饷、未执行内政、太守空缺；可招募人才、未回应外交、敌军进入视野分别在 P2/P3 接入。
 - 2 月仍属冬季，欠饷警告会持续到 3 月春季粮产恢复，这是季节系数的预期行为。
-- `npm audit` 在当前镜像源不可用，依赖漏洞扫描未完成。
+- `npm audit` 在当前镜像源不可用（`NOT_IMPLEMENTED`），依赖漏洞扫描未完成。
 - 没有 E2E（Playwright）；P3-09 鼠标审计阶段再考虑引入。
-- 地图投影只覆盖华北 5 城；P2 接入 40 城时需扩到约东经 95–125、北纬 20–45，并重算道路控制点。
-- Radix Dialog/Tabs 已启用，Tooltip 仍未使用。
-- 情报页签仍为占位，等 P2 情报系统。
-- `history.json`、`ai.json`、`core/ai/` 尚未创建；P2-08a/P2-08b 才实施。
-- 当前数据是 5 城样例，不能用来评估 40 城平衡。
-- 分支名仍是 `feat/p0-scaffold`，已承载 P1 提交；换环境后如果另开分支，先确认合并/推送策略。
+- 仓库**没有 LICENSE 文件**，而 P5 退出条件要求「许可证齐全」；发布前需补许可证并汇总 React/zod/Radix/CivetWeb 等第三方许可。
+- `assertValid` 只校验范围不校验整数性：P5-04 的战斗士气浮点正是从这一缝隙漏过去变成死档的（见 §6.52），
+  现由 `aiSaveCompat.test.ts` 从存档往返侧兜底，是否并入 `assertValid` 待评估。
+- 分支名仍是 `feat/p0-scaffold`，已承载 P1 起的全部提交；`main` 仍停在 P0 骨架，合并策略待定。
 
 ## 8. 文档导航
 
@@ -965,7 +1014,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 587 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 596 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。
@@ -988,7 +1037,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - [ ] 规则层抽查：结束回合生成 9 个事件 offer；重复结束回合不重复触发。
 - [ ] 规则层抽查：选择“晋阳誓师”后 2 个月出现“突厥南下”；10 个样例事件均可触发。
 - [ ] 规则层抽查：`ai.run` 后非玩家势力产生合法命令，预算不超；固定种子 20 回合命令序列一致。
-- [ ] 设置 `settings.ai.enabled=1` 后结束回合会先跑 AI 再结算。
+- [ ] 开新局后 `flags` 含 `settings.ai.enabled=1`；连续结束 3 回合，非玩家势力兵力/军团必有变化（AI 默认开启，P5-04）。
 - [ ] 规则层抽查：条件满足时锚点 active 且 AI 出征目标偏向锚点；城池失守后 broken 且不复活。
 - [ ] 规则层抽查：锚点事件调度到期生成 `turkic_raid` offer；地图/武将/军团未被直接改写。
 - [ ] 数据抽查：40 城从任一城 BFS 可达全部 40 城；断开/单向邻接会被 loader 拒绝。

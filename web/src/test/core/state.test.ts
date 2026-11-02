@@ -30,11 +30,11 @@ describe('initGame', () => {
     expect(state.playerFactionId).toBe('tang');
   });
 
-  it('全量初始化 40 城 6 势力 80 将，且可被 assertValid 接受', () => {
+  it('全量初始化 40 城 6 势力 100 将，且可被 assertValid 接受', () => {
     const state = initGame(data, scenario, 42);
     expect(Object.keys(state.cities)).toHaveLength(40);
     expect(Object.keys(state.factions)).toHaveLength(6);
-    expect(Object.keys(state.officers)).toHaveLength(80);
+    expect(Object.keys(state.officers)).toHaveLength(100);
     expect(() => assertValid(state)).not.toThrow();
   });
 
@@ -68,7 +68,7 @@ describe('initGame', () => {
 
   it('为每名武将初始化人事职业状态', () => {
     const state = initGame(data, scenario, 42);
-    expect(Object.keys(state.personnel.officers)).toHaveLength(80);
+    expect(Object.keys(state.personnel.officers)).toHaveLength(100);
     expect(state.personnel.officers['li_shimin']).toEqual({
       idleMonths: 0,
       rewardCount: 0,

@@ -6,7 +6,7 @@
 | 当前分支 | `feat/p0-scaffold` |
 | 编写基线 | `3ec043a`（文档 §6.49；P5-03 第二批改动未提交） |
 | 当前阶段 | **P5 平衡与发布进行中**；P0 ~ P4 代码全部完成，P3-09 人工签收 0/3 留发布前。P5-01 1000 局基线 + P5-02 数值回补 DONE。**P5-03 首轮试玩反馈：第一批（F5/F1/F3/F2）DONE；第二批（F7 访贤纳士 + 20 人贤才池 / F4 文案）DONE**；第三批 F6 事件扩充需存档 v3，未开工。**P5-05 发布文档 DONE**；**架构治理 DONE**。**P5-04 DONE（2026-11-02）：修掉两个 P0——势力 AI 从未在真实对局运行、战斗士气浮点导致死档**，详见 §6.52。⚠ **首轮试玩的平衡反馈因 AI 未参战而作废，需重跑**。下一步：重跑完整试玩 + P3-09 人工签收 |
-| 测试基线 | **596 passed**；typecheck / lint / format:check / check:arch 全通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 25.0%（魏32/唐10/夏8，0 错误）。 |
+| 测试基线 | **601 passed**；typecheck / lint / format:check / check:arch 全通过；结算 p95 6.17ms；warm p95 帧时间 17.16ms；游戏内存增量 202–207MB；双平台打包冒烟通过。200 局模拟统一率 25.0%（魏32/唐10/夏8，0 错误）。 |
 | 交接前检查 | `git status`、`git log -1`，确认分支与未提交改动 |
 
 > 本文件用于跨环境交接。任务定义与验收标准以 `docs/code-design/04-phase-tasks.md` 为准；本文件只记录“做到哪、怎么跑、下一步做什么、有哪些坑”。
@@ -885,8 +885,34 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 0 错误。较修复前 28.5% 下降至下沿，但 200 局抽样误差约 ±3pp，且三胜者结构未破坏；
 以 `balance.test.ts` 的 20 局用例（出口取整后仍 ≥2 胜者）作为口径守门。
 
-**遗留**：`assertValid` 仍不校验整数性，同类浮点泄漏可能再次穿过；本可用例从「存档往返」侧兜住，
-是否把整数检查并入 `assertValid` 待评估（会牵动既有用例）。
+**验证 AI 真的会主动进攻**（避免再次误判「AI 是摆设」）：
+
+- 真实开局路径（`startNewGame` → 连续 `dispatch(turn.end)`），玩家**全程不操作**：
+  24 回合内 AI 主动攻唐 **13 次**，唐从 10 城掉到 7 城。
+- 规则层多 seed 36 回合：攻唐 25 / 35 / 44 次（seed 42/617/2026），来自郑、魏、夏，唐失城 3–5 座。
+- 结论：AI 不是「等玩家去打」的靶子，会主动进攻、灭国、攻城。此前「没有对手」的观测是开关
+  从未被写入导致的缺陷现象，**已修复**，不是设计意图。
+
+**遗留**：`assertValid` 现已校验整数性（见下节「根因修复」）。
+
+### 根因修复（第二轮）：把整数性提到结算出口
+
+第一轮只修了已暴露的那一处浮点，但**防线仍然缺失**：`execute` 后用轻量 `assertValid`（只查范围），
+存档时用严格 Zod schema（查 `.int()`），**两者不对称**是这类事故的结构性成因。补三层：
+
+1. **`assertValid` 增加整数性校验**（`core/state.ts`）：城池 `population/garrison/food/gold/siege/manpower`
+   与 `morale/order/agriculture/commerce/defense/culture/training`（0–100 整数）、武将
+   `loyalty/affinity/birthYear` 与五维、军团 `morale/training/food/daysLeft` 与兵种兵力。
+   **效果**：浮点会在产生它的那一回合被 `execute` 直接拒绝（`E_INTERNAL`），根本走不到自动存档。
+   口径与 `CitySchema`/`OfficerSchema` 的 `.int()` 对齐，避免两套校验各说各话。
+2. **读档诊断可定位**（`core/save.ts`）：`firstInvalidEntityPath` 让失败信息从
+   「存档 state 形状校验失败」变成「…：cities.taiyuan 不符合实体契约」，死档排查不用再靠猜。
+3. **全量浮点扫描**：5 个 seed × 60 回合逐 10 回合递归扫描全 state（排除战报内合法的浮点字段），
+   **未发现任何残留非法浮点**——说明当前规则层确实不产浮点，防线是给将来兜底。
+
+**验证**：`aiSaveCompat.test.ts` 扩到 8 例，新增 4 例直接构造浮点 `morale`/`loyalty`/`lead`/`daysLeft` 断言被拒；
+**已回退验证**（把 `assertIntegers`/`assertStats` 变空操作后这 4 例全部失败）。`save.test.ts` +1 例断言诊断路径。
+全量 **601 passed**，200 局模拟 25.0% 与修复前完全一致（平衡零漂移）。
 
 **下一步**：重跑真实试玩（此前的平衡反馈已作废）；政策效果仅接忠诚、情报 UI 占位、缺 LICENSE 仍待处理。
 
@@ -950,8 +976,8 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - `npm audit` 在当前镜像源不可用（`NOT_IMPLEMENTED`），依赖漏洞扫描未完成。
 - 没有 E2E（Playwright）；P3-09 鼠标审计阶段再考虑引入。
 - 仓库**没有 LICENSE 文件**，而 P5 退出条件要求「许可证齐全」；发布前需补许可证并汇总 React/zod/Radix/CivetWeb 等第三方许可。
-- `assertValid` 只校验范围不校验整数性：P5-04 的战斗士气浮点正是从这一缝隙漏过去变成死档的（见 §6.52），
-  现由 `aiSaveCompat.test.ts` 从存档往返侧兜底，是否并入 `assertValid` 待评估。
+- `assertValid` 已校验整数性与 0–100 属性范围（P5-04 死档事故后补上）；仍需注意：新增实体字段时要同步
+  把整数字段加进 `assertValid` 的检查清单，否则又会回到「结算放行、读档 fail-closed」的不对称状态。
 - 分支名仍是 `feat/p0-scaffold`，已承载 P1 起的全部提交；`main` 仍停在 P0 骨架，合并策略待定。
 
 ## 8. 文档导航
@@ -1014,7 +1040,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 ## 9. 交接检查清单
 
 - [ ] `git status` 干净，确认分支与最新提交。
-- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 596 passed。
+- [ ] `cd web && npm ci && npm run typecheck && npm test`，预期 601 passed。
 - [ ] `npm run build`，再构建宿主并打开页面。
 - [ ] `bash tests/host_smoke.sh ./build/host/sui-end-host 18080`，含存档 PUT/GET/DELETE 往返。
 - [ ] 主菜单显示 3 个槽位；空槽可开新局并立即写入，有档可继续，摘要缺失可二次确认删除。

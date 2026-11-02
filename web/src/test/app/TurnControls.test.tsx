@@ -106,6 +106,11 @@ describe('HUD 与结束回合', () => {
 
     await user.click(screen.getByRole('button', { name: '结束回合' }));
     await user.click(screen.getByRole('button', { name: '确认结束' }));
+    // AI 已参战（P5-04）：首回合可能有多场战报，先把战报弹窗关掉再操作 HUD。
+    const reportDialog = screen.queryByRole('dialog', { name: '战报' });
+    if (reportDialog !== null) {
+      await user.click(within(reportDialog).getByRole('button', { name: '关闭战报' }));
+    }
     const later = screen.queryByRole('button', { name: '稍后处理' });
     if (later !== null) {
       await user.click(later);

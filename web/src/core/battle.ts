@@ -779,8 +779,10 @@ export function resolveBattle(context: BattleContext): BattleOutcome {
     formation: army.formation ?? 'fish_scale',
     tactics: [...(army.tactics ?? [])],
     duel,
-    attackerMorale,
-    defenderMorale,
+    // 士气写回 GameState（city/army.morale）前必须规整为整数：战斗内部保留浮点精度，
+    // 但存档 schema 的 morale 是 int，浮点值会让读档 fail-closed（P5-04 修的 P0）。
+    attackerMorale: Math.round(attackerMorale),
+    defenderMorale: Math.round(defenderMorale),
     capturedOfficerIds,
     siegeLevel: city.siege,
     lines,

@@ -363,6 +363,7 @@ export type Command =
   | { type: 'city.batchDevelop'; action: DevelopAction }
   | { type: 'turn.end' }
   | { type: 'settings.historyInertia'; level: HistoryInertiaLevel }
+  | { type: 'settings.ai'; enabled: boolean }
   | {
       type: 'army.create';
       cityId: string;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AI_ENABLED_FLAG } from '../../core/ai';
 import { can, execute, validate, type CommandContext } from '../../core/commands';
 import { initGame } from '../../core/state';
 import { validateGameData } from '../../data/loader';
@@ -41,6 +42,57 @@ describe('历史惯性命令', () => {
   it('非玩家势力修改返回 E_NOT_OWNER，状态不变', () => {
     const before = JSON.stringify(state);
     const result = execute(state, { type: 'settings.historyInertia', level: 'off' }, ctx('xia'));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe('E_NOT_OWNER');
+    }
+    expect(JSON.stringify(state)).toBe(before);
+  });
+});
+
+describe('势力 AI 开关（P5-04）', () => {
+  it('写入 flags 且不改动其他字段', () => {
+    const result = execute(state, { type: 'settings.ai', enabled: true }, ctx());
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.flags[AI_ENABLED_FLAG]).toBe(1);
+      expect(result.state.date).toEqual(state.date);
+      expect(result.events).toEqual([]);
+    }
+
+    const off = execute(
+      result.ok ? result.state : state,
+      { type: 'settings.ai', enabled: false },
+      ctx()
+    );
+    expect(off.ok).toBe(true);
+    if (off.ok) {
+      expect(off.state.flags[AI_ENABLED_FLAG]).toBe(0);
+    }
+  });
+
+  it('开启后 turn.end 会让非玩家势力行动', () => {
+    const enabled = execute(state, { type: 'settings.ai', enabled: true }, ctx());
+    expect(enabled.ok).toBe(true);
+    if (!enabled.ok) {
+      return;
+    }
+    const turn = execute(enabled.state, { type: 'turn.end' }, ctx());
+    expect(turn.ok).toBe(true);
+    if (!turn.ok) {
+      return;
+    }
+    // AI 出手的痕迹：要么有战报，要么有军团/城池内政标记。
+    const aiActed =
+      turn.events.some((event) => event.type === 'battle.finished') ||
+      Object.values(turn.state.armies).some((army) => army.factionId !== 'tang') ||
+      Object.keys(turn.state.flags).some((flag) => flag.startsWith('city.acted.'));
+    expect(aiActed).toBe(true);
+  });
+
+  it('非玩家势力修改开关返回 E_NOT_OWNER，状态不变', () => {
+    const before = JSON.stringify(state);
+    const result = execute(state, { type: 'settings.ai', enabled: false }, ctx('xia'));
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe('E_NOT_OWNER');

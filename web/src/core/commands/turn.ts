@@ -70,3 +70,30 @@ register(
       ? { ok: true }
       : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以修改历史惯性' }
 );
+
+// ---------- settings.ai（P5-04：势力 AI 总开关） ----------
+
+/**
+ * 势力 AI 总开关。**默认开启**——关掉它等于对局里除玩家外无人行动，
+ * 这不是难度选项而是调试口，所以只能在开场时设置，不放进 HUD 免得误触。
+ */
+register(
+  'settings.ai',
+  (state, command, ctx) => {
+    if (ctx.actorFactionId !== state.playerFactionId) {
+      return fail('E_NOT_OWNER', '只有玩家势力可以修改势力 AI 开关');
+    }
+    return {
+      ok: true,
+      state: {
+        ...state,
+        flags: { ...state.flags, [AI_ENABLED_FLAG]: command.enabled ? 1 : 0 }
+      },
+      events: []
+    };
+  },
+  (state, _command, ctx) =>
+    ctx.actorFactionId === state.playerFactionId
+      ? { ok: true }
+      : { ok: false, code: 'E_NOT_OWNER', message: '只有玩家势力可以修改势力 AI 开关' }
+);

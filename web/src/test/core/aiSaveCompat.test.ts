@@ -155,7 +155,19 @@ describe('assertValid 整数性防线（死档根因修复）', () => {
       ...base,
       cities: { ...base.cities, taiyuan: { ...taiyuan, morale: 62.5 } }
     };
-    expect(() => assertValid(broken)).toThrow(/morale 必须是 0–100 的整数/);
+    expect(() => assertValid(broken)).toThrow(/morale 必须是整数/);
+  });
+
+  it('city 属性超出 0–100 时被拒绝（范围约束同样来自 schema）', () => {
+    const taiyuan = base.cities['taiyuan'];
+    if (taiyuan === undefined) {
+      return;
+    }
+    const broken: GameState = {
+      ...base,
+      cities: { ...base.cities, taiyuan: { ...taiyuan, order: 140 } }
+    };
+    expect(() => assertValid(broken)).toThrow(/order 不得大于 100/);
   });
 
   it('army.morale / training / food / daysLeft 为浮点时被拒绝', () => {

@@ -10,7 +10,7 @@
  * - 迁移链：MIGRATIONS[n] 逐级升版本，缺步骤或宿主版本过高一律 fail-closed；
  * - 任何缺失/类型错误/校验和不符都返回 E_SAVE_VERSION，绝不产生半初始化状态、绝不抛异常。
  */
-import { CitySchema, FactionSchema, OfficerSchema } from '../contracts/entities';
+import { ArmySchema, CitySchema, FactionSchema, OfficerSchema } from '../contracts/entities';
 import { armyQuality, cityGarrisonMix, cityGarrisonQuality } from './battle';
 import { manpowerCap } from './economy';
 import { LOG_LIMIT, turnIndex } from './log';
@@ -26,7 +26,6 @@ import type {
   PolicyState,
   Rng,
   Treaty,
-  TroopMix,
   WeatherState
 } from './types';
 
@@ -119,23 +118,6 @@ function isStringRecord(value: unknown): value is Record<string, unknown> {
   return Object.keys(value).every((key) => key.length > 0);
 }
 
-function isStat(value: unknown): boolean {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100;
-}
-
-function isTroopMix(value: unknown): value is TroopMix {
-  return (
-    isRecord(value) &&
-    typeof value.infantry === 'number' &&
-    typeof value.cavalry === 'number' &&
-    typeof value.archer === 'number' &&
-    typeof value.navy === 'number' &&
-    [value.infantry, value.cavalry, value.archer, value.navy].every(
-      (item) => Number.isInteger(item) && item >= 0
-    )
-  );
-}
-
 function isRng(value: unknown): value is Rng {
   return (
     isRecord(value) &&
@@ -151,37 +133,14 @@ function isRng(value: unknown): value is Rng {
   );
 }
 
+/**
+ * 军团形状校验：改用契约层 `ArmySchema`（P5-04 统一）。
+ *
+ * 此前这里是手写的逐字段判断，与 `assertValid` 的整数检查、以及未来新增字段三处各写一套，
+ * 正是「校验器漂移」的温床。现在军团形状只有 `contracts/entities.ts` 一处定义。
+ */
 function isArmy(value: unknown): value is Army {
-  return (
-    isRecord(value) &&
-    typeof value.id === 'string' &&
-    typeof value.factionId === 'string' &&
-    typeof value.leaderId === 'string' &&
-    Array.isArray(value.deputyIds) &&
-    value.deputyIds.every((item) => typeof item === 'string') &&
-    isTroopMix(value.troops) &&
-    typeof value.food === 'number' &&
-    Number.isInteger(value.food) &&
-    value.food >= 0 &&
-    isStat(value.morale) &&
-    isStat(value.training) &&
-    typeof value.fromCityId === 'string' &&
-    (value.toCityId === null || typeof value.toCityId === 'string') &&
-    typeof value.daysLeft === 'number' &&
-    Number.isInteger(value.daysLeft) &&
-    value.daysLeft >= 0 &&
-    (value.route === undefined ||
-      (Array.isArray(value.route) && value.route.every((item) => typeof item === 'string'))) &&
-    (value.formation === undefined || typeof value.formation === 'string') &&
-    (value.tactics === undefined ||
-      (Array.isArray(value.tactics) && value.tactics.every((item) => typeof item === 'string'))) &&
-    (value.duel === undefined || typeof value.duel === 'boolean') &&
-    (value.siegeOnFailure === undefined || typeof value.siegeOnFailure === 'boolean') &&
-    (value.stance === 'march' ||
-      value.stance === 'siege' ||
-      value.stance === 'defend' ||
-      value.stance === 'retreat')
-  );
+  return ArmySchema.safeParse(value).success;
 }
 
 function isPolicyState(value: unknown): value is PolicyState {

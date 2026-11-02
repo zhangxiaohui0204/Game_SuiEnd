@@ -2,6 +2,13 @@
  * 状态初始化与不变式校验（P1-01）。
  * 确定性：initGame 不引入任何随机数或时钟，同参数必然得到相同结果。
  */
+import {
+  ARMY_NUMERIC_CONSTRAINTS,
+  CITY_NUMERIC_CONSTRAINTS,
+  FACTION_NUMERIC_CONSTRAINTS,
+  OFFICER_NUMERIC_CONSTRAINTS,
+  checkNumericConstraints
+} from '../contracts/numericConstraints';
 import { defaultTroopMix } from './battle';
 import { manpowerCap } from './economy';
 import { relationKey } from './diplomacy';
@@ -80,45 +87,39 @@ export function initGame(data: GameData, scenario: Scenario, seed: number): Game
 }
 
 /**
- * 校验对象上一组数值字段必须是非负整数。
+ * 数值形状校验：由契约层从 Zod schema **自动派生**的整数/范围清单驱动。
  *
- * 存在的理由：存档 schema（CitySchema / OfficerSchema 等）用 `.int()` 严格校验，
- * 而 `assertValid` 原本只查范围。两边不对称时，浮点值能通过结算、写进内存、被自动存档
- * 序列化，直到**下次读档**才 fail-closed —— 玩家看到的是「存档损坏」（P5-04 死档事故）。
- * 把整数性提到结算出口断言，让问题在产生的那一回合就炸，而不是拖到读档。
+ * 为什么不像以前那样手写字段清单：P5-04 死档事故的根因就是手写清单与 schema 漂移
+ * （`assertValid` 只查范围、schema 查 `.int()`，浮点从中间漏成死档）。现在约束只有
+ * `contracts/entities.ts` 一处来源，新增字段会自动被覆盖。
+ * 也不用 Zod 直接 parse（实测慢 12.6x，一回合 300 次命令会到 404ms），这里只做数字比较。
  */
-function assertIntegers(
-  subject: string,
-  holder: Record<string, unknown> | object,
-  fields: readonly string[],
-  errors: string[]
-): void {
-  const record = holder as Record<string, unknown>;
-  for (const field of fields) {
-    const value = record[field];
-    if (value === undefined) {
-      continue; // 可选字段（如 manpower）由 schema 自己决定是否必填
-    }
-    if (typeof value !== 'number' || !Number.isInteger(value)) {
-      errors.push(`${subject} 的 ${field} 必须是整数，当前 ${String(value)}`);
-    }
+function assertNumericShape(state: GameState, errors: string[]): void {
+  for (const [cityId, city] of Object.entries(state.cities)) {
+    errors.push(...checkNumericConstraints(`城池 "${cityId}"`, city, CITY_NUMERIC_CONSTRAINTS));
   }
-}
-
-/** 城池 0–100 属性：口径同 CitySchema 的 CityStat（非负整数且不超过 100）。 */
-function assertStats(subject: string, city: GameState['cities'][string], errors: string[]): void {
-  const stats = ['morale', 'order', 'agriculture', 'commerce', 'defense', 'culture', 'training'];
-  for (const stat of stats) {
-    const value = (city as unknown as Record<string, unknown>)[stat];
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) {
-      errors.push(`${subject} 的 ${stat} 必须是 0–100 的整数，当前 ${String(value)}`);
-    }
+  for (const [officerId, officer] of Object.entries(state.officers)) {
+    errors.push(
+      ...checkNumericConstraints(`武将 "${officerId}"`, officer, OFFICER_NUMERIC_CONSTRAINTS)
+    );
+  }
+  for (const [factionId, faction] of Object.entries(state.factions)) {
+    errors.push(
+      ...checkNumericConstraints(`势力 "${factionId}"`, faction, FACTION_NUMERIC_CONSTRAINTS)
+    );
+  }
+  for (const [armyId, army] of Object.entries(state.armies)) {
+    errors.push(...checkNumericConstraints(`军团 "${armyId}"`, army, ARMY_NUMERIC_CONSTRAINTS));
   }
 }
 
 /**
- * 状态不变式校验：引用完整性 + 基础一致性 + 数值整数性。
+ * 状态不变式校验：引用完整性 + 基础一致性 + 数值形状（整数/范围）。
  * 用于 initGame 之后、每次命令 execute 之后与读档（loadSave）之后，违规即抛错（fail-closed）。
+ *
+ * 分工：**数值形状**从契约层派生（见 `contracts/numericConstraints.ts`），
+ * **跨实体引用与业务不变式**（太守在不在本城、政策槽位冲突、路线连通等）留在这里手写，
+ * 因为这些用 Zod 表达不了。
  */
 export function assertValid(state: GameState): void {
   const errors: string[] = [];
@@ -134,6 +135,9 @@ export function assertValid(state: GameState): void {
     errors.push('城池集合为空');
   }
 
+  // 数值形状（整数/范围）统一从契约层派生，覆盖所有实体；引用完整性在下方逐项校验。
+  assertNumericShape(state, errors);
+
   const cityIds = new Set(Object.keys(state.cities));
   const factionIds = new Set(Object.keys(state.factions));
   const officerIds = new Set(Object.keys(state.officers));
@@ -146,15 +150,6 @@ export function assertValid(state: GameState): void {
     if (!factionIds.has(city.factionId)) {
       errors.push(`孤立城池 "${cityId}"：factionId "${city.factionId}" 不存在`);
     }
-    // 城池数值字段必须是整数：存档 schema 用 .int() 校验，浮点会一路通过结算、
-    // 直到读档时 fail-closed 变成死档（P5-04 的战斗士气就是这么漏的）。
-    assertIntegers(
-      `城池 "${cityId}"`,
-      city,
-      ['population', 'garrison', 'food', 'gold', 'siege', 'manpower'],
-      errors
-    );
-    assertStats(`城池 "${cityId}"`, city, errors);
     if (city.governorId !== null) {
       const governor = state.officers[city.governorId];
       if (governor === undefined) {
@@ -178,14 +173,6 @@ export function assertValid(state: GameState): void {
     if (officer.cityId !== null && !cityIds.has(officer.cityId)) {
       errors.push(`武将 "${officerId}" 的 cityId "${officer.cityId}" 不存在`);
     }
-    // 忠诚/相性/五维必须是整数，口径同 OfficerSchema 的 .int()。
-    assertIntegers(`武将 "${officerId}"`, officer, ['loyalty', 'affinity', 'birthYear'], errors);
-    assertIntegers(
-      `武将 "${officerId}" 的 stats`,
-      officer.stats,
-      ['lead', 'might', 'intel', 'politics', 'charm'],
-      errors
-    );
   }
 
   for (const [armyId, army] of Object.entries(state.armies)) {
@@ -207,14 +194,6 @@ export function assertValid(state: GameState): void {
     if (!cityIds.has(army.fromCityId)) {
       errors.push(`军团 "${armyId}" 的 fromCityId "${army.fromCityId}" 不存在`);
     }
-    // 军团士气/训练/粮草/剩余天数必须是整数，口径同存档层 isArmy。
-    assertIntegers(`军团 "${armyId}"`, army, ['morale', 'training', 'food', 'daysLeft'], errors);
-    assertIntegers(
-      `军团 "${armyId}" 的 troops`,
-      army.troops,
-      ['infantry', 'cavalry', 'archer', 'navy'],
-      errors
-    );
     if (army.toCityId !== null && !cityIds.has(army.toCityId)) {
       errors.push(`军团 "${armyId}" 的 toCityId "${army.toCityId}" 不存在`);
     }

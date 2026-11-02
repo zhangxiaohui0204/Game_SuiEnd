@@ -37,6 +37,10 @@ jobs:
         working-directory: web
         run: npm run check:arch
 
+      - name: Check docs consistency
+        working-directory: web
+        run: npm run check:docs
+
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 

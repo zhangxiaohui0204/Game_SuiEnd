@@ -12,6 +12,7 @@
     "sim": "vite-node src/sim/run.ts",
     "check:events": "vitest run src/test/data/events.test.ts",
     "check:arch": "node scripts/check-arch.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "perf:rules": "vite-node src/perf/benchTurn.ts",
     "perf:probe": "node scripts/perf-probe.mjs",
     "lint": "eslint .",

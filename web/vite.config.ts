@@ -5,7 +5,11 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   test: {
-    setupFiles: ['./src/test/setup.ts']
+    setupFiles: ['./src/test/setup.ts'],
+    // UI 集成用例单个耗时 600ms+；默认 5s 在并行高负载下会偶发超时
+    // （PersonnelScreen / MilitaryPanel 曾先后抖动）。放宽到 10s 只为消除抖动，
+    // 不掩盖真实回归——真实缺陷仍会因断言失败而报错。
+    testTimeout: 10000
   },
   server: {
     port: 5173,

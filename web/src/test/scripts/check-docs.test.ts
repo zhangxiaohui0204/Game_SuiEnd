@@ -9,7 +9,6 @@
  * 3. 文档里的非命令路径（如 `state.rng`）不得被误判为命令。
  */
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error 无类型声明的 Node ESM 脚本
 import {
   checkDocs,
   compareCommandSection,

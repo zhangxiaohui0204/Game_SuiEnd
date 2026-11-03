@@ -1,7 +1,6 @@
 // web/src/test/scripts/check-arch.test.ts
 // 直接测纯函数 checkArch（fixture 内联，不落盘）。
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error 无类型声明的 Node ESM 脚本
 const { checkArch } = await import('../../../scripts/check-arch.mjs');
 
 type File = { path: string; content: string };

@@ -92,3 +92,27 @@ npm run check:docs                 # 命令清单与文档一致
 npm run lint && npm run format:check
 npm run sim -- --games=200 --max-years=15   # 平衡复核
 ```
+
+## 9. 存档兼容：不得破坏玩家已有存档
+
+> 玩家的存档是唯一不可再生的资产。P5-04 死档事故证明：一次形状漂移就能让几十小时的进度
+> 变成 `corrupt`。版本迭代可以改玩法，**不可以让老档读不进来**。
+
+- **`SAVE_VERSION` 只增不减**（`web/src/core/save.ts`）。任何会使旧档字段缺失、
+  类型变化或量纲变化的 `GameState` 变更，必须同时满足三条：
+  1. 递增 `SAVE_VERSION`；
+  2. 在 `MIGRATIONS` 注册相邻步骤 `n → n+1` —— 迁移链逐级上升，**不允许跳版**；
+  3. 迁移结果必须通过 `validateStateShape` 与 `assertValid`，否则按 `corrupt` fail-closed。
+- **禁止只改 `contracts/entities.ts` 而不写迁移**。重命名字段、删除字段、改变量纲
+  （如士气 0–100 → 0–1）、把整数语义改成浮点，全部属于破坏性变更。
+- **新增字段必须自带等价默认值**（例如新容器默认 `{}` 而非 `undefined`），旧档回填后
+  `assertValid` 必须一次通过；不要把「缺字段」留给运行时兜底。
+- **迁移函数必须是纯函数**：只依赖入参 `state` 与常量，不读 UI 状态、不读系统时间、
+  不使用 `Math.random` / `Date.now`（与 R2 同源：迁移结果必须可复现）。
+- **每条迁移必须带兼容性用例**：`旧版本 fixture → deserializeSave → assertValid 通过`，
+  并断言关键字段迁移后的新值。fixture 放 `web/src/test/fixtures/`（现有 `save-v1-p3.json`）。
+  删除或改坏某条迁移，该用例必须失败——否则它就是无效测试（见 §6）。
+- **不允许为了省事把旧档判为不支持**：`too-new`（存档版本高于当前游戏）可以拒绝并提示
+  升级；版本过旧（`version < SAVE_VERSION`）必须由迁移链逐级升级，缺步骤即 `corrupt`，
+  不得静默丢弃、不得覆盖用户存档。
+- 触发存档兼容变更的提交，标题必须显式写出新的 `SAVE_VERSION` 值，便于回溯与回滚判断。

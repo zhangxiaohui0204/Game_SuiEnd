@@ -51,8 +51,9 @@ describe('P3-06 人事面板', () => {
     await openPersonnel(user);
 
     expect(screen.getByRole('region', { name: '人事面板' })).toBeTruthy();
+    // 页签的可访问名会追加计数（如「官职 2」），与既有「俘虏 N」同一约定，故用正则匹配
     for (const label of ['本势力', '在野', '俘虏', '官职']) {
-      expect(screen.getByRole('tab', { name: label })).toBeTruthy();
+      expect(screen.getByRole('tab', { name: new RegExp(label) })).toBeTruthy();
     }
     const list = screen.getByRole('list', { name: '武将列表' });
     expect(within(list).getAllByRole('button').length).toBeGreaterThan(10);
@@ -141,11 +142,27 @@ describe('P3-06 人事面板', () => {
   it('官职页签展示中央官职与太守空缺', async () => {
     const user = userEvent.setup();
     await openPersonnel(user);
-    await user.click(screen.getByRole('tab', { name: '官职' }));
+    await user.click(screen.getByRole('tab', { name: /官职/ }));
 
     expect(screen.getByRole('region', { name: '官职列表' })).toBeTruthy();
     expect(screen.getByText('中央官职')).toBeTruthy();
     expect(screen.getByText('太守')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: '任命' }).length).toBeGreaterThan(0);
+  });
+
+  it('P5-04 顶部展示可任命空缺计数，点击直达官职页签', async () => {
+    const user = userEvent.setup();
+    await openPersonnel(user);
+
+    // 空缺必须常驻可见，而不是只在「结束回合」检查清单里一闪
+    const chip = screen.getByRole('button', { name: /可任命空缺/ });
+    const count = Number(chip.textContent?.replace(/[^\d]/g, ''));
+    expect(count).toBeGreaterThan(0);
+
+    await user.click(chip);
+
+    expect(screen.getByRole('region', { name: '官职列表' })).toBeTruthy();
+    const officesTab = screen.getByRole('tab', { name: /官职/ });
+    expect(officesTab.textContent).toContain(String(count));
   });
 });

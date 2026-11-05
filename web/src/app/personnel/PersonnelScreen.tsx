@@ -256,7 +256,8 @@ export default function PersonnelScreen() {
           <p className="eyebrow">人事</p>
           <h2>文武百官</h2>
           <p className="muted">
-            本势力/在野/俘虏/官职四页签；点选武将查看详情，再任命、赏赐或招募。
+            本势力/在野/俘虏/官职四页签；点选武将查看详情，再任命、赏赐或招募。空缺位置
+            见顶部「可任命空缺」，点它直接跳到官职页。
           </p>
         </div>
         <div className="personnel-screen-meta">
@@ -266,6 +267,24 @@ export default function PersonnelScreen() {
           <span className="chip" title="尚未被寻访出来的贤才，需在城池详情 → 人事页「访贤纳士」">
             贤才池 {talentPoolSize}
           </span>
+          {/*
+            空缺必须常驻可见：仅靠「结束回合」检查清单的 warning 会被「本月不再提示」一键隐藏，
+            玩家因此不知道还有哪些位置空着。这里统计的是「可任命空缺」（listVacantPosts 口径），
+            与「一键补任」「任命」按钮同源。checklist 走 validGovernorOf 是对结算中间态的防御，
+            合法状态下两者等价——不要为了「看起来统一」去替换其中任何一处。
+          */}
+          {vacantPosts.length > 0 ? (
+            <button
+              type="button"
+              className="chip chip-action"
+              title="点击查看空缺的中央官职与太守位"
+              onClick={() => selectTab('offices')}
+            >
+              可任命空缺 {vacantPosts.length}
+            </button>
+          ) : (
+            <span className="chip">官职齐备</span>
+          )}
         </div>
       </header>
 
@@ -273,7 +292,12 @@ export default function PersonnelScreen() {
         items={TABS.map((item) => ({
           value: item.id,
           label: item.label,
-          count: item.id === 'captives' ? captives.length : undefined
+          count:
+            item.id === 'captives'
+              ? captives.length
+              : item.id === 'offices'
+                ? vacantPosts.length
+                : undefined
         }))}
         value={tab}
         onChange={selectTab}

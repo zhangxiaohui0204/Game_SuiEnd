@@ -518,6 +518,18 @@ button.ghost:disabled {
   white-space: nowrap;
 }
 
+/* 可点击的空缺 chip：弱化外观、保持 chip 形状，靠高亮边框提示「这里能点」 */
+button.chip-action {
+  cursor: pointer;
+  color: var(--ink);
+  border-color: rgba(200, 168, 106, 0.45);
+  background: rgba(200, 168, 106, 0.1);
+}
+
+button.chip-action:hover {
+  background: rgba(200, 168, 106, 0.2);
+}
+
 .game-hud {
   display: grid;
   grid-template-columns:
@@ -609,6 +621,9 @@ button.ghost:disabled {
 }
 
 .game-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-height: 38px;
   padding: 0 12px;
   border: 1px solid transparent;
@@ -617,6 +632,19 @@ button.ghost:disabled {
   color: var(--muted);
   text-align: left;
   cursor: pointer;
+}
+
+/* 空缺徽标：只在有空缺时出现，靠右贴边；与 .chip 同色系但更紧凑 */
+.game-nav button .nav-badge {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(200, 168, 106, 0.28);
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
 }
 
 .game-nav button.active {
@@ -1517,6 +1545,25 @@ img.officer-portrait {
 .officer-row:hover {
   border-color: rgba(200, 168, 106, 0.45);
   background: rgba(200, 168, 106, 0.08);
+}
+
+/* 城池人事页的就地任命入口：行本身仍是独立 button，动作按钮与它平级，
+   避免 <button> 嵌套 <button>（HTML 非法，会触发浏览器纠错与点击穿透）。 */
+.officer-row-item {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.officer-row-item > .officer-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.officer-row-action {
+  flex: 0 0 auto;
+  align-self: center;
+  white-space: nowrap;
 }
 
 .officer-identity {

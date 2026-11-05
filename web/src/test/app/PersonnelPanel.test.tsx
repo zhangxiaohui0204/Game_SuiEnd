@@ -214,4 +214,32 @@ describe('人事武将列表', () => {
     );
     expect(discovered.length).toBeGreaterThanOrEqual(1);
   });
+
+  it('P5-04 城池人事页可就地任命空缺太守，任满后入口消失', async () => {
+    const game = useGameStore.getState().game;
+    if (game === null) {
+      throw new Error('game 未初始化');
+    }
+    // 构造确定状态：清空太原太守，不依赖开局数据恰好空缺
+    useGameStore.setState({
+      game: {
+        ...game,
+        cities: { ...game.cities, taiyuan: { ...game.cities.taiyuan, governorId: null } }
+      }
+    });
+
+    const user = userEvent.setup();
+    const list = await openPersonnelTab(user, 'taiyuan');
+
+    const usable = within(list)
+      .getAllByRole('button', { name: '任太守' })
+      .filter((button) => !button.hasAttribute('disabled'));
+    expect(usable.length).toBeGreaterThan(0);
+
+    await user.click(usable[0]);
+
+    expect(useGameStore.getState().game?.cities.taiyuan.governorId ?? null).not.toBeNull();
+    // 太守已有人 -> 入口整体消失，不留一排灰按钮
+    expect(within(list).queryAllByRole('button', { name: '任太守' }).length).toBe(0);
+  });
 });

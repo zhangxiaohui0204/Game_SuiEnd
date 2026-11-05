@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import GameShell from '../../app/game/GameShell';
 import { HISTORY_INERTIA_FLAG } from '../../core/commands';
@@ -147,5 +147,20 @@ describe('存档与历史惯性', () => {
 
     expect(useGameStore.getState().game?.flags[HISTORY_INERTIA_FLAG]).toBe(3);
     expect(screen.getByRole('button', { name: '强' }).getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('空缺提示', () => {
+  it('P5-04 导航「人事」显示可任命空缺徽标与说明', async () => {
+    render(<GameShell />);
+
+    const nav = await screen.findByRole('navigation', { name: '主导航' });
+    const navButton = within(nav).getByRole('button', { name: /人事/ });
+    const badge = navButton.querySelector('.nav-badge');
+
+    expect(badge).not.toBeNull();
+    expect(Number(badge?.textContent)).toBeGreaterThan(0);
+    // 徽标只有数字，悬停标题里必须能读到含义
+    expect(navButton.getAttribute('title')).toMatch(/个可任命空缺/);
   });
 });

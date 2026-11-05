@@ -108,6 +108,7 @@ export default function PersonnelPanel({ cityId }: PersonnelPanelProps) {
   const [trait, setTrait] = useState<string>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [talentNotice, setTalentNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [appointNotice, setAppointNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   if (!game || !data) {
     return null;
@@ -138,6 +139,32 @@ export default function PersonnelPanel({ cityId }: PersonnelPanelProps) {
 
   const cityName = cityId === undefined ? undefined : game.cities[cityId]?.name;
   const selected = selectedId === null ? undefined : game.officers[selectedId];
+
+  // 就地任命太守（城池抽屉 → 人事页）：本城武将天然满足「太守必须在本城」的前置条件，
+  // 玩家不必再去全局人事页、也不必先理解这条约束。
+  // 太守已有人时不渲染按钮（避免满屏灰按钮）；空缺但此人不可任命时渲染为 disabled 并给出原因。
+  // 注：assertValid 保证 governorId 非空即有效，所以这里只看 null 就等价于「没有合法太守」。
+  const governorCity = cityId === undefined ? undefined : game.cities[cityId];
+  const governorVacant = governorCity !== undefined && governorCity.governorId === null;
+
+  const appointGovernor = (officerId: string): void => {
+    if (cityId === undefined) {
+      return;
+    }
+    const result = dispatch({
+      type: 'personnel.appoint',
+      officerId,
+      post: { kind: 'governor', cityId }
+    });
+    setAppointNotice(
+      result.ok
+        ? {
+            ok: true,
+            text: `${game.officers[officerId]?.name ?? officerId}就任${cityName ?? ''}太守`
+          }
+        : { ok: false, text: `${result.code} · ${result.message}` }
+    );
+  };
 
   // 访贤纳士（P5-03/F7）：只在城池内展示，与本城内政共用每月 1 个行动位。
   const talentCity = cityId === undefined ? undefined : game.cities[cityId];
@@ -247,8 +274,18 @@ export default function PersonnelPanel({ cityId }: PersonnelPanelProps) {
         {visible.map((officer) => {
           const faction = officer.factionId === null ? undefined : game.factions[officer.factionId];
           const city = officer.cityId === null ? undefined : game.cities[officer.cityId];
+          // 只在「本城太守空缺」时才提供入口；被禁用的原因走 can()，与 execute() 的拒绝原因同源。
+          const appointCommand =
+            governorVacant && cityId !== undefined
+              ? {
+                  type: 'personnel.appoint' as const,
+                  officerId: officer.id,
+                  post: { kind: 'governor' as const, cityId }
+                }
+              : null;
+          const appointAvailability = appointCommand === null ? null : can(appointCommand);
           return (
-            <li key={officer.id}>
+            <li key={officer.id} className="officer-row-item">
               <button
                 type="button"
                 className="officer-row"
@@ -274,12 +311,36 @@ export default function PersonnelPanel({ cityId }: PersonnelPanelProps) {
                   忠 {officer.loyalty}
                 </span>
               </button>
+              {appointCommand !== null && (
+                <button
+                  type="button"
+                  className="ghost officer-row-action"
+                  disabled={appointAvailability?.ok !== true}
+                  title={
+                    appointAvailability?.ok === true
+                      ? `任命 ${officer.name} 为${cityName ?? ''}太守`
+                      : (appointAvailability?.message ?? '当前无法任命')
+                  }
+                  onClick={() => appointGovernor(officer.id)}
+                >
+                  任太守
+                </button>
+              )}
             </li>
           );
         })}
       </ul>
 
       {visible.length === 0 && <p className="muted">没有符合条件的武将。</p>}
+
+      {appointNotice !== null && (
+        <p
+          className={appointNotice.ok ? 'action-notice' : 'error'}
+          role={appointNotice.ok ? 'status' : 'alert'}
+        >
+          {appointNotice.text}
+        </p>
+      )}
 
       {selected !== undefined && (
         <OfficerDetailDialog

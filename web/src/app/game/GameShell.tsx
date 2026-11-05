@@ -9,6 +9,7 @@ import { seasonOfMonth, type Season } from '../../core/economy';
 import { turnIndex } from '../../core/log';
 import { deriveThreats } from '../../core/threat';
 import { marchPreview, marchTargetOptions } from '../../core/military';
+import { listVacantPosts } from '../../core/offices';
 import { deriveOutcome, outcomeHoldMessage } from '../../core/outcome';
 import { advanceDate } from '../../core/turn';
 import { buildTurnChecklist } from '../../core/turnChecklist';
@@ -150,6 +151,15 @@ export default function GameShell({ initialCityId }: GameShellProps) {
 
   const checklist = useMemo(
     () => (game && data ? buildTurnChecklist(game, data.balance) : null),
+    [game, data]
+  );
+
+  // 空缺徽标：与人事面板同源（listVacantPosts），统计「可任命空缺」＝中央官职空位 + 空太守位。
+  // assertValid 已保证 governorId 非空即有效（存活、属本势力、就在本城），因此在合法状态下
+  // 它与 checklist.vacantGovernor（走 validGovernorOf）等价；后者是对结算中间态的防御口径，
+  // 两者不要互相替换，也不要为了「看起来统一」去改其中一处。
+  const vacantPostCount = useMemo(
+    () => (game && data ? listVacantPosts(game, game.playerFactionId, data.balance).length : 0),
     [game, data]
   );
 
@@ -706,7 +716,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                     : index === 1
                       ? '内政：打开君主所在城'
                       : index === 2
-                        ? '人事：文武百官、在野与俘虏'
+                        ? `人事：文武百官、在野与俘虏${
+                            vacantPostCount > 0 ? `（${vacantPostCount} 个可任命空缺）` : ''
+                          }`
                         : index === 3
                           ? '军务：军团与编成'
                           : index === 4
@@ -718,6 +730,13 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                 onClick={() => handleNav(index)}
               >
                 {item}
+                {index === 2 && vacantPostCount > 0 && (
+                  // aria-hidden：徽标数字若进入可访问名，会把导航按钮的名字变成「人事 3」，
+                  // 破坏既有的 name: '人事' 选择器。空缺含义由按钮 title 承担。
+                  <span className="nav-badge" aria-hidden="true">
+                    {vacantPostCount}
+                  </span>
+                )}
               </button>
             );
           })}

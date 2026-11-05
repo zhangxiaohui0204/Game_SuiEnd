@@ -30,6 +30,8 @@ import EndgameDialog from './EndgameDialog';
 import OnboardingBar from '../onboarding/OnboardingBar';
 import { useOnboarding } from '../onboarding/useOnboarding';
 import BatchDevelopDialog from '../city/BatchDevelopDialog';
+import SceneBackground from '../background/SceneBackground';
+import { prefetchCityBackgrounds } from '../background/backgroundProvider';
 
 // 非地图面板按需加载（P4-07）：首屏只保留外壳 + SVG 地图，其余面板首次进入时才拉取对应 chunk。
 const PolicyPanel = lazy(() => import('../policy/PolicyPanel'));
@@ -148,6 +150,17 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const [marchArmyId, setMarchArmyId] = useState<string | null>(null);
   const [marchTargetId, setMarchTargetId] = useState<string | null>(null);
   const [marchNotice, setMarchNotice] = useState<string | null>(null);
+
+  // 背景地形：跟随当前选中的城池；未选中时用平原。内政/人事/军务等视图共用这一层背景。
+  const backgroundTerrain =
+    ui.selectedCityId === null
+      ? 'plain'
+      : (data?.cities.find((city) => city.id === ui.selectedCityId)?.terrain ?? 'plain');
+
+  // 城池背景只有 4 张（合计 ≤1.2MB，本机分发），进局后空闲预取，切城不再等网络。
+  useEffect(() => {
+    prefetchCityBackgrounds();
+  }, []);
 
   const checklist = useMemo(
     () => (game && data ? buildTurnChecklist(game, data.balance) : null),
@@ -533,6 +546,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
 
   return (
     <>
+      <SceneBackground scene="city" context={{ terrain: backgroundTerrain }} />
       <header className="game-hud" aria-busy={settling}>
         <div className="hud-block">
           <span className="hud-label">势力</span>

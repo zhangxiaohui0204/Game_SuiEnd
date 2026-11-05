@@ -189,6 +189,12 @@
 - 双平台产物冒烟通过。
 - 发布文档、许可证、版本号齐全。
 
+## 7.1 P6 视觉资源（P6-01 起）
+
+| ID | 任务 | 内容 | 依赖 | 人日 | 验收 |
+| --- | --- | --- | --- | --- | --- |
+| P6-01 | 场景背景图层（第一阶段） | `web/src/app/background/`（schema / 解析 / URL / provider / 组件）、`web/public/backgrounds/manifest.json`、`scripts/optimize-backgrounds.mjs`；`main` + `city` 两场景挂载 | P3-10 | 2 | 主菜单与城池有场景背景；缺图回落渐变不破版；`631 → 658 passed`，`check:arch`/`check:docs` 通过 |
+
 ## 8. 依赖关系
 
 ```

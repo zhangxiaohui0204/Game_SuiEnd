@@ -49,6 +49,59 @@ body::before {
   mask-image: radial-gradient(circle at 50% 20%, black, transparent 75%);
 }
 
+/* 场景背景层（P6-01）：图片 → 0.35 压暗 → 48px 网格。
+   网格必须画在组件内：#root 的 overflow-x: hidden 自成叠层，body::before 会被不透明图片挡住。 */
+.scene-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scene-background-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: scene-background-fade 200ms ease-out both;
+}
+
+.scene-background-shade {
+  position: absolute;
+  inset: 0;
+  background: #0f0d0b;
+  opacity: 0.35;
+}
+
+.scene-background-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 50% 20%, black, transparent 75%);
+}
+
+@keyframes scene-background-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-background-image {
+    animation: none;
+  }
+}
+
 button {
   font: inherit;
 }

@@ -8,6 +8,7 @@ import { DEFAULT_SEED, useGameStore } from '../store/gameStore';
 import { SAVE_SLOTS, type SaveSlot, type SlotEntry } from '../save/saveApi';
 import { useHostHealth } from '../hooks/useHostHealth';
 import { navigate } from '../router';
+import SceneBackground from '../background/SceneBackground';
 
 /** 势力卡片展示数据：只从已校验的游戏数据派生，不写死任何势力。 */
 interface FactionCard {
@@ -310,6 +311,7 @@ export default function MainMenu() {
 
   return (
     <>
+      <SceneBackground scene="main" />
       <header className="topbar">
         <div>
           <p className="eyebrow">大业十三年 · 617 正月</p>

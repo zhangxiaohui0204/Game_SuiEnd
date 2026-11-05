@@ -791,7 +791,8 @@ web/public/backgrounds/
         "hill": "city/city_hill.webp",
         "mountain": "city/city_mountain.webp",
         "river": "city/city_river.webp",
-        "pass": "city/city_pass.webp"
+        "pass": "city/city_mountain.webp",
+        "desert": "city/city_plain.webp"
       }
     },
     "battle": {
@@ -828,13 +829,16 @@ interface BackgroundContext {
 function resolveBackground(scene: BackgroundScene, ctx: BackgroundContext): { url?: string; fallback: string };
 ```
 
-优先级：
+优先级（P6-01 起按字段顺序，`web/src/app/background/resolveBackground.ts` 与之一一对应）：
 
-1. 精确 key（如 `event_{eventId}`、`ending_{endingId}`）；
-2. 组合 key（如 `battle_{terrain}_{weather}`）；
-3. 分类默认（`battle_default`）；
-4. 全局默认（`main_default`）；
-5. CSS 渐变兜底。
+1. 精确 key：`byEvent[eventId]` / `byEnding[endingId]`；
+2. 组合 key：`byTerrainWeather[`${terrain}_${weather}`]`（仅 `battle`）；
+3. 分类 key：`bySeason[season]`（`main`）/ `byTerrain[terrain]`（`city`）；
+4. 场景默认：`scenes[scene].default`；
+5. 全局默认：`manifest.default`；
+6. 无可用路径：不渲染图片，露出 `body` 的 CSS 渐变（`manifest.fallback` 只作为解析函数的返回字符串，供测试锁定）。
+
+单图加载失败时把该路径记入 `skip` 后从第 1 步重试，因此坏图不会钉死在某条链上。
 
 ### 10.4 规格
 
@@ -844,11 +848,12 @@ function resolveBackground(scene: BackgroundScene, ctx: BackgroundContext): { ur
 | 格式 | WebP，质量 80 |
 | 单张 | ≤ 300KB |
 | 安全区 | 中央 60% 不被 UI 遮挡；文字区加 35% 黑色遮罩 |
-| 预加载 | 只预取当前场景；切场景前 200ms 预取 |
+| 预加载 | 只预取当前场景；`city` 例外：进局后空闲预取全部已发布地形图（P6-01，4 张合计 ≤1.2MB，本机分发） |
+| 缓存头 | `/backgrounds/*` 走宿主 no-cache 分支（`no-cache, must-revalidate` + ETag），文件名稳定、无内容 hash，不能进 `/assets/` 的一年 `immutable` |
 | 缺失 | 不报错，回落渐变；控制台一条 debug 日志 |
-| 版权 | 与立绘同一套登记流程 |
+| 版权 | 登记写入 `web/public/backgrounds/CREDITS.md`（随包发布），字段与立绘同一套：模型、prompt、日期、生成者、授权 |
 
-**MVP 可以先不放图**，只保留目录、manifest 与 `BackgroundProvider`；后续填充图片不需要改组件。
+**P6-01 起已落地代码层**：`web/src/app/background/`（schema / 解析 / URL / provider / 组件）、`web/public/backgrounds/manifest.json`、`scripts/optimize-backgrounds.mjs`。第一阶段只挂载 `main` 与 `city` 两场景；其余场景的 manifest 条目与解析分支已就位，补图不需要改组件。
 
 ---
 

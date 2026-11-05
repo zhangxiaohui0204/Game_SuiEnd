@@ -1074,6 +1074,19 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 **测试**：新增 3 例（面板空缺 chip 与跳转、城池就地任命生效且任满后入口消失、导航徽标数值与 title）。
 **测试基线**：628 → **631 passed**。
 
+## 6.56 P6-01 第一阶段已完成：场景背景图层（main + city 地形）
+
+按 `docs/superpowers/specs/2026-11-05-background-scene-layer-design.md` 落地，把 `05-backend-interactions.md` §10 的「预留」变成可运行的一层背景。
+
+- **代码**：新增 `web/src/app/background/`（`manifestSchema` / `resolveBackground` / `backgroundUrl` / `backgroundProvider` / `SceneBackground`）；`MainMenu` 与 `GameShell` 各挂一次；`styles.css` 加 `.scene-background*`（0.35 压暗 + 48px 网格，网格做在组件内，因为 `#root` 的 `overflow-x: hidden` 自成叠层会挡住 `body::before`）。
+- **解析链**：`byEvent`/`byEnding` → `byTerrainWeather` → `bySeason`/`byTerrain` → 场景 `default` → `manifest.default` → 无图（露出 `body` 渐变）。P1 只挂 `main`/`city`，其余分支由单测锁住，P2 补图不改组件。
+- **清单**：`web/public/backgrounds/manifest.json`；`city.byTerrain` 写全六种地形，`pass` → `city_mountain`、`desert` → `city_plain` 为本期别名（`cities.json` 实测有 `desert`，原 §10.2 缺该键）。
+- **资产**：5 张 AI 文生图（`main_default` + `city_{plain,hill,river,mountain}`），原图在 `assets/backgrounds/raw/`（不进包），`scripts/optimize-backgrounds.mjs`（`sharp`，devDependency）转 1920×1080 WebP q80，实测 134–217KB，未触发降质。署名与 prompt 见 `web/public/backgrounds/CREDITS.md`（随包发布）。生成器在右下角带「AI 生成」水印，未去除，正常玩法下被面板与压暗层覆盖。
+- **缓存**：`/backgrounds/*` 走宿主既有 no-cache 分支（`no-cache, must-revalidate` + ETag）。文件名稳定、无内容 hash，不能进 `/assets/` 的一年 `immutable`；不改 `static_files.cpp`。
+- **预取**：进 `GameShell` 立即载当前地形，其余 3 张 `requestIdleCallback` 空闲预取（本机分发，4 张合计 ≤1.2MB）。这是对 §10.4 原「只预取当前场景」的明确偏离，已写回 §10.4。
+- **测试**：新增 27 个用例（解析优先级 / URL 拼接 / schema / 组件），基线 631 → **658 passed**；`check:arch` 5 条不变量与 `check:docs` 保持通过；`tsc --noEmit` 通过。
+- **P2 待补**：`battle_*`、`event/diplomacy/ending` 默认图、`city_pass`/`city_desert` 独立图、`main` 四季；立绘落地仍是独立 spec。
+
 ## 7. 已知缺口与风险
 
 - P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 已在 P4-07 实测（见下）。

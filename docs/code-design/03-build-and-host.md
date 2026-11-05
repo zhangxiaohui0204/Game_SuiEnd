@@ -23,7 +23,7 @@
 
 ```cmake
 cmake_minimum_required(VERSION 3.20)
-project(sui_end VERSION 0.1.0 LANGUAGES C CXX)
+project(sui_end VERSION 0.1.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -207,7 +207,7 @@ CivetWeb 的 handler 支持前缀匹配：`/api/saves` 会匹配 `/api/saves/slo
 
 | 路由 | 方法 | 返回 |
 | --- | --- | --- |
-| `/api/health` | GET | `{"app":"sui-end","status":"ok","version":"0.1.0"}` |
+| `/api/health` | GET | `{"app":"sui-end","status":"ok","version":"0.1.1"}` |
 | `/api/version` | GET | 版本、构建时间、Web 资源 hash |
 | `/api/saves` | GET | 3 槽位列表，逐槽读 `<slot>.meta.json` 摘要回传；缺失返回 `exists:false` |
 | `/api/saves/:slot` | GET | 存档 JSON（完整 SaveFile）；不存在返回 404 |

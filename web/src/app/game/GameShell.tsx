@@ -33,6 +33,7 @@ import { useOnboarding } from '../onboarding/useOnboarding';
 import BatchDevelopDialog from '../city/BatchDevelopDialog';
 import SceneBackground from '../background/SceneBackground';
 import { prefetchCityBackgrounds } from '../background/backgroundProvider';
+import { resolveGameBackground } from './gameBackground';
 
 // 非地图面板按需加载（P4-07）：首屏只保留外壳 + SVG 地图，其余面板首次进入时才拉取对应 chunk。
 const PolicyPanel = lazy(() => import('../policy/PolicyPanel'));
@@ -243,6 +244,20 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   }, [game]);
   const nextEventId =
     eventOffers[0]?.payload?.eventId !== undefined ? String(eventOffers[0].payload.eventId) : null;
+
+  // 背景场景：战报 > 终局 > 事件 > 外交 > 城池，规则集中在纯函数里，便于单测锁定优先级。
+  const gameBackground = useMemo(() => {
+    const report = battleReports[0];
+    const battleCity =
+      report === undefined ? undefined : data?.cities.find((city) => city.id === report.cityId);
+    return resolveGameBackground({
+      battleCityTerrain: report === undefined ? null : (battleCity?.terrain ?? 'plain'),
+      outcomeKind: outcome?.kind ?? null,
+      eventId: eventOpen ? nextEventId : null,
+      activeView,
+      cityTerrain: backgroundTerrain
+    });
+  }, [battleReports, data, outcome, eventOpen, nextEventId, activeView, backgroundTerrain]);
 
   // 新事件出现时自动弹出；玩家点“稍后处理”后，可用 HUD 的事件按钮重新打开。
   useEffect(() => {
@@ -614,7 +629,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
 
   return (
     <>
-      <SceneBackground scene="city" context={{ terrain: backgroundTerrain }} />
+      <SceneBackground scene={gameBackground.scene} context={gameBackground.context} />
       <header className="game-hud" aria-busy={settling}>
         <div className="hud-block">
           <span className="hud-label">势力</span>

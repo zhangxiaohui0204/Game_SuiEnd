@@ -21,8 +21,8 @@ export function createManifestFixture(): BackgroundManifest {
           hill: 'city/city_hill.webp',
           mountain: 'city/city_mountain.webp',
           river: 'city/city_river.webp',
-          pass: 'city/city_mountain.webp',
-          desert: 'city/city_plain.webp'
+          pass: 'city/city_pass.webp',
+          desert: 'city/city_desert.webp'
         }
       },
       battle: {

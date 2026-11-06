@@ -37,7 +37,7 @@ const sceneSchema = z
   })
   .strict();
 
-/** 城池场景必须写全六种地形；`pass` / `desert` 本期用别名路径。 */
+/** 城池场景必须写全六种地形；P2 起 `pass` / `desert` 使用独立图片。 */
 const citySceneSchema = sceneSchema.extend({ byTerrain: terrainMapSchema });
 
 export const backgroundManifestSchema = z

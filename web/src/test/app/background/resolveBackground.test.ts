@@ -42,12 +42,12 @@ describe('resolveBackground', () => {
     );
   });
 
-  it('pass 与 desert 走别名路径', () => {
+  it('pass 与 desert 使用独立地形图', () => {
     expect(resolveBackground('city', { terrain: 'pass' }, manifest).url).toBe(
-      'city/city_mountain.webp'
+      'city/city_pass.webp'
     );
     expect(resolveBackground('city', { terrain: 'desert' }, manifest).url).toBe(
-      'city/city_plain.webp'
+      'city/city_desert.webp'
     );
   });
 

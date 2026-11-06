@@ -14,8 +14,8 @@ import type { BackgroundContext } from './resolveBackground';
 export type BackgroundHandle = { kind: 'image'; url: string } | { kind: 'none' };
 
 const MANIFEST_PATH = 'manifest.json';
-/** 图片解码缓存上限：本期 5 张 + P2 十余张，16 条够用。 */
-const MAX_DECODED_IMAGES = 16;
+/** 图片解码缓存上限：P2 共 18 张，留 6 条余量避免场景切换时互相驱逐。 */
+const MAX_DECODED_IMAGES = 24;
 /** 解析链最多尝试几条，防 skip 链异常时死循环。 */
 const MAX_ATTEMPTS = 8;
 
@@ -118,7 +118,7 @@ export async function loadBackground(
 
 /**
  * 空闲预取全部已发布地形图（spec §3.7 对 §10.4「只预取当前场景」的明确偏离）：
- * 本机 `127.0.0.1` 分发、4 张合计 ≤1.2MB，换来切城零等待。
+ * 本机 `127.0.0.1` 分发、6 张合计约 1.0MB，换来切城零等待。
  */
 export function prefetchCityBackgrounds(): void {
   const run = (): void => {
@@ -126,7 +126,7 @@ export function prefetchCityBackgrounds(): void {
       if (manifest === null) {
         return;
       }
-      // pass/desert 指向与 mountain/plain 相同的文件，先按 URL 去重，避免并发时创建重复的 Image。
+      // 按 URL 去重：即使未来 terrain 再次共用同一文件，也不会并发创建重复 Image。
       const urls = new Set<string>();
       for (const terrain of TERRAIN_KEYS) {
         const { url } = resolveBackground('city', { terrain }, manifest, failedPaths);

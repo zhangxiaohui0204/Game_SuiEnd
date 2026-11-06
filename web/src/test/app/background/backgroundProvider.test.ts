@@ -92,7 +92,7 @@ describe('backgroundProvider', () => {
     expect(requested.filter((url) => url.endsWith('city_hill.webp'))).toHaveLength(1);
   });
 
-  it('预取按 URL 去重：pass 与 mountain 指向同一文件只请求一次', async () => {
+  it('预取六种地形：pass 与 desert 独立图各请求一次', async () => {
     stubFetch(createManifestFixture());
     const idle = vi.fn((callback: () => void) => callback());
     vi.stubGlobal('requestIdleCallback', idle);
@@ -104,6 +104,9 @@ describe('backgroundProvider', () => {
 
     expect(idle).toHaveBeenCalledTimes(1);
     expect(requested.filter((url) => url.endsWith('city_mountain.webp'))).toHaveLength(1);
+    expect(requested.filter((url) => url.endsWith('city_pass.webp'))).toHaveLength(1);
+    expect(requested.filter((url) => url.endsWith('city_desert.webp'))).toHaveLength(1);
+    expect(requested).toHaveLength(6);
     expect(requested.filter((url) => url.endsWith('city_plain.webp'))).toHaveLength(1);
   });
 });

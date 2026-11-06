@@ -15,6 +15,12 @@ import factionsJson from '../../../public/data/factions.json';
 import officersJson from '../../../public/data/officers.json';
 import mapJson from '../../../public/data/map.json';
 
+vi.mock('../../app/background/SceneBackground', () => ({
+  default: ({ scene, context }: { scene: string; context?: { season?: string } }) => (
+    <div data-testid="scene-background" data-scene={scene} data-season={context?.season ?? ''} />
+  )
+}));
+
 const data = validateGameData({
   cities: citiesJson,
   factions: factionsJson,
@@ -272,6 +278,28 @@ describe('主菜单存档槽位', () => {
     for (const button of screen.getAllByRole('button', { name: /开新局/ })) {
       expect(button).toHaveProperty('disabled', true);
     }
+  });
+
+  it('主菜单背景跟随最近存档的季节', async () => {
+    const { entry } = occupiedSlot();
+    const summerEntry = {
+      ...entry,
+      summary: {
+        ...entry.summary,
+        updatedAt: '2026-10-23T08:00:00.000Z',
+        meta: {
+          ...entry.summary.meta,
+          date: { ...entry.summary.meta.date, month: 7 }
+        }
+      }
+    };
+    stubServer({ slots: [summerEntry] });
+    render(<MainMenu />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('scene-background').getAttribute('data-season')).toBe('summer');
+    });
+    expect(screen.getByTestId('scene-background').getAttribute('data-scene')).toBe('main');
   });
 });
 

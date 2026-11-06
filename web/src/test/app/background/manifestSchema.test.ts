@@ -23,23 +23,25 @@ describe('backgroundManifestSchema', () => {
 
   it('city.byTerrain 缺 desert 时失败', () => {
     const manifest = createManifestFixture();
-    const { desert: _desert, ...rest } = manifest.scenes.city.byTerrain;
+    const { desert, ...rest } = manifest.scenes.city.byTerrain;
     const broken = {
       ...manifest,
       scenes: { ...manifest.scenes, city: { ...manifest.scenes.city, byTerrain: rest } }
     };
 
+    expect(desert).toBe('city/city_desert.webp');
     expect(backgroundManifestSchema.safeParse(broken).success).toBe(false);
   });
 
   it('city.byTerrain 缺 pass 时失败', () => {
     const manifest = createManifestFixture();
-    const { pass: _pass, ...rest } = manifest.scenes.city.byTerrain;
+    const { pass, ...rest } = manifest.scenes.city.byTerrain;
     const broken = {
       ...manifest,
       scenes: { ...manifest.scenes, city: { ...manifest.scenes.city, byTerrain: rest } }
     };
 
+    expect(pass).toBe('city/city_pass.webp');
     expect(backgroundManifestSchema.safeParse(broken).success).toBe(false);
   });
 

@@ -4,8 +4,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SAVE_VERSION, type SaveFailureKind } from '../../core/save';
+import { seasonOfMonth, type Season } from '../../core/economy';
 import { DEFAULT_SEED, useGameStore } from '../store/gameStore';
-import { SAVE_SLOTS, type SaveSlot, type SlotEntry } from '../save/saveApi';
+import { SAVE_SLOTS, type SaveSlot, type SlotEntry, type SlotSummary } from '../save/saveApi';
 import { useHostHealth } from '../hooks/useHostHealth';
 import { navigate } from '../router';
 import SceneBackground from '../background/SceneBackground';
@@ -207,6 +208,18 @@ export default function MainMenu() {
   const saveError = useGameStore((state) => state.saveError);
   const bootstrap = useGameStore((state) => state.bootstrap);
   const refreshSaves = useGameStore((state) => state.refreshSaves);
+
+  // 主菜单背景跟随最近更新的存档季节；没有任何存档时用剧本开局的冬季。
+  const backgroundSeason = useMemo<Season>(() => {
+    const summaries: SlotSummary[] = (saveSlots ?? []).flatMap((entry) =>
+      entry.exists && 'summary' in entry ? [entry.summary] : []
+    );
+    const latest = summaries.reduce<SlotSummary | null>(
+      (best, summary) => (best === null || summary.updatedAt > best.updatedAt ? summary : best),
+      null
+    );
+    return latest === null ? 'winter' : seasonOfMonth(latest.meta.date.month);
+  }, [saveSlots]);
   const enterSlot = useGameStore((state) => state.enterSlot);
   const deleteSaveSlot = useGameStore((state) => state.deleteSaveSlot);
 
@@ -311,7 +324,7 @@ export default function MainMenu() {
 
   return (
     <>
-      <SceneBackground scene="main" />
+      <SceneBackground scene="main" context={{ season: backgroundSeason }} />
       <header className="topbar">
         <div>
           <p className="eyebrow">大业十三年 · 617 正月</p>

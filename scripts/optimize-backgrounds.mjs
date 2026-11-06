@@ -22,8 +22,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RAW_DIR = path.join(ROOT, 'assets', 'backgrounds', 'raw');
 const OUT_DIR = path.join(ROOT, 'web', 'public', 'backgrounds');
 
-const ALLOWED_SCENES = new Set(['main', 'city']);
-const EXPECTED_COUNT = 5;
+const ALLOWED_SCENES = new Set(['main', 'city', 'battle', 'event', 'diplomacy', 'ending']);
+const EXPECTED_COUNT = 18;
 const MAX_BYTES = 300 * 1024;
 const QUALITY_STEPS = [80, 70, 60];
 const WIDTH = 1920;
@@ -46,7 +46,7 @@ function targetPaths(fileName) {
   const stem = fileName.replace(/\.(png|jpe?g)$/i, '');
   const separator = stem.indexOf('_');
   if (separator <= 0 || separator === stem.length - 1) {
-    throw new Error(`文件名必须是 {场景}_{名称}.png，实际为 ${fileName}`);
+    throw new Error(`文件名必须是 {场景}_{名称}.png 或 .jpg，实际为 ${fileName}`);
   }
   const scene = stem.slice(0, separator);
   if (!ALLOWED_SCENES.has(scene)) {

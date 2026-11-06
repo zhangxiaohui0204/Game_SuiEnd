@@ -1085,7 +1085,16 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - **缓存**：`/backgrounds/*` 走宿主既有 no-cache 分支（`no-cache, must-revalidate` + ETag）。文件名稳定、无内容 hash，不能进 `/assets/` 的一年 `immutable`；不改 `static_files.cpp`。
 - **预取**：进 `GameShell` 立即载当前地形，其余 3 张 `requestIdleCallback` 空闲预取（本机分发，4 张合计 ≤1.2MB）。这是对 §10.4 原「只预取当前场景」的明确偏离，已写回 §10.4。
 - **测试**：新增 27 个用例（解析优先级 / URL 拼接 / schema / 组件），基线 631 → **658 passed**；`check:arch` 5 条不变量与 `check:docs` 保持通过；`tsc --noEmit` 通过。
-- **P2 待补**：`battle_*`、`event/diplomacy/ending` 默认图、`city_pass`/`city_desert` 独立图、`main` 四季；立绘落地仍是独立 spec。
+- **P2 待补**：`battle_*`、`event/diplomacy/ending` 默认图、`city_pass`/`city_desert` 独立图、`main` 四季（已于 §6.57 补齐）；立绘落地仍是独立 spec。
+
+## 6.57 P6-01 第二阶段已完成：13 张差分图与六场景挂载
+
+- **资产**：补齐 `main` 四季、`city_pass`/`city_desert`、`battle_default` + `plain_clear/rain/snow`、`event_default`、`diplomacy_default`、`ending_default`，共 18 张 WebP；`scripts/optimize-backgrounds.mjs` 的 `ALLOWED_SCENES` 扩到六场景、`EXPECTED_COUNT` 改为 18。实测 134–262KB/张、合计 3.51MB，全部 ≤300KB；`event_default` 压到 q70，其余 q80。
+- **manifest**：`city.byTerrain.pass/desert` 改为独立图，不再用 `mountain/plain` 别名。
+- **挂载**：`MainMenu` 按最近更新存档的月份选择 `main` 四季；`GameShell` 按「战报 > 终局 > 事件 > 外交 > 城池」切换场景。`battle` 取战报城市地形 + 固定 `clear` 天气（天气模块尚未落地，非平原/非 clear 会回落 `battle_default`）；`event` 传 `eventId`、`ending` 传 `outcome.kind`，当前无 `byEvent`/`byEnding` 条目，走场景 default。
+- **缓存/预取**：解码缓存从 16 提到 24（18 张 + 余量）；`city` 空闲预取从 4 张变为 6 张，合计约 1.0MB。
+- **署名**：`web/public/backgrounds/CREDITS.md` 更新为 P1+P2 共 18 张逐图登记，原图扩展名改为 `png/jpg`，注明本次压质。
+- **测试**：背景解析/schema 断言保持；新增 `resolveGameBackground` 场景优先级 5 例（含战报地形/clear 天气、终局、事件、外交、城池）、`MainMenu` 季节选择 1 例、manifest 引用文件存在性 1 例。基线 671 → **678 passed**。
 
 ## 7. 已知缺口与风险
 

@@ -3752,6 +3752,14 @@ button.danger:disabled {
   padding: 0 11px;
 }
 
+.personnel-action-hint {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(226, 179, 168, 0.45);
+  border-radius: 6px;
+  background: rgba(226, 179, 168, 0.08);
+}
+
 .personnel-appoint-list {
   margin-top: 12px;
   padding-top: 10px;

@@ -120,7 +120,11 @@ describe('P3-06 人事面板', () => {
     const list = screen.getByRole('list', { name: '在野武将' });
     expect(within(list).getByRole('button', { name: '查看 李靖 详情' })).toBeTruthy();
     await user.click(within(list).getByRole('button', { name: '查看 李靖 详情' }));
+
+    // 唐开局声望 55 < 门槛 60，李靖五维最高 92，招募按钮禁用；
+    // 原因必须直接可见，不能只藏在悬停 title 里。
     expect(screen.getByRole('button', { name: '招募' })).toBeTruthy();
+    expect(screen.getByText(/暂不可招募：李靖名望过高/)).toBeTruthy();
   });
 
   it('俘虏页签可进入俘虏处理弹窗', async () => {

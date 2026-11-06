@@ -183,6 +183,13 @@ export default function PersonnelScreen() {
           gold: recruitGold
         };
   const recruitAvailability = recruitCommand === null ? null : can(recruitCommand);
+  // 招募按钮禁用时，把原因直接显示在操作面板里；只靠 title 悬停玩家很难发现。
+  const recruitBlockedReason =
+    recruitAvailability === null
+      ? '没有可用的招募城池'
+      : recruitAvailability.ok === false
+        ? recruitAvailability.message
+        : null;
   const heirCommand =
     selected === undefined
       ? null
@@ -763,8 +770,10 @@ export default function PersonnelScreen() {
                             : `招募至${game.cities[recruitCityId]?.name ?? '城池'}，礼金 ${formatNumber(recruitGold)}`
                       }
                       onClick={() => {
-                        if (recruitCommand !== null) {
-                          run('招募', recruitCommand);
+                        // 招募成功后该武将已入仕，不应继续留在「在野」选中态，
+                        // 否则右侧会显示「目标不是可招募的在野武将」与成功提示自相矛盾。
+                        if (recruitCommand !== null && run('招募', recruitCommand)) {
+                          setSelectedId(null);
                         }
                       }}
                     >
@@ -772,6 +781,12 @@ export default function PersonnelScreen() {
                     </button>
                   )}
                 </div>
+
+                {tab === 'unaffiliated' && recruitBlockedReason !== null && (
+                  <p className="error personnel-action-hint" role="status">
+                    暂不可招募：{recruitBlockedReason}
+                  </p>
+                )}
 
                 {appointingOfficerId === selected.id && (
                   <div className="personnel-appoint-list" aria-label="可任命职务">

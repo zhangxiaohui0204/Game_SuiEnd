@@ -35,7 +35,8 @@ function resetStore(): void {
     scenarioId: SUI_617_SCENARIO.id,
     playtimeBase: 0,
     sessionStartedAt: null,
-    saveCreatedAt: null
+    saveCreatedAt: null,
+    dirty: false
   });
 }
 
@@ -488,16 +489,64 @@ describe('选槽与存读档', () => {
     expect(second.createdAt).toBe(first.createdAt);
   });
 
-  it('写入失败时保留对局并回到 saveError', async () => {
+  it('成功命令标记 dirty，成功存档后清除', async () => {
     readyStore();
     useGameStore.getState().startNewGame({ seed: 42 });
     useGameStore.setState({ activeSlot: 'slot1' });
+    stubSaveFetch();
+    expect(useGameStore.getState().dirty).toBe(false);
+
+    useGameStore.getState().dispatch({ type: 'settings.historyInertia', level: 'strong' });
+    expect(useGameStore.getState().dirty).toBe(true);
+
+    expect(await useGameStore.getState().saveActiveSlot()).toEqual({ ok: true });
+    expect(useGameStore.getState().dirty).toBe(false);
+  });
+
+  it('写入失败时保留对局并保持 dirty', async () => {
+    readyStore();
+    useGameStore.getState().startNewGame({ seed: 42 });
+    useGameStore.setState({ activeSlot: 'slot1' });
+    useGameStore.getState().dispatch({ type: 'settings.historyInertia', level: 'strong' });
     stubSaveFetch({ putStatus: 500 });
 
     const result = await useGameStore.getState().saveActiveSlot();
     expect(result.ok).toBe(false);
     expect(useGameStore.getState().game).not.toBeNull();
     expect(useGameStore.getState().saveError).toContain('HTTP 500');
+    expect(useGameStore.getState().dirty).toBe(true);
+  });
+
+  it('写盘期间发生新命令时保留 dirty', async () => {
+    readyStore();
+    useGameStore.getState().startNewGame({ seed: 42 });
+    useGameStore.setState({ activeSlot: 'slot1' });
+    useGameStore.getState().dispatch({ type: 'settings.historyInertia', level: 'strong' });
+
+    let resolvePut!: () => void;
+    let onPutStarted!: () => void;
+    const putStarted = new Promise<void>((resolve) => {
+      onPutStarted = resolve;
+    });
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        return new Promise<Response>((resolve) => {
+          resolvePut = () => resolve(new Response(null, { status: 204 }));
+          onPutStarted();
+        });
+      }
+      return Promise.resolve(new Response('{}', { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const saving = useGameStore.getState().saveActiveSlot();
+    await putStarted;
+    useGameStore.getState().dispatch({ type: 'settings.historyInertia', level: 'weak' });
+    resolvePut();
+    expect(await saving).toEqual({ ok: true });
+
+    // 本次落盘的是旧状态，新命令仍未保存。
+    expect(useGameStore.getState().dirty).toBe(true);
   });
 
   it('删除槽位仅主菜单可用，二次确认后刷新列表', async () => {

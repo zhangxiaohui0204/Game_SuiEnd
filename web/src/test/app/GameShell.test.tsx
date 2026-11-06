@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import GameShell from '../../app/game/GameShell';
 import { HISTORY_INERTIA_FLAG } from '../../core/commands';
@@ -37,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function stubSaveFetch() {
@@ -147,6 +148,114 @@ describe('存档与历史惯性', () => {
 
     expect(useGameStore.getState().game?.flags[HISTORY_INERTIA_FLAG]).toBe(3);
     expect(screen.getByRole('button', { name: '强' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('每 60 秒自动存档一次未落盘改动', async () => {
+    const fetchMock = stubSaveFetch();
+    useGameStore.setState({ activeSlot: 'slot1' });
+    const intervalSpy = vi.spyOn(window, 'setInterval');
+    render(<GameShell />);
+
+    act(() => {
+      useGameStore.getState().dispatch({ type: 'settings.historyInertia', level: 'strong' });
+    });
+    expect(useGameStore.getState().dirty).toBe(true);
+
+    const auto = intervalSpy.mock.calls.find((call) => call[1] === 60_000);
+    expect(auto).toBeTruthy();
+    if (auto === undefined) {
+      return;
+    }
+    const run = auto[0] as () => void;
+    await act(async () => {
+      run();
+    });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(useGameStore.getState().dirty).toBe(false);
+  });
+
+  it('有未保存进度时返回主菜单弹出确认，取消后留在对局', async () => {
+    useGameStore.setState({ activeSlot: 'slot1' });
+    stubSaveFetch();
+    const user = userEvent.setup();
+    render(<GameShell />);
+
+    act(() => {
+      useGameStore.getState().dispatch({ type: 'settings.historyInertia', level: 'strong' });
+    });
+    await user.click(screen.getByRole('button', { name: '返回主菜单' }));
+
+    const dialog = await screen.findByRole('dialog', { name: '有未保存的进度' });
+    expect(within(dialog).getByText(/自动存档每 60 秒检查一次/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: '取消' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '有未保存的进度' })).toBeNull()
+    );
+    expect(window.location.hash).toBe('#/game');
+    expect(useGameStore.getState().game).not.toBeNull();
+  });
+
+  it('返回主菜单时选择保存并返回会写入活跃槽并离开', async () => {
+    const fetchMock = stubSaveFetch();
+    useGameStore.setState({ activeSlot: 'slot1' });
+    const user = userEvent.setup();
+    render(<GameShell />);
+
+    act(() => {
+      useGameStore.getState().dispatch({ type: 'settings.historyInertia', level: 'strong' });
+    });
+    await user.click(screen.getByRole('button', { name: '返回主菜单' }));
+    const dialog = await screen.findByRole('dialog', { name: '有未保存的进度' });
+    await user.click(within(dialog).getByRole('button', { name: '保存并返回' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(window.location.hash).toBe('#/menu'));
+    expect(useGameStore.getState().game).toBeNull();
+  });
+
+  it('没有未保存改动时返回主菜单不弹确认', async () => {
+    useGameStore.setState({ activeSlot: 'slot1' });
+    stubSaveFetch();
+    const user = userEvent.setup();
+    render(<GameShell />);
+
+    await user.click(screen.getByRole('button', { name: '返回主菜单' }));
+
+    expect(screen.queryByRole('dialog', { name: '有未保存的进度' })).toBeNull();
+    expect(window.location.hash).toBe('#/menu');
+  });
+
+  it('返回主菜单时选择直接返回会放弃未保存进度', async () => {
+    const fetchMock = stubSaveFetch();
+    useGameStore.setState({ activeSlot: 'slot1' });
+    const user = userEvent.setup();
+    render(<GameShell />);
+
+    act(() => {
+      useGameStore.getState().dispatch({ type: 'settings.historyInertia', level: 'strong' });
+    });
+    await user.click(screen.getByRole('button', { name: '返回主菜单' }));
+    const dialog = await screen.findByRole('dialog', { name: '有未保存的进度' });
+    await user.click(within(dialog).getByRole('button', { name: '直接返回' }));
+
+    await waitFor(() => expect(window.location.hash).toBe('#/menu'));
+    expect(useGameStore.getState().game).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('有未保存进度时关闭页面触发原生提示', () => {
+    useGameStore.setState({ activeSlot: 'slot1' });
+    render(<GameShell />);
+    act(() => {
+      useGameStore.getState().dispatch({ type: 'settings.historyInertia', level: 'strong' });
+    });
+
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
   });
 });
 

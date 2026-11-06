@@ -22,6 +22,7 @@ import BattleReportDialog from '../military/BattleReportDialog';
 import CaptiveDialog from '../military/CaptiveDialog';
 import Toast from '../common/Toast';
 import Tooltip from '../common/Tooltip';
+import Modal from '../common/Modal';
 import { navigate } from '../router';
 import { useGameStore } from '../store/gameStore';
 import TurnChecklistDialog from './TurnChecklistDialog';
@@ -62,6 +63,10 @@ const SLOT_LABELS: Record<string, string> = {
   slot2: '槽位 2',
   slot3: '槽位 3'
 };
+
+/** 定时自动存档间隔：1 分钟。只在有未落盘改动时真正写盘。 */
+const AUTOSAVE_INTERVAL_MS = 60_000;
+const AUTOSAVE_INTERVAL_LABEL = `${AUTOSAVE_INTERVAL_MS / 1000} 秒`;
 
 const SEASON_LABELS: Record<Season, string> = {
   spring: '春',
@@ -131,8 +136,10 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   const leaveGame = useGameStore((state) => state.leaveGame);
   const activeSlot = useGameStore((state) => state.activeSlot);
   const saveActiveSlot = useGameStore((state) => state.saveActiveSlot);
+  const dirty = useGameStore((state) => state.dirty);
 
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [battleReports, setBattleReports] = useState<BattleReport[]>([]);
@@ -161,6 +168,41 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   useEffect(() => {
     prefetchCityBackgrounds();
   }, []);
+
+  // 定时自动存档：只在有未落盘改动时写盘，成功不打扰玩家，失败才提示。
+  useEffect(() => {
+    if (activeSlot === null) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      if (settlingRef.current) {
+        return;
+      }
+      const state = useGameStore.getState();
+      if (!state.dirty || state.activeSlot === null) {
+        return;
+      }
+      void state.saveActiveSlot().then((saved) => {
+        if (!saved.ok) {
+          setToast({ tone: 'error', text: `自动保存失败：${saved.message}` });
+        }
+      });
+    }, AUTOSAVE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [activeSlot]);
+
+  // 关闭/刷新页面时的原生提示：只有存在未保存改动才挂监听，已存档时不打扰。
+  useEffect(() => {
+    if (!dirty) {
+      return;
+    }
+    const handleBeforeUnload = (event: BeforeUnloadEvent): void => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [dirty]);
 
   const checklist = useMemo(
     () => (game && data ? buildTurnChecklist(game, data.balance) : null),
@@ -357,9 +399,35 @@ export default function GameShell({ initialCityId }: GameShellProps) {
     }
   };
 
-  const handleLeave = (): void => {
+  const leaveToMenu = (): void => {
     leaveGame();
     navigate({ name: 'menu' });
+  };
+
+  const handleLeave = (): void => {
+    // 有未落盘改动时先确认，避免玩家以为自动存档已经覆盖当前操作。
+    if (dirty) {
+      setExitOpen(true);
+      return;
+    }
+    leaveToMenu();
+  };
+
+  const handleExitSave = async (): Promise<void> => {
+    setSaving(true);
+    const result = await saveActiveSlot();
+    setSaving(false);
+    if (!result.ok) {
+      setToast({ tone: 'error', text: `保存失败：${result.message}` });
+      return;
+    }
+    setExitOpen(false);
+    leaveToMenu();
+  };
+
+  const handleExitDiscard = (): void => {
+    setExitOpen(false);
+    leaveToMenu();
   };
 
   const handleSelectCity = (cityId: string): void => {
@@ -882,6 +950,37 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       )}
 
       <CaptiveDialog open={captivesOpen} onOpenChange={setCaptivesOpen} />
+
+      <Modal
+        open={exitOpen}
+        onOpenChange={setExitOpen}
+        title="有未保存的进度"
+        description="返回主菜单会丢失上次保存之后的操作。"
+        footer={
+          <>
+            <button type="button" className="ghost" onClick={() => setExitOpen(false)}>
+              取消
+            </button>
+            <button type="button" className="danger" onClick={handleExitDiscard} disabled={saving}>
+              直接返回
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void handleExitSave()}
+              disabled={saving || activeSlot === null}
+              title={activeSlot === null ? '未选择存档槽位' : undefined}
+            >
+              {saving ? '保存中…' : '保存并返回'}
+            </button>
+          </>
+        }
+      >
+        <p className="muted">
+          自动存档每 {AUTOSAVE_INTERVAL_LABEL}
+          检查一次，有未保存改动才会写盘；当前仍有改动未写入槽位，建议先保存再离开。
+        </p>
+      </Modal>
 
       <BatchDevelopDialog
         open={batchOpen}

@@ -102,6 +102,8 @@ export interface GameStore {
   playtimeBase: number;
   sessionStartedAt: number | null;
   saveCreatedAt: string | null;
+  /** 自上次成功存档后是否有未落盘的改动；仅内存状态，不写入存档。 */
+  dirty: boolean;
   /** 加载数据与地图；StrictMode 下重复调用只执行一次。 */
   bootstrap: () => Promise<void>;
   /** 用当前数据开新局；数据未就绪时返回 false。 */
@@ -139,6 +141,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   playtimeBase: 0,
   sessionStartedAt: null,
   saveCreatedAt: null,
+  dirty: false,
 
   bootstrap: async () => {
     const { status } = get();
@@ -198,7 +201,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         playtimeBase: 0,
         sessionStartedAt: Date.now(),
         saveCreatedAt: null,
-        saveError: null
+        saveError: null,
+        dirty: false
       });
       return true;
     } catch (error) {
@@ -208,7 +212,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         error: error instanceof Error ? error.message : '开局初始化失败',
         game: null,
         ui: createUiState(),
-        activeSlot: null
+        activeSlot: null,
+        dirty: false
       });
       return false;
     }
@@ -228,7 +233,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       balance: data.balance
     });
     if (result.ok) {
-      set({ game: result.state });
+      // 任何成功的规则变更都可能影响存档内容，标记为未落盘。
+      set({ game: result.state, dirty: true });
     }
     return result;
   },
@@ -286,7 +292,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       activeSlot: null,
       playtimeBase: 0,
       sessionStartedAt: null,
-      saveCreatedAt: null
+      saveCreatedAt: null,
+      dirty: false
     }),
 
   refreshSaves: async () => {
@@ -338,7 +345,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
           playtimeBase: envelope.meta?.playtimeSec ?? 0,
           sessionStartedAt: Date.now(),
           saveCreatedAt: typeof envelope.createdAt === 'string' ? envelope.createdAt : null,
-          saveError: null
+          saveError: null,
+          dirty: false
         });
         return { ok: true };
       } catch (error) {
@@ -381,12 +389,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
       try {
         await writeSlot(activeSlot, file);
-        set({
-          playtimeBase: playtimeSec,
-          sessionStartedAt: now,
-          saveCreatedAt: file.createdAt,
-          saveError: null
-        });
+        // 写盘期间若又发生规则变更/换局，本次文件对应旧状态，不能清除 dirty。
+        if (get().game === game) {
+          set({
+            playtimeBase: playtimeSec,
+            sessionStartedAt: now,
+            saveCreatedAt: file.createdAt,
+            saveError: null,
+            dirty: false
+          });
+        } else {
+          set({ saveError: null });
+        }
         return { ok: true };
       } catch (error) {
         const message = errorMessage(error, '写入存档失败');

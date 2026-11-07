@@ -2,9 +2,12 @@
  * 城池抽屉（P1-06）：右侧抽屉 + 五页签。
  * 地图保持可见；城池归属、太守与属性全部从 GameState 派生，本组件不持有规则状态。
  * 内政页的指令交互在 DomesticPanel 中，写入口仍是 store.dispatch。
+ * 头部「切换城池」只发 onSelectCity，选中态与 hash 路由由 GameShell 一并更新。
  */
+import { useMemo } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tabs from '@radix-ui/react-tabs';
+import { hasActedThisMonth } from '../../core/city';
 import type { City } from '../../core/types';
 import type { CityStatName } from '../../data/schemas';
 import StatBar from '../common/StatBar';
@@ -58,10 +61,23 @@ function TabPlaceholder({ title, task }: TabPlaceholderProps) {
 interface CityDrawerProps {
   cityId: string;
   onClose: () => void;
+  /** 切换城池由外壳统一处理：选中态与 hash 路由必须同时更新。 */
+  onSelectCity: (cityId: string) => void;
 }
 
-export default function CityDrawer({ cityId, onClose }: CityDrawerProps) {
+export default function CityDrawer({ cityId, onClose, onSelectCity }: CityDrawerProps) {
   const game = useGameStore((state) => state.game);
+
+  // 只列己方城池；按名称排序，避免读档后键序变化导致列表位置漂移。
+  const ownCities = useMemo(() => {
+    if (!game) {
+      return [];
+    }
+    return Object.values(game.cities)
+      .filter((item) => item.factionId === game.playerFactionId)
+      .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN') || a.id.localeCompare(b.id));
+  }, [game]);
+
   const city = game?.cities[cityId];
 
   if (!game || !city) {
@@ -71,6 +87,8 @@ export default function CityDrawer({ cityId, onClose }: CityDrawerProps) {
   const faction = game.factions[city.factionId];
   const governor = city.governorId ? game.officers[city.governorId] : undefined;
   const isOwn = city.factionId === game.playerFactionId;
+  // 当前城可能是敌城：受控 select 的值必须在选项里，否则浏览器会显示成第一项，造成选中错位。
+  const switchCities = isOwn ? ownCities : [city, ...ownCities];
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -87,9 +105,33 @@ export default function CityDrawer({ cityId, onClose }: CityDrawerProps) {
                 {isOwn ? '' : ' · 非我方城池'}
               </Dialog.Description>
             </div>
-            <button type="button" className="ghost" onClick={onClose}>
-              关闭详情
-            </button>
+            <div className="city-drawer-head-actions">
+              <div className="field city-switch">
+                <label className="field-label" htmlFor="city-switch-select">
+                  切换城池
+                </label>
+                <select
+                  id="city-switch-select"
+                  value={city.id}
+                  onChange={(event) => {
+                    if (event.target.value !== city.id) {
+                      onSelectCity(event.target.value);
+                    }
+                  }}
+                >
+                  {switchCities.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                      {hasActedThisMonth(game, item.id) ? ' · 本月已处理' : ''}
+                      {item.factionId === game.playerFactionId ? '' : ' · 非我方'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button type="button" className="ghost" onClick={onClose}>
+                关闭详情
+              </button>
+            </div>
           </header>
 
           <div className="city-drawer-body">

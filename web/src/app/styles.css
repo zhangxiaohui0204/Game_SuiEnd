@@ -1015,6 +1015,7 @@ button.chip-action:hover {
 
 .city-drawer-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -1024,6 +1025,18 @@ button.chip-action:hover {
 
 .city-drawer-head .muted {
   margin: 4px 0 0;
+}
+
+.city-drawer-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.city-switch {
+  min-width: 160px;
 }
 
 .city-drawer-title {

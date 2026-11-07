@@ -924,7 +924,11 @@ export default function GameShell({ initialCityId }: GameShellProps) {
         {/* 抽屉单独 Suspense：首次加载抽屉 chunk 时不替换地图/面板主体（P4-07 探针长帧）。 */}
         {ui.selectedCityId !== null && (
           <Suspense fallback={null}>
-            <CityDrawer cityId={ui.selectedCityId} onClose={handleCloseCity} />
+            <CityDrawer
+              cityId={ui.selectedCityId}
+              onClose={handleCloseCity}
+              onSelectCity={handleSelectCity}
+            />
           </Suspense>
         )}
       </div>

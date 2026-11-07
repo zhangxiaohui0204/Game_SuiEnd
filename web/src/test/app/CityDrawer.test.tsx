@@ -114,4 +114,66 @@ describe('CityDrawer', () => {
     expect(card.disabled).toBe(true);
     expect(card.getAttribute('title')).toMatch(/E_NOT_OWNER/);
   });
+
+  it('抽屉头部提供己方城市切换列表，默认选中当前城池', async () => {
+    render(<GameShell initialCityId="taiyuan" />);
+
+    const select = (await screen.findByLabelText('切换城池')) as HTMLSelectElement;
+    const game = useGameStore.getState().game;
+    expect(game).not.toBeNull();
+    const ownCityIds = Object.values(game!.cities)
+      .filter((item) => item.factionId === game!.playerFactionId)
+      .map((item) => item.id)
+      .sort();
+
+    expect(select.value).toBe('taiyuan');
+    expect(
+      Array.from(select.options)
+        .map((option) => option.value)
+        .sort()
+    ).toEqual(ownCityIds);
+  });
+
+  it('在抽屉内切换城池后更新标题与路由，并停留内政页签', async () => {
+    const user = userEvent.setup();
+    render(<GameShell initialCityId="taiyuan" />);
+
+    await user.click(await screen.findByRole('tab', { name: '内政' }));
+    await user.selectOptions(screen.getByLabelText('切换城池'), 'hedong');
+
+    expect(window.location.hash).toBe('#/city/hedong');
+    expect(await screen.findByRole('heading', { name: '河东' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '内政' }).getAttribute('aria-selected')).toBe('true');
+
+    const governorId = useGameStore.getState().game?.cities.hedong.governorId ?? '';
+    expect((screen.getByLabelText('执行人') as HTMLSelectElement).value).toBe(governorId);
+  });
+
+  it('切换列表标注本月已处理的城池', async () => {
+    const user = userEvent.setup();
+    render(<GameShell initialCityId="taiyuan" />);
+
+    await user.click(await screen.findByRole('tab', { name: '内政' }));
+    await user.click(screen.getByRole('button', { name: '开垦' }));
+    await user.click(screen.getByRole('button', { name: '执行指令' }));
+    await user.click(screen.getByRole('button', { name: '确认执行' }));
+
+    const select = screen.getByLabelText('切换城池') as HTMLSelectElement;
+    const taiyuan = Array.from(select.options).find((option) => option.value === 'taiyuan');
+    expect(taiyuan?.textContent).toMatch(/本月已处理/);
+  });
+
+  it('查看非我方城池时，切换列表保留当前城并可跳回己方城池', async () => {
+    const user = userEvent.setup();
+    render(<GameShell initialCityId="luoyang" />);
+
+    const select = (await screen.findByLabelText('切换城池')) as HTMLSelectElement;
+    expect(select.value).toBe('luoyang');
+    const luoyang = Array.from(select.options).find((option) => option.value === 'luoyang');
+    expect(luoyang?.textContent).toMatch(/非我方/);
+
+    await user.selectOptions(select, 'taiyuan');
+    expect(window.location.hash).toBe('#/city/taiyuan');
+    expect(await screen.findByRole('heading', { name: '太原' })).toBeTruthy();
+  });
 });

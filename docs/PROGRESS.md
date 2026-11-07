@@ -1092,9 +1092,18 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - **资产**：补齐 `main` 四季、`city_pass`/`city_desert`、`battle_default` + `plain_clear/rain/snow`、`event_default`、`diplomacy_default`、`ending_default`，共 18 张 WebP；`scripts/optimize-backgrounds.mjs` 的 `ALLOWED_SCENES` 扩到六场景、`EXPECTED_COUNT` 改为 18。实测 134–262KB/张、合计 3.51MB，全部 ≤300KB；`event_default` 压到 q70，其余 q80。
 - **manifest**：`city.byTerrain.pass/desert` 改为独立图，不再用 `mountain/plain` 别名。
 - **挂载**：`MainMenu` 按最近更新存档的月份选择 `main` 四季；`GameShell` 按「战报 > 终局 > 事件 > 外交 > 城池」切换场景。`battle` 取战报城市地形 + 固定 `clear` 天气（天气模块尚未落地，非平原/非 clear 会回落 `battle_default`）；`event` 传 `eventId`、`ending` 传 `outcome.kind`，当前无 `byEvent`/`byEnding` 条目，走场景 default。
-- **缓存/预取**：解码缓存从 16 提到 24（18 张 + 余量）；`city` 空闲预取从 4 张变为 6 张，合计约 1.0MB。
+- **缓存/预取**：解码缓存从 16 提到 24（18 张 + 余量）；`city` 空闲预取从 4 张变为 6 张，合计约 1.2MB。
 - **署名**：`web/public/backgrounds/CREDITS.md` 更新为 P1+P2 共 18 张逐图登记，原图扩展名改为 `png/jpg`，注明本次压质。
 - **测试**：背景解析/schema 断言保持；新增 `resolveGameBackground` 场景优先级 5 例（含战报地形/clear 天气、终局、事件、外交、城池）、`MainMenu` 季节选择 1 例、manifest 引用文件存在性 1 例。基线 671 → **678 passed**。
+
+## 6.58 P2 第二轮已完成：平原/丘陵/山地/河流四张城池图重绘
+
+- **资产**：重绘 `city_plain` / `city_hill` / `city_mountain` / `city_river`，统一 1920×1080 WebP；实测 187.2–271.0KB（`city_hill` 压到 q70，其余 q80），18 张合计 3.69MB，仍低于 4.5MB 预算。
+- **原图**：`assets/backgrounds/raw/` 中四张 P1 PNG 已替换为 P2 JPG；旧原件可从 git 历史追溯，当前 raw 目录只保留一份同名原图，避免转码重复。
+- **效果**：manifest 路径不变，旧存档载入后自动使用新图，无需迁移或修改存档；`pass` / `desert` 保持既有 P2 图。
+- **主地图**：页面级 `SceneBackground`（`z-index:-1`）会被不透明 `html/body` 底色挡住，只靠降低 `map-vignette` 透明度看不到图。改为 `SceneBackground` 通过 `onLoaded` 回调把解析结果交给 `GameShell`，`GameMap` 在 `.map-canvas` 内单独铺一层 `img.map-background-image`（`object-fit:cover`、`z-index:0`，SVG 在其上 `z-index:1`）；`map-vignette` 中心 0.14 / 边缘 0.42 轻压暗，城名增加半透明深色底板（`.map-node-label-plate`）解决浅色水彩底图与文字重合的问题，HUD、导航、底栏保持原深色不变。内政/外交等非地图视图仍由页面级场景层显示。
+- **署名**：`CREDITS.md` 更新四张的 prompt、来源与替换备注，并写明旧存档自动生效。
+- **验证**：manifest 资源存在性测试保持通过；完整套件 **678 passed**；`typecheck`、`build` 通过。
 
 ## 7. 已知缺口与风险
 

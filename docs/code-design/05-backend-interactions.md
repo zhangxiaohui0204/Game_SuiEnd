@@ -849,12 +849,12 @@ function resolveBackground(scene: BackgroundScene, ctx: BackgroundContext): { ur
 | 格式 | WebP，质量 80 |
 | 单张 | ≤ 300KB |
 | 安全区 | 中央 60% 不被 UI 遮挡；文字区加 35% 黑色遮罩 |
-| 预加载 | 只预取当前场景；`city` 例外：进局后空闲预取全部已发布地形图（P6-01，6 张合计约 1.0MB，本机分发） |
+| 预加载 | 只预取当前场景；`city` 例外：进局后空闲预取全部已发布地形图（P6-01，6 张合计约 1.2MB，本机分发） |
 | 缓存头 | `/backgrounds/*` 走宿主 no-cache 分支（`no-cache, must-revalidate` + ETag），文件名稳定、无内容 hash，不能进 `/assets/` 的一年 `immutable` |
 | 缺失 | 不报错，回落渐变；控制台一条 debug 日志 |
 | 版权 | 登记写入 `web/public/backgrounds/CREDITS.md`（随包发布），字段与立绘同一套：模型、prompt、日期、生成者、授权 |
 
-**P6-01 已落地代码层与 P2 资产**：`web/src/app/background/`（schema / 解析 / URL / provider / 组件）、`web/public/backgrounds/manifest.json`、`scripts/optimize-backgrounds.mjs`。六场景均已挂载：`main`（按最近存档季节）、`city`（选中城池地形）、`battle`（战报城市地形 + 固定 clear 天气）、`event` / `diplomacy` / `ending` 默认图。战报天气模块尚未落地，battle 非平原或非 clear 组合会回落 `battle_default`。
+**P6-01 已落地代码层与 P2 资产**：`web/src/app/background/`（schema / 解析 / URL / provider / 组件）、`web/public/backgrounds/manifest.json`、`scripts/optimize-backgrounds.mjs`。六场景均已挂载：`main`（按最近存档季节）、`city`（选中城池地形）、`battle`（战报城市地形 + 固定 clear 天气）、`event` / `diplomacy` / `ending` 默认图。战报天气模块尚未落地，battle 非平原或非 clear 组合会回落 `battle_default`。2026-11-06 P2 第二轮已重绘 `plain` / `hill` / `mountain` / `river` 四张城池图，路径不变，旧存档自动生效。
 
 ---
 

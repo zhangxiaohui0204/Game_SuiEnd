@@ -151,6 +151,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   // 结算中：遮罩 + 禁用 HUD 入口；规则层仍是一次 turn.end，不伪造分阶段进度。
   const [settling, setSettling] = useState(false);
   const settlingRef = useRef(false);
+  const [sceneBackgroundUrl, setSceneBackgroundUrl] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<
     'map' | 'policy' | 'military' | 'diplomacy' | 'personnel' | 'help'
   >('map');
@@ -629,7 +630,11 @@ export default function GameShell({ initialCityId }: GameShellProps) {
 
   return (
     <>
-      <SceneBackground scene={gameBackground.scene} context={gameBackground.context} />
+      <SceneBackground
+        scene={gameBackground.scene}
+        context={gameBackground.context}
+        onLoaded={setSceneBackgroundUrl}
+      />
       <header className="game-hud" aria-busy={settling}>
         <div className="hud-block">
           <span className="hud-label">势力</span>
@@ -901,6 +906,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                       onSelectCity={handleSelectCity}
                       march={marchConfig}
                       threatCityIds={threatCityIds}
+                      backgroundUrl={sceneBackgroundUrl}
                     />
                     {marchPreviewResult !== null && marchPreviewResult.ok && (
                       <MarchRoutePanel

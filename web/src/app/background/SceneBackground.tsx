@@ -13,9 +13,11 @@ import type { BackgroundContext } from './resolveBackground';
 interface SceneBackgroundProps {
   scene: BackgroundScene;
   context?: BackgroundContext;
+  /** 解析结果回调：供地图等局部容器复用同一张图，不必重复加载。 */
+  onLoaded?: (url: string | null) => void;
 }
 
-export default function SceneBackground({ scene, context }: SceneBackgroundProps) {
+export default function SceneBackground({ scene, context, onLoaded }: SceneBackgroundProps) {
   const [url, setUrl] = useState<string | null>(null);
 
   const season = context?.season ?? '';
@@ -39,18 +41,21 @@ export default function SceneBackground({ scene, context }: SceneBackgroundProps
           return;
         }
         // 切换地形时旧图保留到新图解码完成（provider 已 await 解码），不闪空层。
-        setUrl(handle.kind === 'image' ? handle.url : null);
+        const nextUrl = handle.kind === 'image' ? handle.url : null;
+        setUrl(nextUrl);
+        onLoaded?.(nextUrl);
       })
       .catch(() => {
         // provider 契约是不抛异常；万一抛了也只当无图，不让背景层拖垮整页。
         if (active) {
           setUrl(null);
+          onLoaded?.(null);
         }
       });
     return () => {
       active = false;
     };
-  }, [scene, season, terrain, weather, eventId, endingId]);
+  }, [scene, season, terrain, weather, eventId, endingId, onLoaded]);
 
   return (
     <div className="scene-background" aria-hidden="true">

@@ -25,6 +25,10 @@ const MARCH_LABELS: Record<MapNodeMarchState, string> = {
   target: '已选目标'
 };
 
+/** 城名牌尺寸：字号 20px 加 0.08em 字距，单字按 21.6px 估算，另留左右内边距。 */
+const LABEL_CHAR_WIDTH = 22;
+const LABEL_PLATE_PADDING = 10;
+
 export function MapNodeView({
   node,
   ownerName,
@@ -80,6 +84,15 @@ export function MapNodeView({
           {ownerName.charAt(0)}
         </text>
       </g>
+      {/* 浅色底图下给城名垫一块半透明深色牌，保证文字对比度，同时不遮挡底图。 */}
+      <rect
+        className="map-node-label-plate"
+        x={node.labelDx - (node.name.length * LABEL_CHAR_WIDTH + LABEL_PLATE_PADDING) / 2}
+        y={node.labelDy - 17}
+        width={node.name.length * LABEL_CHAR_WIDTH + LABEL_PLATE_PADDING}
+        height={24}
+        rx={4}
+      />
       <text className="map-node-label" x={node.labelDx} y={node.labelDy} textAnchor="middle">
         {node.name}
       </text>

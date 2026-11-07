@@ -25,9 +25,10 @@ export function MapStaticLayersView({
         <pattern id="map-grid" width="48" height="48" patternUnits="userSpaceOnUse">
           <path className="map-grid-line" d="M 48 0 L 0 0 0 48" fill="none" />
         </pattern>
+        {/* 底图整体压一层薄暗，边缘更重，既保留水彩质感又避免浅色天空过亮。 */}
         <radialGradient id="map-vignette" cx="50%" cy="45%" r="65%">
-          <stop offset="0%" stopColor="#241f18" />
-          <stop offset="100%" stopColor="#14110d" />
+          <stop offset="0%" stopColor="#241f18" stopOpacity={0.14} />
+          <stop offset="100%" stopColor="#14110d" stopOpacity={0.42} />
         </radialGradient>
       </defs>
 

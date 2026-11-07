@@ -31,6 +31,8 @@ interface GameMapProps {
   march?: MarchMapConfig | null;
   /** 敌军来袭的目标城（P5-03/F3）：只做红色告警环，不进入规则。 */
   threatCityIds?: readonly string[];
+  /** 当前场景背景图；地图画布内单独铺一层，保证主地图可见。 */
+  backgroundUrl?: string | null;
 }
 
 export default function GameMap({
@@ -39,7 +41,8 @@ export default function GameMap({
   selectedCityId,
   onSelectCity,
   march = null,
-  threatCityIds = []
+  threatCityIds = [],
+  backgroundUrl = null
 }: GameMapProps) {
   const threatCities = useMemo(() => new Set(threatCityIds), [threatCityIds]);
   // 静态层只依赖 map：状态变化时引用不变，配合 MapStaticLayers 的 memo 不再重渲染。
@@ -142,6 +145,9 @@ export default function GameMap({
         march.onCancel();
       }}
     >
+      {backgroundUrl !== null && (
+        <img className="map-background-image" src={backgroundUrl} alt="" aria-hidden="true" />
+      )}
       <svg
         className="map-svg"
         viewBox={`0 0 ${projection.width} ${projection.height}`}

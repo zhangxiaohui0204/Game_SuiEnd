@@ -32,7 +32,7 @@ import OnboardingBar from '../onboarding/OnboardingBar';
 import { useOnboarding } from '../onboarding/useOnboarding';
 import BatchDevelopDialog from '../city/BatchDevelopDialog';
 import SceneBackground from '../background/SceneBackground';
-import { prefetchCityBackgrounds } from '../background/backgroundProvider';
+import { prefetchSceneBackgrounds } from '../background/backgroundProvider';
 import { resolveGameBackground } from './gameBackground';
 
 // 非地图面板按需加载（P4-07）：首屏只保留外壳 + SVG 地图，其余面板首次进入时才拉取对应 chunk。
@@ -151,7 +151,6 @@ export default function GameShell({ initialCityId }: GameShellProps) {
   // 结算中：遮罩 + 禁用 HUD 入口；规则层仍是一次 turn.end，不伪造分阶段进度。
   const [settling, setSettling] = useState(false);
   const settlingRef = useRef(false);
-  const [sceneBackgroundUrl, setSceneBackgroundUrl] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<
     'map' | 'policy' | 'military' | 'diplomacy' | 'personnel' | 'help'
   >('map');
@@ -166,9 +165,9 @@ export default function GameShell({ initialCityId }: GameShellProps) {
       ? 'plain'
       : (data?.cities.find((city) => city.id === ui.selectedCityId)?.terrain ?? 'plain');
 
-  // 城池背景只有 4 张（合计 ≤1.2MB，本机分发），进局后空闲预取，切城不再等网络。
+  // 城池地形 + 4 个默认场景（合计约 1.6MB，本机分发），进局后空闲预取，切城/开战不再等网络。
   useEffect(() => {
-    prefetchCityBackgrounds();
+    prefetchSceneBackgrounds();
   }, []);
 
   // 定时自动存档：只在有未落盘改动时写盘，成功不打扰玩家，失败才提示。
@@ -630,11 +629,7 @@ export default function GameShell({ initialCityId }: GameShellProps) {
 
   return (
     <>
-      <SceneBackground
-        scene={gameBackground.scene}
-        context={gameBackground.context}
-        onLoaded={setSceneBackgroundUrl}
-      />
+      <SceneBackground scene={gameBackground.scene} context={gameBackground.context} />
       <header className="game-hud" aria-busy={settling}>
         <div className="hud-block">
           <span className="hud-label">势力</span>
@@ -906,7 +901,6 @@ export default function GameShell({ initialCityId }: GameShellProps) {
                       onSelectCity={handleSelectCity}
                       march={marchConfig}
                       threatCityIds={threatCityIds}
-                      backgroundUrl={sceneBackgroundUrl}
                     />
                     {marchPreviewResult !== null && marchPreviewResult.ok && (
                       <MarchRoutePanel

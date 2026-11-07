@@ -10,6 +10,7 @@ import type { GameState } from '../../core/types';
 import type { MarchTargetOption } from '../../core/military';
 import { buildMapNodes, buildMapStaticLayers } from '../../core/map';
 import { formatNumber, formatWan } from '../format';
+import { useBackgroundUrl } from '../background/useBackgroundUrl';
 import MapStaticLayers from './MapStaticLayers';
 import { MapNode, type MapNodeMarchState } from './MapNode';
 
@@ -31,8 +32,6 @@ interface GameMapProps {
   march?: MarchMapConfig | null;
   /** 敌军来袭的目标城（P5-03/F3）：只做红色告警环，不进入规则。 */
   threatCityIds?: readonly string[];
-  /** 当前场景背景图；地图画布内单独铺一层，保证主地图可见。 */
-  backgroundUrl?: string | null;
 }
 
 export default function GameMap({
@@ -41,9 +40,10 @@ export default function GameMap({
   selectedCityId,
   onSelectCity,
   march = null,
-  threatCityIds = [],
-  backgroundUrl = null
+  threatCityIds = []
 }: GameMapProps) {
+  // 当前场景背景图：直接从背景层订阅，不再由 GameShell 逐层透传 prop。
+  const backgroundUrl = useBackgroundUrl();
   const threatCities = useMemo(() => new Set(threatCityIds), [threatCityIds]);
   // 静态层只依赖 map：状态变化时引用不变，配合 MapStaticLayers 的 memo 不再重渲染。
   const staticLayers = useMemo(() => buildMapStaticLayers(map), [map]);

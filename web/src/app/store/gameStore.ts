@@ -25,6 +25,7 @@ import { loadGameData } from '../../data/loader';
 import { loadMapData } from '../../data/mapLoader';
 import { SUI_617_SCENARIO } from '../../data/scenario';
 import { clearPortraitCache } from '../personnel/portraitCache';
+import { clearBackgroundFailures } from '../background/backgroundProvider';
 import {
   deleteSlot,
   listSlots,
@@ -175,8 +176,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
         options.playerFactionId === undefined || options.playerFactionId === base.playerFactionId
           ? base
           : { ...base, playerFactionId: options.playerFactionId };
-      // 换局：清空立绘缓存，避免上一局的立绘残留到新局。
+      // 换局：清空立绘缓存，避免上一局的立绘残留到新局；背景图一并复位失败记录。
       clearPortraitCache();
+      clearBackgroundFailures();
       const initial = initGame(data, scenario, options.seed ?? DEFAULT_SEED);
       // 开局设置写入 flags，保证新局存档也携带；两个开关互相独立，任一失败只回退它自己。
       const ctx = { actorFactionId: initial.playerFactionId, balance: data.balance };
@@ -335,8 +337,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
           return { ok: false, message: `${result.code} · ${result.message}`, kind: result.kind };
         }
         const envelope = raw as { meta?: SaveMeta; createdAt?: string };
-        // 读档：清空立绘缓存，避免上一局/上一时刻的立绘残留。
+        // 读档：清空立绘缓存，避免上一局/上一时刻的立绘残留；背景图一并复位失败记录。
         clearPortraitCache();
+        clearBackgroundFailures();
         set({
           game: result.state,
           ui: createUiState(),

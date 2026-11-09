@@ -33,63 +33,90 @@ $StageName = "sui-end-$Version-windows-x64"
 $Stage = Join-Path $OutPath $StageName
 $Archive = Join-Path $OutPath "$StageName.zip"
 New-Item -ItemType Directory -Force -Path $OutPath | Out-Null
-if (Test-Path $Stage) { Remove-Item -Recurse -Force $Stage }
-New-Item -ItemType Directory -Force -Path (Join-Path $Stage "web") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $Stage "saves") | Out-Null
 
-Copy-Item $HostExe (Join-Path $Stage "sui-end-host.exe")
-Copy-Item (Join-Path $Web "*") (Join-Path $Stage "web") -Recurse -Force
-Copy-Item (Join-Path $Root "scripts/package_README.txt") (Join-Path $Stage "README.txt")
-# 玩家向文档（P5-05）：操作说明与故障排查随包分发
-New-Item -ItemType Directory -Force -Path (Join-Path $Stage "docs") | Out-Null
-Copy-Item (Join-Path $Root "docs/release/player-guide.md") (Join-Path $Stage "docs/player-guide.md")
-Copy-Item (Join-Path $Root "docs/release/troubleshooting.md") (Join-Path $Stage "docs/troubleshooting.md")
-New-Item -ItemType File -Force -Path (Join-Path $Stage "saves/.keep") | Out-Null
-
-if (-not $SkipSmoke) {
-  Write-Host "运行 Windows 发布包冒烟测试 ..."
-  $Port = 18082
-  $TempSaves = Join-Path ([System.IO.Path]::GetTempPath()) ("sui-end-saves-" + [guid]::NewGuid())
-  New-Item -ItemType Directory -Force -Path $TempSaves | Out-Null
-  $Process = Start-Process -FilePath (Join-Path $Stage "sui-end-host.exe") `
-    -ArgumentList '--no-browser', '--port', "$Port", '--saves', $TempSaves -PassThru
-  try {
-    $ok = $false
-    for ($i = 0; $i -lt 30; $i++) {
-      try {
-        $health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/api/health" -TimeoutSec 1
-        if ($health.app -eq 'sui-end' -and $health.status -eq 'ok') { $ok = $true; break }
-      } catch {
-        Start-Sleep -Milliseconds 200
-      }
-    }
-    if (-not $ok) { throw "发布包 /api/health 未通过" }
-    $index = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/" -UseBasicParsing -TimeoutSec 2
-    if ($index.Content -notmatch 'id="root"') { throw "发布包首页未加载" }
-  } finally {
-    Stop-Process -Id $Process.Id -ErrorAction SilentlyContinue
-    Remove-Item -Recurse -Force $TempSaves -ErrorAction SilentlyContinue
-    Remove-Item -Recurse -Force (Join-Path $Stage "logs") -ErrorAction SilentlyContinue
-  }
+# 发布目录常被玩家直接当运行目录使用（存档默认写在 exe 同级 saves/）。
+# 旧存档先移到 stage 外，打包完成后再还原：发布包内必须保持干净的 saves/，
+# 否则玩家的私人存档会被打进 zip 随包分发。
+$PreservedSaves = $null
+$ExistingSaves = Join-Path $Stage "saves"
+if (Test-Path $ExistingSaves) {
+  $PreservedSaves = Join-Path $OutPath (".preserve-saves-" + [guid]::NewGuid().ToString("N"))
+  Copy-Item $ExistingSaves $PreservedSaves -Recurse -Force
+  Write-Host "检测到已有发布目录：存档已暂存，打包后会还原到 $Stage\saves"
 }
 
-if (Test-Path $Archive) { Remove-Item -Force $Archive }
-# 不用 Compress-Archive：Windows PowerShell 5.1 写出的条目名是反斜杠（web\assets\x.js），
-# 不符合 ZIP 规范，Linux unzip 会解成一个名字里带反斜杠的文件。这里显式写正斜杠条目。
-Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$Zip = [System.IO.Compression.ZipFile]::Open($Archive, 'Create')
 try {
-  Get-ChildItem -Path $Stage -Recurse -File | ForEach-Object {
-    $Relative = $_.FullName.Substring($Stage.Length + 1).Replace('\', '/')
-    [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-      $Zip, $_.FullName, $Relative, 'Optimal')
+  if (Test-Path $Stage) { Remove-Item -Recurse -Force $Stage }
+  New-Item -ItemType Directory -Force -Path (Join-Path $Stage "web") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $Stage "saves") | Out-Null
+
+  Copy-Item $HostExe (Join-Path $Stage "sui-end-host.exe")
+  Copy-Item (Join-Path $Web "*") (Join-Path $Stage "web") -Recurse -Force
+  Copy-Item (Join-Path $Root "scripts/package_README.txt") (Join-Path $Stage "README.txt")
+  # 玩家向文档（P5-05）：操作说明与故障排查随包分发
+  New-Item -ItemType Directory -Force -Path (Join-Path $Stage "docs") | Out-Null
+  Copy-Item (Join-Path $Root "docs/release/player-guide.md") (Join-Path $Stage "docs/player-guide.md")
+  Copy-Item (Join-Path $Root "docs/release/troubleshooting.md") (Join-Path $Stage "docs/troubleshooting.md")
+  New-Item -ItemType File -Force -Path (Join-Path $Stage "saves/.keep") | Out-Null
+
+  if (-not $SkipSmoke) {
+    Write-Host "运行 Windows 发布包冒烟测试 ..."
+    $Port = 18082
+    $TempSaves = Join-Path ([System.IO.Path]::GetTempPath()) ("sui-end-saves-" + [guid]::NewGuid())
+    New-Item -ItemType Directory -Force -Path $TempSaves | Out-Null
+    $Process = Start-Process -FilePath (Join-Path $Stage "sui-end-host.exe") `
+      -ArgumentList '--no-browser', '--port', "$Port", '--saves', $TempSaves -PassThru
+    try {
+      $ok = $false
+      for ($i = 0; $i -lt 30; $i++) {
+        try {
+          $health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/api/health" -TimeoutSec 1
+          if ($health.app -eq 'sui-end' -and $health.status -eq 'ok') { $ok = $true; break }
+        } catch {
+          Start-Sleep -Milliseconds 200
+        }
+      }
+      if (-not $ok) { throw "发布包 /api/health 未通过" }
+      $index = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/" -UseBasicParsing -TimeoutSec 2
+      if ($index.Content -notmatch 'id="root"') { throw "发布包首页未加载" }
+    } finally {
+      Stop-Process -Id $Process.Id -ErrorAction SilentlyContinue
+      Remove-Item -Recurse -Force $TempSaves -ErrorAction SilentlyContinue
+      Remove-Item -Recurse -Force (Join-Path $Stage "logs") -ErrorAction SilentlyContinue
+    }
   }
+
+  if (Test-Path $Archive) { Remove-Item -Force $Archive }
+  # 不用 Compress-Archive：Windows PowerShell 5.1 写出的条目名是反斜杠（web\assets\x.js），
+  # 不符合 ZIP 规范，Linux unzip 会解成一个名字里带反斜杠的文件。这里显式写正斜杠条目。
+  Add-Type -AssemblyName System.IO.Compression
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $Zip = [System.IO.Compression.ZipFile]::Open($Archive, 'Create')
+  try {
+    Get-ChildItem -Path $Stage -Recurse -File | ForEach-Object {
+      $Relative = $_.FullName.Substring($Stage.Length + 1).Replace('\', '/')
+      [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+        $Zip, $_.FullName, $Relative, 'Optimal')
+    }
+  } finally {
+    $Zip.Dispose()
+  }
+  $Hash = (Get-FileHash -Algorithm SHA256 $Archive).Hash.ToLowerInvariant()
+  "$Hash  $StageName.zip" | Set-Content -Encoding ascii "$Archive.sha256"
 } finally {
-  $Zip.Dispose()
+  # 压缩后才还原：玩家存档只留在运行目录，不进发布包。
+  # 放在 finally 里：打包中途失败时也要把存档放回，避免玩家启动游戏看到空槽。
+  if ($null -ne $PreservedSaves -and (Test-Path $PreservedSaves)) {
+    try {
+      New-Item -ItemType Directory -Force -Path (Join-Path $Stage "saves") | Out-Null
+      Copy-Item (Join-Path $PreservedSaves "*") (Join-Path $Stage "saves") -Recurse -Force
+      Remove-Item -Recurse -Force $PreservedSaves
+      Write-Host ("已还原玩家存档：" + (Join-Path $Stage "saves"))
+    } catch {
+      Write-Warning ("存档还原失败，暂存目录保留在：" + $PreservedSaves)
+    }
+  }
 }
-$Hash = (Get-FileHash -Algorithm SHA256 $Archive).Hash.ToLowerInvariant()
-"$Hash  $StageName.zip" | Set-Content -Encoding ascii "$Archive.sha256"
 
 Write-Host "Windows 包：$Archive"
 Write-Host "校验和：$Archive.sha256"

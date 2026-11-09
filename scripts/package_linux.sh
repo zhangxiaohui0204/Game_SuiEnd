@@ -35,7 +35,33 @@ STAGE_NAME="sui-end-${VERSION}-linux-${ARCH}"
 STAGE="${OUT_DIR}/${STAGE_NAME}"
 ARCHIVE="${OUT_DIR}/${STAGE_NAME}.tar.gz"
 mkdir -p "${OUT_DIR}"
-rm -rf "${STAGE}" "${ARCHIVE}" "${ARCHIVE}.sha256"
+rm -f "${ARCHIVE}" "${ARCHIVE}.sha256"
+# 发布目录常被玩家直接当运行目录使用（存档默认写在可执行文件同级 saves/）。
+# 旧存档先移到 stage 外，打包完成后再还原：发布包内必须保持干净的 saves/，
+# 否则玩家的私人存档会被打进 tar 包随包分发。
+PRESERVED_SAVES=""
+if [[ -d "${STAGE}/saves" ]]; then
+  PRESERVED_SAVES="${OUT_DIR}/.preserve-saves-$$"
+  rm -rf "${PRESERVED_SAVES}"
+  cp -R "${STAGE}/saves" "${PRESERVED_SAVES}"
+  echo "检测到已有发布目录：存档已暂存，打包后会还原到 ${STAGE}/saves"
+fi
+
+# 打包失败时也要把存档放回，避免玩家启动游戏看到空槽。
+restore_saves() {
+  if [[ -n "${PRESERVED_SAVES}" ]] && [[ -d "${PRESERVED_SAVES}" ]]; then
+    mkdir -p "${STAGE}/saves"
+    if cp -R "${PRESERVED_SAVES}/." "${STAGE}/saves/"; then
+      rm -rf "${PRESERVED_SAVES}"
+      echo "已还原玩家存档：${STAGE}/saves"
+    else
+      echo "警告：存档还原失败，暂存目录保留在 ${PRESERVED_SAVES}" >&2
+    fi
+  fi
+}
+trap restore_saves EXIT
+
+rm -rf "${STAGE}"
 mkdir -p "${STAGE}/web" "${STAGE}/saves"
 
 cp "${HOST}" "${STAGE}/sui-end-host"
@@ -60,6 +86,8 @@ fi
 tar --sort=name --mtime='UTC 2026-01-01' --owner=0 --group=0 \
   -czf "${ARCHIVE}" -C "${OUT_DIR}" "${STAGE_NAME}"
 (cd "${OUT_DIR}" && sha256sum "${STAGE_NAME}.tar.gz" > "${STAGE_NAME}.tar.gz.sha256")
+
+# 存档还原由 EXIT trap（restore_saves）在压缩之后统一执行。
 
 echo "Linux 包：${ARCHIVE}"
 echo "校验和：${ARCHIVE}.sha256"

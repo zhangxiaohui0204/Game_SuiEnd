@@ -9,11 +9,25 @@ afterEach(() => {
 });
 
 describe('OfficerPortrait', () => {
-  it('缺省使用占位立绘，不产生 img 破图', () => {
-    render(<OfficerPortrait officerId="li_shimin" name="李世民" />);
+  it('清单外人物使用占位立绘，不产生 img 破图', () => {
+    render(<OfficerPortrait officerId="unknown_officer" name="无名" />);
 
     expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.getByText('李')).toBeTruthy();
+    expect(screen.getByText('无')).toBeTruthy();
+  });
+
+  it('清单内人物的小尺寸使用头像图', () => {
+    render(<OfficerPortrait officerId="li_shimin" name="李世民" />);
+
+    const image = screen.getByRole('img', { name: '李世民' });
+    expect(image.getAttribute('src')).toContain('/portraits/li_shimin/avatar.webp');
+  });
+
+  it('清单内人物的大尺寸使用 2:3 立绘', () => {
+    render(<OfficerPortrait officerId="li_shimin" name="李世民" size="lg" />);
+
+    const image = screen.getByRole('img', { name: '李世民' });
+    expect(image.getAttribute('src')).toContain('/portraits/li_shimin/base.webp');
   });
 
   it('图片加载失败时回落到占位立绘', () => {

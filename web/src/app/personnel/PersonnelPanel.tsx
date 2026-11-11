@@ -274,6 +274,8 @@ export default function PersonnelPanel({ cityId }: PersonnelPanelProps) {
         {visible.map((officer) => {
           const faction = officer.factionId === null ? undefined : game.factions[officer.factionId];
           const city = officer.cityId === null ? undefined : game.cities[officer.cityId];
+          // 君主没有实际忠诚机制，列表用「君主」标识代替忠诚值。
+          const isRuler = faction?.rulerId === officer.id;
           // 只在「本城太守空缺」时才提供入口；被禁用的原因走 can()，与 execute() 的拒绝原因同源。
           const appointCommand =
             governorVacant && cityId !== undefined
@@ -307,8 +309,10 @@ export default function PersonnelPanel({ cityId }: PersonnelPanelProps) {
                   统 {officer.stats.lead} · 武 {officer.stats.might} · 智 {officer.stats.intel} · 政{' '}
                   {officer.stats.politics} · 魅 {officer.stats.charm}
                 </span>
-                <span className={`officer-loyalty${officer.loyalty < 40 ? ' low' : ''}`}>
-                  忠 {officer.loyalty}
+                <span
+                  className={`officer-loyalty${isRuler ? ' ruler' : officer.loyalty < 40 ? ' low' : ''}`}
+                >
+                  {isRuler ? '君主' : `忠 ${officer.loyalty}`}
                 </span>
               </button>
               {appointCommand !== null && (

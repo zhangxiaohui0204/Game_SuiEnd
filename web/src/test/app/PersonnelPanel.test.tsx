@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 describe('人事武将列表', () => {
-  it('默认按统率排序，且占位立绘不产生 img 破图', async () => {
+  it('默认按统率排序，已出图人物显示头像', async () => {
     const user = userEvent.setup();
     const list = await openPersonnelTab(user);
     const rows = within(list).getAllByRole('button');
@@ -55,7 +55,29 @@ describe('人事武将列表', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('李世民');
     expect(rows[1].textContent).toContain('李渊');
-    expect(document.querySelector('img')).toBeNull();
+
+    const portraits = [...document.querySelectorAll('img.officer-portrait')];
+    expect(portraits).toHaveLength(2);
+    expect(portraits.map((image) => image.getAttribute('src'))).toEqual([
+      expect.stringContaining('/portraits/li_shimin/avatar.webp'),
+      expect.stringContaining('/portraits/li_yuan/avatar.webp')
+    ]);
+  });
+
+  it('君主显示「君主」标识，详情不展示忠诚拆解', async () => {
+    const user = userEvent.setup();
+    const list = await openPersonnelTab(user);
+    const rulerRow = within(list)
+      .getAllByRole('button')
+      .find((row) => row.textContent?.includes('李渊'));
+
+    expect(rulerRow?.textContent).toContain('君主');
+    expect(rulerRow?.textContent).not.toContain('忠 100');
+
+    await user.click(within(list).getByRole('button', { name: '查看 李渊 详情' }));
+    const dialog = await screen.findByRole('dialog', { name: '李渊' });
+    expect(within(dialog).queryByRole('heading', { name: '忠诚拆解' })).toBeNull();
+    expect(within(dialog).queryByText(/忠诚 100/)).toBeNull();
   });
 
   it('切换排序到政治后李渊排第一', async () => {
@@ -115,7 +137,9 @@ describe('人事武将列表', () => {
     expect(within(dialog).getByText('势力声望')).toBeTruthy();
     expect(within(dialog).getByText(/已接入分项合计/)).toBeTruthy();
     expect(within(dialog).getAllByText('P2 接入').length).toBeGreaterThan(0);
-    expect(document.querySelector('img')).toBeNull();
+    expect(within(dialog).getByRole('img', { name: '李世民' }).getAttribute('src')).toContain(
+      '/portraits/li_shimin/base.webp'
+    );
   });
 
   it('P5-03/F7 切城后不残留上一座城的访贤提示', async () => {

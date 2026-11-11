@@ -48,6 +48,8 @@ export default function OfficerDetailDialog({
   const [showLoyalty, setShowLoyalty] = useState(false);
   const faction = officer.factionId === null ? undefined : state.factions[officer.factionId];
   const city = officer.cityId === null ? undefined : state.cities[officer.cityId];
+  // 君主没有实际忠诚机制：详情不显示忠诚数值与拆解，避免误导。
+  const isRuler = faction?.rulerId === officer.id;
   const breakdown = explainLoyalty(state, officer.id, balance);
 
   return (
@@ -65,7 +67,8 @@ export default function OfficerDetailDialog({
             <div className="officer-dialog-identity">
               <Dialog.Title className="officer-dialog-title">{officer.name}</Dialog.Title>
               <Dialog.Description className="muted">
-                {`${faction?.name ?? '在野'} · ${city?.name ?? '未任城'} · 忠诚 ${officer.loyalty}`}
+                {`${faction?.name ?? '在野'} · ${city?.name ?? '未任城'} · `}
+                {isRuler ? '君主' : `忠诚 ${officer.loyalty}`}
               </Dialog.Description>
               <ul className="trait-list" aria-label="特技">
                 {officer.traits.length > 0 ? (
@@ -104,41 +107,43 @@ export default function OfficerDetailDialog({
               </dl>
             </section>
 
-            <section className="officer-dialog-section" aria-label="忠诚拆解">
-              <div className="loyalty-head">
-                <h3>忠诚拆解</h3>
-                <button
-                  type="button"
-                  className="ghost"
-                  aria-expanded={showLoyalty}
-                  onClick={() => setShowLoyalty((shown) => !shown)}
-                >
-                  为何
-                </button>
-              </div>
-              {showLoyalty && breakdown !== null && (
-                <>
-                  <dl className="loyalty-list">
-                    {breakdown.factors.map((factor) => (
-                      <div key={factor.key}>
-                        <dt>{factor.label}</dt>
-                        <dd>
-                          {factor.value === null ? (
-                            <span className="loyalty-pending">P2 接入</span>
-                          ) : (
-                            formatFactor(factor.value)
-                          )}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="muted">
-                    已接入分项合计 {formatFactor(breakdown.availableTotal)} ·{' '}
-                    {breakdown.pendingCount} 项待 P2 接入；仅供参考，暂不参与月度结算。
-                  </p>
-                </>
-              )}
-            </section>
+            {!isRuler && (
+              <section className="officer-dialog-section" aria-label="忠诚拆解">
+                <div className="loyalty-head">
+                  <h3>忠诚拆解</h3>
+                  <button
+                    type="button"
+                    className="ghost"
+                    aria-expanded={showLoyalty}
+                    onClick={() => setShowLoyalty((shown) => !shown)}
+                  >
+                    为何
+                  </button>
+                </div>
+                {showLoyalty && breakdown !== null && (
+                  <>
+                    <dl className="loyalty-list">
+                      {breakdown.factors.map((factor) => (
+                        <div key={factor.key}>
+                          <dt>{factor.label}</dt>
+                          <dd>
+                            {factor.value === null ? (
+                              <span className="loyalty-pending">P2 接入</span>
+                            ) : (
+                              formatFactor(factor.value)
+                            )}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <p className="muted">
+                      已接入分项合计 {formatFactor(breakdown.availableTotal)} ·{' '}
+                      {breakdown.pendingCount} 项待 P2 接入；仅供参考，暂不参与月度结算。
+                    </p>
+                  </>
+                )}
+              </section>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -148,6 +148,10 @@ export default function PersonnelScreen() {
   );
 
   const selected = selectedId === null ? undefined : game.officers[selectedId];
+  const selectedIsRuler =
+    selected !== undefined &&
+    selected.factionId !== null &&
+    game.factions[selected.factionId]?.rulerId === selected.id;
   const selectedPost = selected === undefined ? null : heldPostOf(game, selected.id, factionId);
   const vacantPosts = listVacantPosts(game, factionId, data.balance);
   const selectedVacantPosts =
@@ -594,6 +598,8 @@ export default function PersonnelScreen() {
                 const city = officer.cityId === null ? undefined : game.cities[officer.cityId];
                 const officerFaction =
                   officer.factionId === null ? undefined : game.factions[officer.factionId];
+                // 君主没有实际忠诚机制，列表用「君主」标识代替忠诚值。
+                const isRuler = officerFaction?.rulerId === officer.id;
                 return (
                   <li key={officer.id}>
                     <button
@@ -622,8 +628,10 @@ export default function PersonnelScreen() {
                         {officer.stats.intel} · 政 {officer.stats.politics} · 魅{' '}
                         {officer.stats.charm}
                       </span>
-                      <span className={`officer-loyalty${officer.loyalty < 40 ? ' low' : ''}`}>
-                        忠 {officer.loyalty}
+                      <span
+                        className={`officer-loyalty${isRuler ? ' ruler' : officer.loyalty < 40 ? ' low' : ''}`}
+                      >
+                        {isRuler ? '君主' : `忠 ${officer.loyalty}`}
                       </span>
                     </button>
                   </li>
@@ -647,7 +655,8 @@ export default function PersonnelScreen() {
                 <header className="personnel-selected-head">
                   <h3>{selected.name}</h3>
                   <span className="chip">
-                    忠 {selected.loyalty} · {game.cities[selected.cityId ?? '']?.name ?? '未任城'}
+                    {selectedIsRuler ? '君主' : `忠 ${selected.loyalty}`} ·{' '}
+                    {game.cities[selected.cityId ?? '']?.name ?? '未任城'}
                   </span>
                 </header>
                 <dl className="facts">
@@ -688,7 +697,7 @@ export default function PersonnelScreen() {
 
                 <div className="personnel-selected-actions">
                   <button type="button" className="ghost" onClick={() => setDetailOpen(true)}>
-                    查看详情 / 忠诚为何
+                    {selectedIsRuler ? '查看详情' : '查看详情 / 忠诚为何'}
                   </button>
 
                   {tab === 'faction' && (

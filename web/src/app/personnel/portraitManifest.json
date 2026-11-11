@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "portraits": {
+    "li_yuan": {
+      "name": "李渊",
+      "base": "/portraits/li_yuan/base.webp",
+      "avatar": "/portraits/li_yuan/avatar.webp"
+    },
+    "wang_shichong": {
+      "name": "王世充",
+      "base": "/portraits/wang_shichong/base.webp",
+      "avatar": "/portraits/wang_shichong/avatar.webp"
+    },
+    "dou_jiande": {
+      "name": "窦建德",
+      "base": "/portraits/dou_jiande/base.webp",
+      "avatar": "/portraits/dou_jiande/avatar.webp"
+    },
+    "yang_guang": {
+      "name": "杨广",
+      "base": "/portraits/yang_guang/base.webp",
+      "avatar": "/portraits/yang_guang/avatar.webp"
+    },
+    "li_mi": {
+      "name": "李密",
+      "base": "/portraits/li_mi/base.webp",
+      "avatar": "/portraits/li_mi/avatar.webp"
+    },
+    "du_fuwei": {
+      "name": "杜伏威",
+      "base": "/portraits/du_fuwei/base.webp",
+      "avatar": "/portraits/du_fuwei/avatar.webp"
+    },
+    "li_shimin": {
+      "name": "李世民",
+      "base": "/portraits/li_shimin/base.webp",
+      "avatar": "/portraits/li_shimin/avatar.webp"
+    },
+    "li_jing": {
+      "name": "李靖",
+      "base": "/portraits/li_jing/base.webp",
+      "avatar": "/portraits/li_jing/avatar.webp"
+    },
+    "wei_zheng": {
+      "name": "魏征",
+      "base": "/portraits/wei_zheng/base.webp",
+      "avatar": "/portraits/wei_zheng/avatar.webp"
+    },
+    "qin_shubao": {
+      "name": "秦叔宝",
+      "base": "/portraits/qin_shubao/base.webp",
+      "avatar": "/portraits/qin_shubao/avatar.webp"
+    }
+  }
+}

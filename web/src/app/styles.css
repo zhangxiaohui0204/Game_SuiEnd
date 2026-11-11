@@ -1507,6 +1507,7 @@ button.chip-action:hover {
 
 img.officer-portrait {
   object-fit: cover;
+  object-position: center top;
 }
 
 .officer-portrait-placeholder::before {
@@ -1532,8 +1533,9 @@ img.officer-portrait {
 }
 
 .officer-portrait-lg {
-  width: 150px;
-  height: 190px;
+  /* 立绘原图为 2:3，详情/事件按同比例展示，避免 cover 裁掉头部或衣摆。 */
+  width: 156px;
+  height: 234px;
   font-size: 56px;
 }
 
@@ -1687,6 +1689,12 @@ img.officer-portrait {
 .officer-loyalty.low {
   border-color: rgba(184, 92, 74, 0.5);
   color: #e3a18f;
+}
+
+/* 君主没有实际忠诚机制，用金色标识与普通武将区分。 */
+.officer-loyalty.ruler {
+  border-color: rgba(200, 168, 106, 0.45);
+  color: var(--gold-bright);
 }
 
 .officer-dialog-overlay {

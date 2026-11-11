@@ -1,11 +1,11 @@
 /**
- * 武将立绘/头像（P1-08）：默认走 PlaceholderProvider，本地渲染姓氏占位。
- * 若 Provider 返回图片且加载失败，自动回落到占位，不留下破图。
+ * 武将立绘/头像（P1-08）：默认走 staticPortraitProvider，命中清单显示真实立绘，
+ * 未命中或图片加载失败时回落到本地占位，不留下破图。
  */
 import { useState, type CSSProperties } from 'react';
 import { getPortraitImage } from './portraitCache';
 import {
-  placeholderProvider,
+  staticPortraitProvider,
   type PortraitProvider,
   type PortraitVariant
 } from './portraitProvider';
@@ -35,17 +35,29 @@ export default function OfficerPortrait({
   factionColor,
   size = 'sm',
   variant = 'base',
-  provider = placeholderProvider
+  provider = staticPortraitProvider
 }: OfficerPortraitProps) {
-  const [imageFailed, setImageFailed] = useState(false);
+  // 记录失败的具体 URL：换人/换尺寸得到新地址时可重试，不会被上一次失败永久锁死。
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const handle = provider.get(officerId, variant);
   const className = `officer-portrait officer-portrait-${size}`;
+  const imageUrl =
+    handle.kind === 'image'
+      ? size === 'sm' && handle.avatarUrl !== undefined
+        ? handle.avatarUrl
+        : handle.url
+      : null;
 
-  if (handle.kind === 'image' && !imageFailed) {
+  if (imageUrl !== null && failedUrl !== imageUrl) {
     // 先经 LRU 预载/复用图片元素：浏览器已解码，重挂载不重新请求。
-    const image = getPortraitImage(officerId, variant, handle.url);
+    const image = getPortraitImage(officerId, variant, imageUrl);
     return (
-      <img className={className} src={image.src} alt={name} onError={() => setImageFailed(true)} />
+      <img
+        className={className}
+        src={image.src}
+        alt={name}
+        onError={() => setFailedUrl(imageUrl)}
+      />
     );
   }
 

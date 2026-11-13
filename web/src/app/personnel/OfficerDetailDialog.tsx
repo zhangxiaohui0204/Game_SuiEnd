@@ -1,5 +1,6 @@
 /**
- * 武将详情（P1-08）：立绘/占位、五维、兵种适性、特技与忠诚拆解。
+ * 武将详情（P1-08）：立绘/占位、生平、年龄、五维、兵种适性、特技与忠诚拆解。
+ * 生平为构建期静态文案，不进存档；年龄只从 core 的 ageOf 派生，避免第二套口径。
  * 忠诚拆解只展示已接入分项，其余标注“P2 接入”，不提前实现 P2 结算规则。
  */
 import { useState } from 'react';
@@ -7,8 +8,10 @@ import * as Dialog from '@radix-ui/react-dialog';
 import type { Balance } from '../../data/schemas';
 import type { GameState, Officer } from '../../core/types';
 import { explainLoyalty } from '../../core/personnel';
+import { ageOf } from '../../core/succession';
 import StatBar from '../common/StatBar';
 import OfficerPortrait from './OfficerPortrait';
+import { getOfficerBio } from './officerBios';
 
 const STAT_ORDER: ReadonlyArray<{ key: keyof Officer['stats']; label: string }> = [
   { key: 'lead', label: '统率' },
@@ -51,6 +54,8 @@ export default function OfficerDetailDialog({
   // 君主没有实际忠诚机制：详情不显示忠诚数值与拆解，避免误导。
   const isRuler = faction?.rulerId === officer.id;
   const breakdown = explainLoyalty(state, officer.id, balance);
+  const age = ageOf(officer, state.date);
+  const bio = getOfficerBio(officer.id);
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -67,7 +72,7 @@ export default function OfficerDetailDialog({
             <div className="officer-dialog-identity">
               <Dialog.Title className="officer-dialog-title">{officer.name}</Dialog.Title>
               <Dialog.Description className="muted">
-                {`${faction?.name ?? '在野'} · ${city?.name ?? '未任城'} · `}
+                {`${faction?.name ?? '在野'} · ${city?.name ?? '未任城'} · ${age} 岁 · `}
                 {isRuler ? '君主' : `忠诚 ${officer.loyalty}`}
               </Dialog.Description>
               <ul className="trait-list" aria-label="特技">
@@ -84,6 +89,13 @@ export default function OfficerDetailDialog({
           </header>
 
           <div className="officer-dialog-body">
+            {bio !== undefined && (
+              <section className="officer-dialog-section" aria-label="生平">
+                <h3>生平</h3>
+                <p className="officer-bio">{bio}</p>
+              </section>
+            )}
+
             <section className="officer-dialog-section" aria-label="五维">
               <h3>五维</h3>
               <div className="stat-bars">

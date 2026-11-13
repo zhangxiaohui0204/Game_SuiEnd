@@ -1778,8 +1778,16 @@ img.officer-portrait {
   letter-spacing: 0.08em;
 }
 
-.officer-dialog-section[aria-label='忠诚拆解'] {
+.officer-dialog-section[aria-label='忠诚拆解'],
+.officer-dialog-section[aria-label='生平'] {
   grid-column: 1 / -1;
+}
+
+.officer-bio {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.85;
 }
 
 .apt-grid {

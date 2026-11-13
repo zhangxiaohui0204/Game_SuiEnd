@@ -46,8 +46,7 @@ function candidatePaths(
     candidates.push(manifest.scenes.main?.bySeason?.[context.season]);
   }
   if (scene === 'city' && context.terrain !== undefined) {
-    const byTerrain: Partial<Record<string, string>> | undefined =
-      manifest.scenes.city?.byTerrain;
+    const byTerrain: Partial<Record<string, string>> | undefined = manifest.scenes.city?.byTerrain;
     candidates.push(byTerrain?.[context.terrain]);
   }
 

@@ -1,6 +1,14 @@
 {
   "version": 2,
   "portraits": {
+    "bing_yuanzhen": {
+      "name": "邴元真",
+      "born": 580,
+      "ageAtStart": 37,
+      "rev": "42769154",
+      "base": "/portraits/bing_yuanzhen/base.webp",
+      "avatar": "/portraits/bing_yuanzhen/avatar.webp"
+    },
     "cen_wenben": {
       "name": "岑文本",
       "born": 595,
@@ -9,6 +17,14 @@
       "base": "/portraits/cen_wenben/base.webp",
       "avatar": "/portraits/cen_wenben/avatar.webp"
     },
+    "changsun_shunde": {
+      "name": "长孙顺德",
+      "born": 565,
+      "ageAtStart": 52,
+      "rev": "755984fa",
+      "base": "/portraits/changsun_shunde/base.webp",
+      "avatar": "/portraits/changsun_shunde/avatar.webp"
+    },
     "changsun_wuji": {
       "name": "长孙无忌",
       "born": 568,
@@ -16,6 +32,14 @@
       "rev": "3f18dae1",
       "base": "/portraits/changsun_wuji/base.webp",
       "avatar": "/portraits/changsun_wuji/avatar.webp"
+    },
+    "chen_lingying": {
+      "name": "陈棱",
+      "born": 583,
+      "ageAtStart": 34,
+      "rev": "665046da",
+      "base": "/portraits/chen_lingying/base.webp",
+      "avatar": "/portraits/chen_lingying/avatar.webp"
     },
     "cheng_yaojin": {
       "name": "程咬金",
@@ -81,6 +105,14 @@
       "base": "/portraits/fang_xuanling/base.webp",
       "avatar": "/portraits/fang_xuanling/avatar.webp"
     },
+    "fu_gongshi": {
+      "name": "辅公祏",
+      "born": 553,
+      "ageAtStart": 64,
+      "rev": "e0dbde51",
+      "base": "/portraits/fu_gongshi/base.webp",
+      "avatar": "/portraits/fu_gongshi/avatar.webp"
+    },
     "gao_shilian": {
       "name": "高士廉",
       "born": 575,
@@ -129,6 +161,14 @@
       "base": "/portraits/li_baiyao/base.webp",
       "avatar": "/portraits/li_baiyao/avatar.webp"
     },
+    "li_daozong": {
+      "name": "李道宗",
+      "born": 600,
+      "ageAtStart": 17,
+      "rev": "e3acf34f",
+      "base": "/portraits/li_daozong/base.webp",
+      "avatar": "/portraits/li_daozong/avatar.webp"
+    },
     "li_jiancheng": {
       "name": "李建成",
       "born": 589,
@@ -161,6 +201,14 @@
       "base": "/portraits/li_mi/base.webp",
       "avatar": "/portraits/li_mi/avatar.webp"
     },
+    "li_shentong": {
+      "name": "李神通",
+      "born": 571,
+      "ageAtStart": 46,
+      "rev": "ed07668c",
+      "base": "/portraits/li_shentong/base.webp",
+      "avatar": "/portraits/li_shentong/avatar.webp"
+    },
     "li_shimin": {
       "name": "李世民",
       "born": 598,
@@ -185,6 +233,14 @@
       "base": "/portraits/li_yuan/base.webp",
       "avatar": "/portraits/li_yuan/avatar.webp"
     },
+    "li_zioting": {
+      "name": "李子通",
+      "born": 568,
+      "ageAtStart": 49,
+      "rev": "12e07e4b",
+      "base": "/portraits/li_zioting/base.webp",
+      "avatar": "/portraits/li_zioting/avatar.webp"
+    },
     "liu_heita": {
       "name": "刘黑闼",
       "born": 585,
@@ -192,6 +248,14 @@
       "rev": "77829061",
       "base": "/portraits/liu_heita/base.webp",
       "avatar": "/portraits/liu_heita/avatar.webp"
+    },
+    "liu_hongji": {
+      "name": "刘弘基",
+      "born": 582,
+      "ageAtStart": 35,
+      "rev": "c0f806c5",
+      "base": "/portraits/liu_hongji/base.webp",
+      "avatar": "/portraits/liu_hongji/avatar.webp"
     },
     "liu_shili": {
       "name": "刘师立",
@@ -217,6 +281,14 @@
       "base": "/portraits/luo_shixin/base.webp",
       "avatar": "/portraits/luo_shixin/avatar.webp"
     },
+    "mai_tiezhu": {
+      "name": "麦铁杖",
+      "born": 556,
+      "ageAtStart": 61,
+      "rev": "f2cfa29d",
+      "base": "/portraits/mai_tiezhu/base.webp",
+      "avatar": "/portraits/mai_tiezhu/avatar.webp"
+    },
     "niu_jinda": {
       "name": "牛进达",
       "born": 595,
@@ -224,6 +296,14 @@
       "rev": "4db2c9a6",
       "base": "/portraits/niu_jinda/base.webp",
       "avatar": "/portraits/niu_jinda/avatar.webp"
+    },
+    "pei_ji": {
+      "name": "裴寂",
+      "born": 573,
+      "ageAtStart": 44,
+      "rev": "78fc2cae",
+      "base": "/portraits/pei_ji/base.webp",
+      "avatar": "/portraits/pei_ji/avatar.webp"
     },
     "pei_yun": {
       "name": "裴蕴",
@@ -257,6 +337,22 @@
       "base": "/portraits/shan_xiongxin/base.webp",
       "avatar": "/portraits/shan_xiongxin/avatar.webp"
     },
+    "shen_fa": {
+      "name": "沈法兴",
+      "born": 574,
+      "ageAtStart": 43,
+      "rev": "0684808c",
+      "base": "/portraits/shen_fa/base.webp",
+      "avatar": "/portraits/shen_fa/avatar.webp"
+    },
+    "shi_danai": {
+      "name": "史大奈",
+      "born": 562,
+      "ageAtStart": 55,
+      "rev": "df6b4752",
+      "base": "/portraits/shi_danai/base.webp",
+      "avatar": "/portraits/shi_danai/avatar.webp"
+    },
     "su_dingfang": {
       "name": "苏定方",
       "born": 592,
@@ -273,6 +369,14 @@
       "base": "/portraits/wang_bo/base.webp",
       "avatar": "/portraits/wang_bo/avatar.webp"
     },
+    "wang_gui": {
+      "name": "王珪",
+      "born": 571,
+      "ageAtStart": 46,
+      "rev": "2eb41b41",
+      "base": "/portraits/wang_gui/base.webp",
+      "avatar": "/portraits/wang_gui/avatar.webp"
+    },
     "wang_shichong": {
       "name": "王世充",
       "born": 570,
@@ -281,6 +385,14 @@
       "base": "/portraits/wang_shichong/base.webp",
       "avatar": "/portraits/wang_shichong/avatar.webp"
     },
+    "wang_xiongdan": {
+      "name": "王雄诞",
+      "born": 565,
+      "ageAtStart": 52,
+      "rev": "b8240a25",
+      "base": "/portraits/wang_xiongdan/base.webp",
+      "avatar": "/portraits/wang_xiongdan/avatar.webp"
+    },
     "wei_fang_yanzao": {
       "name": "房彦藻",
       "born": 592,
@@ -288,6 +400,22 @@
       "rev": "e723f155",
       "base": "/portraits/wei_fang_yanzao/base.webp",
       "avatar": "/portraits/wei_fang_yanzao/avatar.webp"
+    },
+    "wei_pei_renji": {
+      "name": "裴仁基",
+      "born": 586,
+      "ageAtStart": 31,
+      "rev": "3000b410",
+      "base": "/portraits/wei_pei_renji/base.webp",
+      "avatar": "/portraits/wei_pei_renji/avatar.webp"
+    },
+    "wei_zhang_xu": {
+      "name": "张须陀",
+      "born": 565,
+      "ageAtStart": 52,
+      "rev": "fa8f274e",
+      "base": "/portraits/wei_zhang_xu/base.webp",
+      "avatar": "/portraits/wei_zhang_xu/avatar.webp"
     },
     "wei_zheng": {
       "name": "魏征",
@@ -361,6 +489,14 @@
       "base": "/portraits/yang_guang/base.webp",
       "avatar": "/portraits/yang_guang/avatar.webp"
     },
+    "yang_yichen": {
+      "name": "杨义臣",
+      "born": 592,
+      "ageAtStart": 25,
+      "rev": "e88c0b6c",
+      "base": "/portraits/yang_yichen/base.webp",
+      "avatar": "/portraits/yang_yichen/avatar.webp"
+    },
     "yu_shinan": {
       "name": "虞世南",
       "born": 558,
@@ -377,6 +513,14 @@
       "base": "/portraits/yu_wenshu/base.webp",
       "avatar": "/portraits/yu_wenshu/avatar.webp"
     },
+    "yu_wenzhi": {
+      "name": "虞世基",
+      "born": 558,
+      "ageAtStart": 59,
+      "rev": "65feb2de",
+      "base": "/portraits/yu_wenzhi/base.webp",
+      "avatar": "/portraits/yu_wenzhi/avatar.webp"
+    },
     "yu_zhining": {
       "name": "于志宁",
       "born": 588,
@@ -392,6 +536,22 @@
       "rev": "7b2c2d19",
       "base": "/portraits/yuchi_jingde/base.webp",
       "avatar": "/portraits/yuchi_jingde/avatar.webp"
+    },
+    "zhai_rang": {
+      "name": "翟让",
+      "born": 568,
+      "ageAtStart": 49,
+      "rev": "174c5018",
+      "base": "/portraits/zhai_rang/base.webp",
+      "avatar": "/portraits/zhai_rang/avatar.webp"
+    },
+    "zhang_gongjin": {
+      "name": "张公谨",
+      "born": 590,
+      "ageAtStart": 27,
+      "rev": "26eb1b05",
+      "base": "/portraits/zhang_gongjin/base.webp",
+      "avatar": "/portraits/zhang_gongjin/avatar.webp"
     },
     "zhang_liang": {
       "name": "张亮",

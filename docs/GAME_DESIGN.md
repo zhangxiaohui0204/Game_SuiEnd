@@ -1067,7 +1067,7 @@ CivetWeb 只做“本地 Web 容器”：托管 `web/dist`、提供健康检查�
 
 **登记与缓存**：manifest v2 每人记录 `born`、`ageAtStart`、`rev`（产物内容 hash 前 8 位）；provider 输出 `/portraits/{id}/{base|avatar}.webp?v={rev}`，换图即换 URL，绕开 `/portraits/*` 的一年 `immutable` 缓存。`web/src/test/data/portraitManifest.test.ts` 用 scenario 年份复算 `ageAtStart`，防止脚本与运行时漂移。
 
-**生平简介**：`web/src/app/personnel/officerBios.json`，不进 `GameState` 与存档（旧档读入后仍能显示）。口径为籍贯、身份、617 年前后处境、最多一句结局；60–120 字，单段，不写演义情节、不写后世评价。
+**生平简介**：`web/src/app/personnel/officerBios.json`，不进 `GameState` 与存档（旧档读入后仍能显示）。覆盖全部 100 人；口径为籍贯、身份、617 年前后处境、最多一句结局，单段，不写演义情节与后世评价。核心人物 60–120 字，次要/虚构人物 45–120 字。史实无传者以「史书无传 / 生平失考 / 史传阙载 / 名不见于正史」起首，正文注明「本作设定」，不伪造史料。
 
 **重画记录**：2026-11-13 按开局年龄重画魏征（37 岁）、秦叔宝（41 岁）；此前魏征画面为 50 岁、秦叔宝为 35 岁。其余 28 张与数据偏差 ≤5 岁，保留。
 

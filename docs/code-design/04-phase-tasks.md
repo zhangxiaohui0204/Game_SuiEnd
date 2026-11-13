@@ -197,6 +197,8 @@
 | P6-02 | 人物年龄基准与生平（第一批 10 人） | `docs/qa/portrait-age-audit.md`、`officers.json` 出生年修正、manifest v2（born/ageAtStart/rev）、`?v=rev` 缓存失效、详情年龄、`officerBios.json` + `officerBios.ts`、首批 10 条生平 | P6-01 | 3    | 30 张已出图年龄审计完成；详情显示年龄与生平；旧档可读；`690 → 701 passed`，`check:arch`/`check:docs` 通过；魏征/秦叔宝重画待补 |
 | P6-03 | 立绘第三批 20 人                   | 12 贤才 + 8 势力代表；出生年前置修正（李建成/李孝恭/张亮）；20 条生平；`CREDITS`/`GAME_DESIGN`/`player-guide` 同步                                                                  | P6-02 | 2    | 累计 50/100、贤才池 20/20；base ≤180KB；manifest v2 与全量验证通过                                                             |
 
+| P6-04 | 人物生平全量化 | 补 70 条（20 名第二批立绘人物 + 50 名无立绘人物）；虚构人物统一「史书无传 + 本作设定」口径；测试改为 100/100 覆盖 | P6-03 | 1.5 | 100 条 45–120 字（核心 60+）、无 HTML、id 合法；详情全部可显示；全量验证通过 |
+
 ## 8. 依赖关系
 
 ```

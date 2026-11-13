@@ -66,8 +66,21 @@ describe('OfficerDetailDialog：年龄与生平', () => {
   });
 
   it('未登记生平的人物不渲染空区块', () => {
-    const dialog = renderOfficer('cheng_yaojin');
+    // 全部 100 人已有生平，这里用未知 id 模拟未来新增人物的缺失场景。
+    const officer = base.officers['cheng_yaojin'];
+    if (officer === undefined) {
+      throw new Error('测试夹具缺少 cheng_yaojin');
+    }
+    render(
+      <OfficerDetailDialog
+        officer={{ ...officer, id: 'unknown_officer' }}
+        state={base}
+        balance={data.balance}
+        onClose={() => undefined}
+      />
+    );
 
+    const dialog = screen.getByRole('dialog', { name: officer.name });
     expect(within(dialog).queryByRole('heading', { name: '生平' })).toBeNull();
     expect(within(dialog).getByRole('heading', { name: '五维' })).toBeTruthy();
   });

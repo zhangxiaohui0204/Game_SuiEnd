@@ -7,7 +7,7 @@
 - **P5-01 / P5-02**：1000 局基线（统一率 21.5%）+ 数值回补（→26.9%，魏/唐/夏三胜者）。
 - **P5-03 三次完整试玩（进行中）**：首轮反馈已处置两批——第一批 F5 势力选择 / F1 结算进度遮罩 / F3 敌军来袭预警 / F2 出征两步确认与召回；第二批 F7 访贤纳士（贤才池 20 人，武将池 80 → 100）/ F4 回合制文案。第三批 F6 事件扩充需存档 v3，未开工。
 - **架构治理**：`npm run check:arch` 五条架构不变量入 CI（core 纯度、确定性、data 底向依赖、core 独立、contracts 中立），并补跑测试套件；`military` / `commands` 已按职责拆分。
-- **质量基线**：全量 **587 passed**；typecheck / lint / format:check / check:arch 全绿；结算 p95 6.17ms、帧时间 p95 17.16ms；主包 207.85 kB。
+- **质量基线**：全量 **701 passed**；typecheck / lint / format:check / check:arch / check:docs 全绿；结算 p95 6.17ms、帧时间 p95 17.16ms；主包 207.85 kB；200 局模拟统一率 31.5%。
 - **待办**：P5-03 第 2/3 位试玩者、P3-09 人工签收（0/3）、P5-04 缺陷修复、P5-05 文档、P5-06 发布归档。
 
 进度与跨环境交接：`docs/PROGRESS.md`；玩家向说明：`docs/release/player-guide.md`、`docs/release/troubleshooting.md`。

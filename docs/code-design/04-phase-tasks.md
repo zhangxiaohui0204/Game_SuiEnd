@@ -194,6 +194,7 @@
 | ID | 任务 | 内容 | 依赖 | 人日 | 验收 |
 | --- | --- | --- | --- | --- | --- |
 | P6-01 | 场景背景图层（第一阶段） | `web/src/app/background/`（schema / 解析 / URL / provider / 组件）、`web/public/backgrounds/manifest.json`、`scripts/optimize-backgrounds.mjs`；`main` + `city` 两场景挂载 | P3-10 | 2 | 主菜单与城池有场景背景；缺图回落渐变不破版；`631 → 658 passed`，`check:arch`/`check:docs` 通过 |
+| P6-02 | 人物年龄基准与生平（第一批 10 人） | `docs/qa/portrait-age-audit.md`、`officers.json` 出生年修正、manifest v2（born/ageAtStart/rev）、`?v=rev` 缓存失效、详情年龄、`officerBios.json` + `officerBios.ts`、首批 10 条生平 | P6-01 | 3 | 30 张已出图年龄审计完成；详情显示年龄与生平；旧档可读；`690 → 701 passed`，`check:arch`/`check:docs` 通过；魏征/秦叔宝重画待补 |
 
 ## 8. 依赖关系
 

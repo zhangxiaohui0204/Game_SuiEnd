@@ -1058,7 +1058,7 @@ CivetWeb 只做“本地 Web 容器”：托管 `web/dist`、提供健康检查�
 - **规格**：原图 1600×2400；`base` 1024×1536 WebP ≤180KB；`avatar` 256×256 WebP ≤60KB（列表 44px 使用头像，详情/事件使用完整立绘）。个别铠甲细节多的图会降到 q40。
 - **清单**：`web/src/app/personnel/portraitManifest.json` 由 `scripts/optimize-portraits.mjs` 按原图目录增量生成，路径固定为 `/portraits/{officerId}/{base|avatar}.webp`。
 - **降级**：未列入清单的武将继续使用本地占位；图片 404 或解码失败自动回落占位，不出现破图。
-- **后续**：接入图集或透明立绘时只替换 manifest 与 provider，UI 不改；剩余 30 人（郑 12、吴 6、隋 4、夏 4、唐 3、魏 0 等）继续按每批 20 人推进，模板填充人物先做内容考据再出图。
+- **后续**：接入图集或透明立绘时只替换 manifest 与 provider，UI 不改；剩余 30 人（郑 12、吴 6、夏 5、隋 4、唐 3）继续按每批 20 人推进，模板填充人物先做内容考据再出图。
 
 #### 年龄基准（2026-11-12）
 

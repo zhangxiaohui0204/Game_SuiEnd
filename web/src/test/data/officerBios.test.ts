@@ -20,10 +20,34 @@ const FIRST_BATCH = [
   'qin_shubao'
 ];
 
+/** 第三批 20 人：12 名在野贤才 + 8 名势力代表。 */
+const BATCH3 = [
+  'yan_shigu',
+  'kong_yingda',
+  'yu_shinan',
+  'chu_liang',
+  'li_baiyao',
+  'yu_zhining',
+  'zhang_liang',
+  'niu_jinda',
+  'gongsun_wuda',
+  'xue_wanjun',
+  'liu_shili',
+  'li_junxian',
+  'li_jiancheng',
+  'li_xiaogong',
+  'duan_da',
+  'yang_gongqing',
+  'lai_hu_er',
+  'yu_wenshu',
+  'qu_tutong',
+  'liu_heita'
+];
+
 describe('officerBios.json', () => {
-  it('首批 10 人全部登记', () => {
-    expect(officerBioCount()).toBeGreaterThanOrEqual(10);
-    for (const id of FIRST_BATCH) {
+  it('首批与第三批共 30 人全部登记', () => {
+    expect(officerBioCount()).toBeGreaterThanOrEqual(30);
+    for (const id of [...FIRST_BATCH, ...BATCH3]) {
       expect(BIOS[id], `${id} 缺少生平`).toBeDefined();
     }
   });
@@ -48,7 +72,7 @@ describe('officerBios.json', () => {
   });
 
   it('未登记人物返回 undefined，不抛错', () => {
-    expect(getOfficerBio('duan_da')).toBeUndefined();
+    expect(getOfficerBio('cheng_yaojin')).toBeUndefined();
     expect(getOfficerBio('unknown_officer')).toBeUndefined();
   });
 });

@@ -14,8 +14,8 @@ describe('staticPortraitProvider', () => {
   });
 
   it('未出图人物返回占位，不产生网络请求', () => {
-    const handle = staticPortraitProvider.get('duan_da');
+    const handle = staticPortraitProvider.get('wang_xuan');
 
-    expect(handle).toEqual({ kind: 'placeholder', seed: 'duan_da' });
+    expect(handle).toEqual({ kind: 'placeholder', seed: 'wang_xuan' });
   });
 });

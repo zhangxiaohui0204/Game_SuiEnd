@@ -102,7 +102,7 @@ Vite 运行在 `http://127.0.0.1:5173/`，`/api` 代理到宿主的 `8080` 端�
 ```bash
 # Linux：需已 build web 与 host
 bash scripts/package_linux.sh build dist
-# 产物 dist/sui-end-0.1.1-linux-x64.tar.gz + .sha256
+# 产物 dist/sui-end-0.1.2-linux-x64.tar.gz + .sha256
 
 # Windows（Windows PowerShell / pwsh）
 pwsh scripts/package_windows.ps1 -BuildDir build -OutDir dist

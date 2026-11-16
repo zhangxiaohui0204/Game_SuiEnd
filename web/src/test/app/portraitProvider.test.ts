@@ -13,9 +13,10 @@ describe('staticPortraitProvider', () => {
     expect(handle.avatarUrl).toMatch(/^\/portraits\/li_yuan\/avatar\.webp\?v=[0-9a-f]{8}$/);
   });
 
-  it('未出图人物返回占位，不产生网络请求', () => {
-    const handle = staticPortraitProvider.get('wang_xuan');
+  it('未登记人物返回占位，不产生网络请求', () => {
+    // 全部 100 人已出图，用未知 id 覆盖未来新增人物的缺失场景。
+    const handle = staticPortraitProvider.get('unknown_officer');
 
-    expect(handle).toEqual({ kind: 'placeholder', seed: 'wang_xuan' });
+    expect(handle).toEqual({ kind: 'placeholder', seed: 'unknown_officer' });
   });
 });

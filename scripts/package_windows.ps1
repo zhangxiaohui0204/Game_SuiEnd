@@ -60,6 +60,7 @@ try {
   New-Item -ItemType Directory -Force -Path (Join-Path $Stage "docs") | Out-Null
   Copy-Item (Join-Path $Root "docs/release/player-guide.md") (Join-Path $Stage "docs/player-guide.md")
   Copy-Item (Join-Path $Root "docs/release/troubleshooting.md") (Join-Path $Stage "docs/troubleshooting.md")
+  Copy-Item (Join-Path $Root "docs/release/save-migration.md") (Join-Path $Stage "docs/save-migration.md")
   New-Item -ItemType File -Force -Path (Join-Path $Stage "saves/.keep") | Out-Null
 
   if (-not $SkipSmoke) {

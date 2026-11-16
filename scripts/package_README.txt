@@ -128,6 +128,7 @@ exe 没有数字签名，这是正常现象，不是病毒。
   docs/               玩家文档
     player-guide.md     操作说明（玩法、界面、规则）
     troubleshooting.md  故障排查（启动、存档、页面异常）
+    save-migration.md   存档迁移说明（手动复制 / 工具 / 固定目录）
   logs/               运行日志，首次启动自动创建
   README.txt          本文件
   迁移存档.bat        双击把旧版本存档迁移到当前版本（见下方说明）
@@ -141,7 +142,7 @@ exe 没有数字签名，这是正常现象，不是病毒。
   saves/slot2.json / slot2.meta.json
   saves/slot3.json / slot3.meta.json
 
-升级版本时不会自动读取旧目录的存档，按下面三步做：
+升级版本时不会自动读取旧目录的存档，按下面三步做（详见 docs\save-migration.md）：
 
   1. 把新版本解压到一个新文件夹，旧版本先不要删；
   2. 双击新文件夹里的「迁移存档.bat」：它会自动找到同一层目录下

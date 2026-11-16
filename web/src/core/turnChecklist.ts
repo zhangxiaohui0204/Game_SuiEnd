@@ -11,11 +11,13 @@
  * 预测与结算共用 economy.forecastCityMonth / garrisonFoodCost，不复制公式。
  */
 import type { Balance, City } from '../data/schemas';
+import { deriveBorderThreats, worstThreatByCity, type BorderThreat } from './borderIntel';
 import { hasActedThisMonth, validGovernorOf } from './city';
 import { forecastCityMonth, garrisonFoodCost, seasonOfMonth } from './economy';
 import type { GameState } from './types';
 
-export type ChecklistKind = 'foodShortage' | 'arrears' | 'unactedCity' | 'vacantGovernor';
+export type ChecklistKind =
+  'foodShortage' | 'arrears' | 'unactedCity' | 'vacantGovernor' | 'borderThreat';
 export type ChecklistSeverity = 'critical' | 'warning';
 
 export interface TurnChecklistItem {
@@ -37,9 +39,23 @@ function hasValidGovernor(state: GameState, city: City): boolean {
   return validGovernorOf(state, city) !== null;
 }
 
+/** 边境预警文案：情报不足时只给倍数，避免把 1 级情报写成精确兵力。 */
+function borderMessage(threat: BorderThreat): string {
+  const where = `${threat.cityName}：邻城 ${threat.enemyFactionName}·${threat.enemyCityName}`;
+  if (threat.ownTroops <= 0) {
+    return `${where} 无我方守军，结束回合前请补防`;
+  }
+  if (threat.enemyTroops !== null) {
+    return `${where} 兵力 ${threat.enemyTroops}，我方守备 ${threat.ownTroops}`;
+  }
+  const ratio = threat.ratio === null ? '不明' : `${threat.ratio} 倍`;
+  return `${where} 兵力约为我方 ${ratio}，守备 ${threat.ownTroops}`;
+}
+
 export function buildTurnChecklist(state: GameState, balance: Balance): TurnChecklist {
   const season = seasonOfMonth(state.date.month);
   const items: TurnChecklistItem[] = [];
+  const borderByCity = worstThreatByCity(deriveBorderThreats(state));
 
   for (const city of Object.values(state.cities)) {
     if (city.factionId !== state.playerFactionId) {
@@ -85,6 +101,18 @@ export function buildTurnChecklist(state: GameState, balance: Balance): TurnChec
         severity: 'warning',
         cityId: city.id,
         message: `${city.name}：太守空缺或不在本城`
+      });
+    }
+
+    // 边境高风险只报最高一条，避免每城 3–4 个邻城把清单刷满。
+    const border = borderByCity.get(city.id);
+    if (border !== undefined && border.risk === 'high') {
+      items.push({
+        id: `borderThreat:${city.id}`,
+        kind: 'borderThreat',
+        severity: 'warning',
+        cityId: city.id,
+        message: borderMessage(border)
       });
     }
   }

@@ -16,6 +16,7 @@ import PersonnelPanel from '../personnel/PersonnelPanel';
 import { formatNumber, formatWan } from '../format';
 import { useGameStore } from '../store/gameStore';
 import DomesticPanel from './DomesticPanel';
+import IntelPanel from './IntelPanel';
 
 const TABS = [
   { value: 'overview', label: '概览' },
@@ -43,20 +44,6 @@ const TERRAIN_LABELS: Record<City['terrain'], string> = {
   pass: '关隘',
   desert: '荒漠'
 };
-
-interface TabPlaceholderProps {
-  title: string;
-  task: string;
-}
-
-function TabPlaceholder({ title, task }: TabPlaceholderProps) {
-  return (
-    <div className="tab-placeholder">
-      <h3>{title}</h3>
-      <p className="muted">{task} 接入完整交互；当前版本只保留占位。</p>
-    </div>
-  );
-}
 
 interface CityDrawerProps {
   cityId: string;
@@ -204,7 +191,15 @@ export default function CityDrawer({ cityId, onClose, onSelectCity }: CityDrawer
               </Tabs.Content>
 
               <Tabs.Content value="intel" className="city-tab-panel">
-                <TabPlaceholder title="情报" task="P2 情报系统" />
+                {isOwn ? (
+                  // 情报 0 级时不显示敌方数字，只给「情报不足」，避免透视 AI 城池。
+                  <IntelPanel city={city} />
+                ) : (
+                  <div className="tab-placeholder">
+                    <h3>情报</h3>
+                    <p className="muted">情报不足：非本势力城池只能看到概览。</p>
+                  </div>
+                )}
               </Tabs.Content>
             </Tabs.Root>
           </div>

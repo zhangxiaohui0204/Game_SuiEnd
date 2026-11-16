@@ -55,6 +55,21 @@ describe('CityDrawer', () => {
     }
   });
 
+  it('情报页列出接壤敌城的兵力倍数、我方守备与风险', async () => {
+    const user = userEvent.setup();
+    render(<GameShell initialCityId="taiyuan" />);
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('tab', { name: '情报' }));
+
+    const panel = within(dialog);
+    expect(panel.getByText(/周边接壤敌城/)).toBeTruthy();
+    // 太原接壤洺州 / 上党（夏），情报等级 1 时只给倍数，不给精确兵力。
+    expect(panel.getByText('洺州')).toBeTruthy();
+    expect(panel.getAllByText(/我方守备/).length).toBeGreaterThan(0);
+    expect(panel.getAllByText(/约 .* 倍/).length).toBeGreaterThan(0);
+  });
+
   it('选择开垦后显示消耗与属性变化预览，默认执行人为太守', async () => {
     const user = userEvent.setup();
     render(<GameShell initialCityId="taiyuan" />);

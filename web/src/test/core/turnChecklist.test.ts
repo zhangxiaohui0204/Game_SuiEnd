@@ -94,6 +94,25 @@ describe('结束回合检查清单（纯函数）', () => {
     expect(acted).toHaveLength(0);
   });
 
+  it('邻城兵力压过守备时给出边境敌情提示', () => {
+    const game = {
+      ...base,
+      cities: {
+        ...base.cities,
+        // 河东守备 1000，邻城洛阳（郑）12000，兵力比 12 倍，应触发高风险提示。
+        hedong: { ...base.cities.hedong, garrison: 1000 }
+      }
+    };
+
+    const checklist = buildTurnChecklist(game, data.balance);
+    const item = checklist.optional.find(
+      (entry) => entry.kind === 'borderThreat' && entry.cityId === 'hedong'
+    );
+
+    expect(item?.message).toContain('河东');
+    expect(item?.message).toContain('洛阳');
+  });
+
   it('太守空缺时提示任免', () => {
     const game = {
       ...base,

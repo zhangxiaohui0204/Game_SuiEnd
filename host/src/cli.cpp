@@ -80,6 +80,8 @@ bool parseOptions(int argc, char** argv, Options& out, std::string& error) {
 
     if (arg == "--no-browser") {
       out.noBrowser = true;
+    } else if (arg == "--portable") {
+      out.portable = true;
     } else if (arg == "--dev") {
       out.dev = true;
     } else if (arg == "--help" || arg == "-h") {
@@ -100,7 +102,10 @@ void printUsage() {
       << "用法：sui-end-host [选项]\n\n"
       << "  --port <端口>       起始端口，默认 8080；占用时自动尝试后 10 个\n"
       << "  --root <目录>       静态资源目录，默认 <可执行文件>/web\n"
-      << "  --saves <目录>      存档目录，默认 <可执行文件>/saves\n"
+      << "  --saves <目录>      存档目录，优先级最高\n"
+      << "  --portable          便携模式：存档放 <可执行文件>/saves\n"
+      << "                      默认存档目录：Windows %LOCALAPPDATA%/SuiEnd/saves，\n"
+      << "                      Linux ~/.local/share/sui-end/saves，macOS ~/Library/Application Support/SuiEnd/saves\n"
       << "  --no-browser        不自动打开浏览器\n"
       << "  --dev               开发模式（禁用静态缓存）\n"
       << "  --log-level <级别>  debug|info|warn|error，默认 info\n"

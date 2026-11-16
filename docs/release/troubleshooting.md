@@ -10,7 +10,7 @@
 
 1. 页面打不开？→ 确认 8080–8090 无其他程序占用，再看日志。
 2. 像是旧版本？→ 刷新，或 Ctrl+F5 强制刷新；仍无效检查 `web/` 目录是否完整。
-3. 存档异常？→ 主菜单看槽位是否标注损坏；`saves/` 里 `slotN.json` 与 `slotN.meta.json` 是否成对。
+3. 存档异常？→ 主菜单看槽位是否标注损坏；存档目录（默认 `%LOCALAPPDATA%\SuiEnd\saves`，主菜单底部有路径）里 `slotN.json` 与 `slotN.meta.json` 是否成对。
 
 ---
 
@@ -75,7 +75,7 @@
 
 前端在反序列化时做九步校验（JSON → format → 版本一致 → meta → 校验和 → 迁移 → 形状 → 不变式 → 深冻结），任一步失败即判定损坏并拒绝加载，不会产生半初始化状态。
 
-处理：主菜单对该槽位做**二次确认删除**，或手动删除 `saves/slotN.json` 与 `saves/slotN.meta.json`。
+处理：主菜单对该槽位做**二次确认删除**，或手动删除存档目录下的 `slotN.json` 与 `slotN.meta.json`（默认 `%LOCALAPPDATA%\SuiEnd\saves`，便携模式为 exe 同级 `saves/`）。
 
 ### 3.2 主菜单显示「版本过高」
 
@@ -97,7 +97,7 @@
 
 ### 3.6 想从头开始
 
-删除 `saves/` 目录即可（或只删对应槽位的两个文件）。
+删除存档目录下对应槽位的两个文件即可（默认 `%LOCALAPPDATA%\SuiEnd\saves`；便携模式为 exe 同级 `saves/`）。
 
 ---
 
@@ -131,7 +131,7 @@
 
 1. 势力与游戏内年月；
 2. 截图或可复现步骤；
-3. `saves/slotN.json` + `saves/slotN.meta.json`；
+3. 存档目录中的 `slotN.json` + `slotN.meta.json`（默认 `%LOCALAPPDATA%\SuiEnd\saves`）；
 4. `logs/` 下对应时间的日志文件。
 
 ---

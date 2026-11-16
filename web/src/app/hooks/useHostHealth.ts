@@ -5,6 +5,8 @@ export interface HostInfo {
   app: string;
   status: string;
   version: string;
+  /** 宿主实际使用的存档目录，用于主菜单提示；旧宿主可能不返回。 */
+  saveDir?: string;
 }
 
 export type HostProbe =

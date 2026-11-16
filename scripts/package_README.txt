@@ -111,7 +111,8 @@ exe 没有数字签名，这是正常现象，不是病毒。
   --port 9000        指定端口（默认 8080，被占用会自动试 8081–8090）
   --no-browser       只启动服务，不自动开浏览器
   --root <目录>      静态资源目录，默认 exe 同级 web/
-  --saves <目录>     存档目录，默认 exe 同级 saves/
+  --saves <目录>     存档目录（优先级最高）
+  --portable         便携模式：存档放 exe 同级 saves/
   --help             查看全部参数
 
 注意：--root / --saves 只支持英文（ASCII）路径。
@@ -124,38 +125,44 @@ exe 没有数字签名，这是正常现象，不是病毒。
 
   sui-end-host.exe    本地宿主（只监听 127.0.0.1，不对外网开放）
   web/                游戏前端资源，请勿删除
-  saves/              存档目录（3 个槽位，每槽 json + meta）
+  saves/              便携模式存档目录（默认存档在用户目录，见下）
   docs/               玩家文档
     player-guide.md     操作说明（玩法、界面、规则）
     troubleshooting.md  故障排查（启动、存档、页面异常）
     save-migration.md   存档迁移说明（手动复制 / 工具 / 固定目录）
   logs/               运行日志，首次启动自动创建
   README.txt          本文件
-  迁移存档.bat        双击把旧版本存档迁移到当前版本（见下方说明）
+  BUILD_INFO.txt      版本与包内文件校验和
+  迁移存档.bat        备用：手动迁移存档（便携模式或异常情况）
   migrate-saves.ps1   迁移脚本，由上面的 bat 调用
 
 
 存档说明
 --------
 
-  saves/slot1.json / slot1.meta.json
-  saves/slot2.json / slot2.meta.json
-  saves/slot3.json / slot3.meta.json
+默认存档目录（推荐，升级不丢）：
 
-升级版本时不会自动读取旧目录的存档，按下面三步做（详见 docs\save-migration.md）：
+  Windows  %LOCALAPPDATA%\SuiEnd\saves
+  Linux    ~/.local/share/sui-end/saves
+  macOS    ~/Library/Application Support/SuiEnd/saves
 
-  1. 把新版本解压到一个新文件夹，旧版本先不要删；
-  2. 双击新文件夹里的「迁移存档.bat」：它会自动找到同一层目录下
-     旧版本的 saves，把存档复制过来；覆盖前会把原存档备份到
-     saves\backup-时间戳\；
-  3. 启动 sui-end-host.exe，选槽界面即可看到旧存档。
+每个槽位两个文件：slotN.json 与 slotN.meta.json。
 
-也可以手动把旧包的 saves 文件夹整体复制到新包根目录。
-迁移工具只复制、不删除；确认新版本能续档后再删旧文件夹。
+升级步骤（不需要手动搬存档）：
 
-更稳妥的做法：用 --saves 指向一个固定目录（如 D:\SuiEndSaves），
-所有版本共用同一份存档，以后换包不用迁移（路径需为英文）。
-损坏档会在主菜单提示删除；想从头开始，直接删掉 saves/ 目录。
+  1. 关闭正在运行的游戏；
+  2. 把新版本 zip 解压到原游戏目录，提示同名文件时选「全部替换」；
+  3. 重新启动 sui-end-host.exe。
+
+存档在用户目录，不在游戏目录里，解压覆盖不会动到它。
+如果第一次运行新版时用户目录还没有存档，程序会自动从 exe/saves
+或同层旧版本目录导入一次（只复制，不覆盖、不删除）。
+
+便携模式：加 --portable，存档放 exe 同级 saves/；此时升级请把旧
+saves 文件夹复制到新包，或运行「迁移存档.bat -Portable」。
+
+其他：--saves 可指向固定目录（需英文路径）；主菜单会显示实际存档
+路径。损坏档会在主菜单提示删除；想从头开始，删掉对应存档文件即可。
 
 
 常见问题

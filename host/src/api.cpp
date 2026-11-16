@@ -28,12 +28,41 @@ int sendJson(mg_connection* conn, const std::string& body) {
   return 200;
 }
 
+std::string jsonEscape(const std::string& text) {
+  std::string out;
+  out.reserve(text.size() + 8);
+  for (const char ch : text) {
+    switch (ch) {
+      case '"':
+        out += "\\\"";
+        break;
+      case '\\':
+        out += "\\\\";
+        break;
+      case '\n':
+        out += "\\n";
+        break;
+      case '\r':
+        out += "\\r";
+        break;
+      case '\t':
+        out += "\\t";
+        break;
+      default:
+        out += ch;
+        break;
+    }
+  }
+  return out;
 }
 
-int health(mg_connection* conn, void*) {
+}
+
+int health(mg_connection* conn, void* cbdata) {
+  const auto* saveDir = static_cast<const std::string*>(cbdata);
   const std::string body =
-      std::string("{\"app\":\"sui-end\",\"status\":\"ok\",\"version\":\"") +
-      kVersion + "\"}";
+      std::string("{\"app\":\"sui-end\",\"status\":\"ok\",\"version\":\"") + kVersion +
+      "\",\"saveDir\":\"" + jsonEscape(saveDir != nullptr ? *saveDir : "") + "\"}";
   return sendJson(conn, body);
 }
 

@@ -399,6 +399,9 @@ export default function MainMenu() {
               宿主：{probe.state === 'ok' ? `v${probe.data.version}` : '未连接'}
               {probe.state === 'error' && `（${probe.message}）`}
             </p>
+            {probe.state === 'ok' && probe.data.saveDir !== undefined && (
+              <p className="muted save-path">存档：{probe.data.saveDir}</p>
+            )}
           </aside>
         </section>
 

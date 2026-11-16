@@ -150,7 +150,7 @@ cmake --build build -j
 ```
 
 浏览器打开 `http://127.0.0.1:8080/`（端口占用会自动尝试 8081–8090）。
-宿主首次启动会在可执行文件旁创建 `saves/`；冒烟测试可用 `--saves <临时目录>` 隔离存档。
+宿主首次启动会在用户数据目录创建 `saves/`（Windows `%LOCALAPPDATA%\SuiEnd\saves`），`--portable` 可改回可执行文件旁；冒烟测试可用 `--saves <临时目录>` 隔离存档。
 
 开发模式：
 
@@ -1184,6 +1184,15 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - **文档**：`CREDITS.md` 增第五批 30 人表与出生年登记；`GAME_DESIGN §8.2` 名单与「全部 100 人已出图」；`player-guide` 改为全部武将均有立绘；`04-phase-tasks` 增 P6-06；审计文档补第五批说明。
 - **后续**：立绘不再有缺口；模板角色若做内容考据（改名/补设定），重画对应单张即可。
 
+## 6.67 存档外置与无感升级（2026-11-16，0.1.7）
+
+- **存档位置**：默认改为用户数据目录（Windows `%LOCALAPPDATA%\SuiEnd\saves`、Linux `~/.local/share/sui-end/saves`、macOS `~/Library/Application Support/SuiEnd/saves`），与游戏目录分离；`--portable` 保留 exe 同级，`--saves` 仍为最高优先级。
+- **自动导入**：默认目录内没有 `slot*.json` 时，首次启动从 `exe/saves` 或同层 `sui-end-*-windows-x64/saves` 取最新一份复制进来，只复制、不覆盖、不删除；日志记录来源与文件数。
+- **可见性**：`/api/health` 新增 `saveDir`，主菜单底部显示版本与存档路径。
+- **分发**：打包默认只产出单个 zip，不再生成独立 `.sha256`；包内新增 `BUILD_INFO.txt`（版本、构建时间、exe 与 web/index 的 SHA256）。需要发布页校验和时用 `package_windows.ps1 -WithChecksum`。
+- **升级流程**：关闭游戏 → 解压新包覆盖原目录 → 重启；存档在用户目录，覆盖不会影响。`save-migration.md`、`player-guide`、`README.txt`、`troubleshooting` 已按新路径改写。
+- **验证**：全量 701 passed；typecheck / lint / check:arch / check:docs / format 全绿；0.1.7 包解压后与 0.1.6 同层，自动导入 slot1 并成功读取；`/api/health` 返回 `version=0.1.7` 与用户目录路径。
+
 ## 7. 已知缺口与风险
 
 - P1-06 ~ P1-09 已做真实浏览器走查（抽屉、内政、结算、日志、人事、军事编成/出征/战报）；P1-10c 选槽/自动存档目前只有组件测试，真实浏览器走查待复跑；60fps 已在 P4-07 实测（见下）。
@@ -1225,7 +1234,7 @@ Code Review（4 发现，无阻塞项）后的三项跟进：
 - 旧宿主 × 新前端属混合版本：宿主白名单为 `[1, 2]`，前端写 v2 需配套升级宿主，否则写档返回 HTTP 400；本仓前后端同构建可规避。
 - 新增存档版本时需同时登记：`SAVE_VERSION`、`MIGRATIONS[n]`、宿主 `kMaxSaveVersion`、`saveMigration.test.ts` 矩阵，四处缺一即版本链断裂。
 - `GET /api/saves` 返回 `summary`（即 `.meta.json` 内容）；若全量档存在但摘要缺失/损坏，返回 `summaryMissing:true`，前端需允许删除重写。
-- 存档目录默认在可执行文件旁；测试/多实例可用 `--saves` 指向独立目录。
+- 存档默认在用户数据目录（Windows `%LOCALAPPDATA%\SuiEnd\saves`），与游戏目录分离；`--portable` 改回 exe 同级，测试/多实例用 `--saves` 指向独立目录。
 - 槽位缩略图当前固定为空字符串，卡片用势力色首字占位；WebP 截图生成留到 P4 打磨。
 - 游玩时长以 `Date.now()` 在 UI 层累计（不参与规则与随机数）；读档沿用 `meta.playtimeSec`，重存保留原 `createdAt`。
 - 删除槽位只允许在主菜单（未开局）操作；对局中返回主菜单不会自动写档，未结算的改动可能丢失。

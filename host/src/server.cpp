@@ -60,6 +60,7 @@ bool Server::start(const Options& options, const std::filesystem::path& root,
   if (!saves_) {
     return false;
   }
+  saveDirUtf8_ = savesDir.u8string();
 
   std::error_code canonicalEc;
   staticRoot_ = std::filesystem::weakly_canonical(root, canonicalEc);
@@ -93,7 +94,7 @@ bool Server::start(const Options& options, const std::filesystem::path& root,
       continue;
     }
 
-    mg_set_request_handler(context, "/api/health", api::health, this);
+    mg_set_request_handler(context, "/api/health", api::health, &saveDirUtf8_);
     mg_set_request_handler(context, "/api/version", api::version, this);
     mg_set_request_handler(context, "/api/saves", saves::handle, saves_.get());
     // 静态资源兜底：/api/* 已由上面的精确/前缀 handler 优先命中。

@@ -3,19 +3,29 @@
 # 用法：双击「迁移存档.bat」，或
 #   powershell -NoProfile -ExecutionPolicy Bypass -File migrate-saves.ps1 [-Source <旧包目录>]
 param(
-  [string]$Source = ""
+  [string]$Source = "",
+  [switch]$Portable
 )
 
 $ErrorActionPreference = "Stop"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 
 $Root = Split-Path -Parent $PSCommandPath
-$Target = Join-Path $Root "saves"
+$Target =
+  if ($Portable) {
+    Join-Path $Root "saves"
+  } else {
+    Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "SuiEnd\saves"
+  }
+if ([string]::IsNullOrWhiteSpace($Target)) {
+  $Target = Join-Path $Root "saves"
+}
 New-Item -ItemType Directory -Force -Path $Target | Out-Null
 
 Write-Host ""
-Write-Host "隋末·天下 存档迁移"
+Write-Host "隋末·天下 存档迁移（备用工具）"
 Write-Host "--------------------"
+Write-Host "目标：$Target"
 
 $Candidates = @()
 if ($Source -ne "") {

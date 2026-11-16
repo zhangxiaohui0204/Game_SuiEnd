@@ -5,6 +5,7 @@ add_executable(sui-end-host
   src/static_files.cpp
   src/api.cpp
   src/saves.cpp
+  src/paths.cpp
   src/platform.cpp
   src/log.cpp
 )

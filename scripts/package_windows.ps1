@@ -3,7 +3,9 @@
 param(
   [string]$BuildDir = "build",
   [string]$OutDir = "dist",
-  [switch]$SkipSmoke
+  [switch]$SkipSmoke,
+  # 默认只分发一个 zip；需要发布页校验和时再加 -WithChecksum。
+  [switch]$WithChecksum
 )
 
 $ErrorActionPreference = "Stop"
@@ -90,6 +92,22 @@ try {
     }
   }
 
+  # 单文件分发：把版本与包内关键文件的校验和写进 BUILD_INFO.txt。
+  $HostHash = (Get-FileHash -Algorithm SHA256 (Join-Path $Stage "sui-end-host.exe")).Hash.ToLowerInvariant()
+  $IndexPath = Join-Path $Stage "web/index.html"
+  $IndexHash =
+    if (Test-Path $IndexPath) { (Get-FileHash -Algorithm SHA256 $IndexPath).Hash.ToLowerInvariant() } else { "" }
+  $InfoLines = @(
+    "project=sui-end",
+    "version=$Version",
+    "buildDate=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')) UTC",
+    "hostSha256=$HostHash",
+    "webIndexSha256=$IndexHash",
+    "saveDir=Windows: %LOCALAPPDATA%\SuiEnd\saves; Linux: ~/.local/share/sui-end/saves; --portable/--saves override",
+    "upgrade=stop game, extract package over old folder, start again; saves live outside the package and are kept"
+  )
+  $InfoLines | Set-Content -Encoding ascii (Join-Path $Stage "BUILD_INFO.txt")
+
   if (Test-Path $Archive) { Remove-Item -Force $Archive }
   # 不用 Compress-Archive：Windows PowerShell 5.1 写出的条目名是反斜杠（web\assets\x.js），
   # 不符合 ZIP 规范，Linux unzip 会解成一个名字里带反斜杠的文件。这里显式写正斜杠条目。
@@ -105,8 +123,10 @@ try {
   } finally {
     $Zip.Dispose()
   }
-  $Hash = (Get-FileHash -Algorithm SHA256 $Archive).Hash.ToLowerInvariant()
-  "$Hash  $StageName.zip" | Set-Content -Encoding ascii "$Archive.sha256"
+  if ($WithChecksum) {
+    $Hash = (Get-FileHash -Algorithm SHA256 $Archive).Hash.ToLowerInvariant()
+    "$Hash  $StageName.zip" | Set-Content -Encoding ascii "$Archive.sha256"
+  }
 } finally {
   # 压缩后才还原：玩家存档只留在运行目录，不进发布包。
   # 放在 finally 里：打包中途失败时也要把存档放回，避免玩家启动游戏看到空槽。
@@ -123,4 +143,8 @@ try {
 }
 
 Write-Host "Windows 包：$Archive"
-Write-Host "校验和：$Archive.sha256"
+if ($WithChecksum) {
+  Write-Host "校验和：$Archive.sha256"
+} else {
+  Write-Host "校验和：包内 BUILD_INFO.txt（未生成独立 .sha256）"
+}

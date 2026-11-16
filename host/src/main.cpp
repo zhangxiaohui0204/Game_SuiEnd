@@ -1,5 +1,6 @@
 #include "cli.h"
 #include "log.h"
+#include "paths.h"
 #include "platform.h"
 #include "server.h"
 #include "static_files.h"
@@ -33,12 +34,17 @@ int main(int argc, char** argv) {
   const std::filesystem::path exeDir = executableDir(argc > 0 ? argv[0] : nullptr);
   const std::filesystem::path root =
       options.root.empty() ? exeDir / "web" : std::filesystem::absolute(options.root);
-  options.savesDir = options.savesDir.empty() ? exeDir / "saves"
-                                             : std::filesystem::absolute(options.savesDir);
+  const paths::SaveDirInfo saveInfo =
+      paths::prepareSaveDir(exeDir, options.savesDir, options.portable);
+  options.savesDir = saveInfo.dir;
 
   Logger::instance().init(exeDir / "logs", parseLogLevel(options.logLevel));
   Logger::instance().info(std::string("隋末·天下 宿主 v") + kVersion + " (" + kBuildDate + ")");
   Logger::instance().info("存档目录：" + options.savesDir.u8string());
+  if (!saveInfo.importedFrom.empty()) {
+    Logger::instance().info("已从 " + saveInfo.importedFrom.u8string() + " 导入 " +
+                            std::to_string(saveInfo.importedFiles) + " 个存档文件");
+  }
 
   if (!validateRoot(root, error)) {
     Logger::instance().error(error);

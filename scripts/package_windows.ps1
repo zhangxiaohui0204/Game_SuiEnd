@@ -53,6 +53,9 @@ try {
   Copy-Item $HostExe (Join-Path $Stage "sui-end-host.exe")
   Copy-Item (Join-Path $Web "*") (Join-Path $Stage "web") -Recurse -Force
   Copy-Item (Join-Path $Root "scripts/package_README.txt") (Join-Path $Stage "README.txt")
+  # 升级迁移：玩家把新旧版本解压到同一层后，双击即可把旧 saves 复制过来。
+  Copy-Item (Join-Path $Root "scripts/migrate_saves.ps1") (Join-Path $Stage "migrate-saves.ps1")
+  Copy-Item (Join-Path $Root "scripts/migrate_saves.bat") (Join-Path $Stage "迁移存档.bat")
   # 玩家向文档（P5-05）：操作说明与故障排查随包分发
   New-Item -ItemType Directory -Force -Path (Join-Path $Stage "docs") | Out-Null
   Copy-Item (Join-Path $Root "docs/release/player-guide.md") (Join-Path $Stage "docs/player-guide.md")

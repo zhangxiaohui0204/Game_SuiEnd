@@ -2003,6 +2003,36 @@ img.officer-portrait {
   margin-top: 16px;
 }
 
+.battle-report-empty {
+  margin: 16px 0 0;
+}
+
+.battle-report-fold {
+  margin-top: 16px;
+}
+
+/* 天下战事折叠条：实线卡片之外单独一条虚线入口，视觉上弱于己方战报。 */
+.battle-report-fold-toggle {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px dashed rgba(200, 168, 106, 0.32);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.battle-report-fold-toggle:hover,
+.battle-report-fold-toggle[aria-expanded='true'] {
+  border-color: rgba(200, 168, 106, 0.6);
+  color: var(--gold-bright);
+}
+
 .battle-report {
   padding: 14px;
   border: 1px solid var(--line);

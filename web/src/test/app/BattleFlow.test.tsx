@@ -140,6 +140,84 @@ describe('P3-04 战前/战报/俘虏', () => {
     expect(onOpenCaptives).toHaveBeenCalledTimes(1);
   });
 
+  it('我方战报直接展开，他国战事默认折叠在「天下战事」里', async () => {
+    const user = userEvent.setup();
+    const own = sampleReport();
+    const foreign: BattleReport = {
+      ...sampleReport(),
+      id: 'battle-2',
+      cityId: 'liyang',
+      cityName: '黎阳',
+      attackerFactionId: 'wei',
+      attackerFactionName: '魏',
+      attackerLeaderId: 'li_mi',
+      attackerLeaderName: '李密',
+      defenderFactionId: 'xia',
+      defenderFactionName: '夏',
+      capturedOfficerIds: [],
+      lines: ['魏军攻黎阳']
+    };
+
+    render(<BattleReportDialog reports={[own, foreign]} onClose={() => undefined} />);
+
+    const dialog = screen.getByRole('dialog', { name: '战报' });
+    expect(within(dialog).getByText(/我方 1 场/)).toBeTruthy();
+    expect(within(dialog).getByText(/李世民/)).toBeTruthy();
+
+    const toggle = within(dialog).getByRole('button', { name: /天下战事 · 1 场/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(within(dialog).queryByText(/李密/)).toBeNull();
+
+    await user.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(within(dialog).getByText(/李密/)).toBeTruthy();
+  });
+
+  it('我方守城的战报同样直接展开，且不出现天下战事入口', () => {
+    const defending: BattleReport = {
+      ...sampleReport(),
+      id: 'battle-4',
+      cityId: 'taiyuan',
+      cityName: '太原',
+      attackerFactionId: 'xia',
+      attackerFactionName: '夏',
+      attackerLeaderId: 'liu_heita',
+      attackerLeaderName: '刘黑闼',
+      defenderFactionId: 'tang',
+      defenderFactionName: '唐',
+      winner: 'defender',
+      cityCaptured: false,
+      capturedOfficerIds: []
+    };
+
+    render(<BattleReportDialog reports={[defending]} onClose={() => undefined} />);
+
+    const dialog = screen.getByRole('dialog', { name: '战报' });
+    expect(within(dialog).getByText(/我方 1 场/)).toBeTruthy();
+    expect(within(dialog).getByText(/刘黑闼/)).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: /天下战事/ })).toBeNull();
+  });
+
+  it('只有他国战事时提示本月无己方战事', () => {
+    const foreign: BattleReport = {
+      ...sampleReport(),
+      id: 'battle-3',
+      attackerFactionId: 'wei',
+      attackerFactionName: '魏',
+      attackerLeaderId: 'li_mi',
+      attackerLeaderName: '李密',
+      defenderFactionId: 'xia',
+      defenderFactionName: '夏',
+      capturedOfficerIds: []
+    };
+
+    render(<BattleReportDialog reports={[foreign]} onClose={() => undefined} />);
+
+    const dialog = screen.getByRole('dialog', { name: '战报' });
+    expect(within(dialog).getByText('本月没有己方参战的战斗。')).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: /天下战事 · 1 场/ })).toBeTruthy();
+  });
+
   it('俘虏弹窗提供招降/收押/释放/处决，释放需确认', async () => {
     addCaptive();
     const user = userEvent.setup();

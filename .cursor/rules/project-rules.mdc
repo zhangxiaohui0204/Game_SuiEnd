@@ -116,3 +116,25 @@ npm run sim -- --games=200 --max-years=15   # 平衡复核
   升级；版本过旧（`version < SAVE_VERSION`）必须由迁移链逐级升级，缺步骤即 `corrupt`，
   不得静默丢弃、不得覆盖用户存档。
 - 触发存档兼容变更的提交，标题必须显式写出新的 `SAVE_VERSION` 值，便于回溯与回滚判断。
+
+## 10. 版本级更新必须打 tag
+
+> 发布包与源码必须能互相回指：玩家报的 exe 版本要能一步定位到仓库状态。
+> 现状是反例——`git tag` 只有 `v0.1.1`，而 0.1.5 / 0.1.6 / 0.1.7 三次发布只有提交信息与
+> `PROGRESS.md §6.x` 的手记，回溯全靠人肉翻日志。
+
+**什么算版本级更新**（命中任一即适用）：
+
+- 修改 `CMakeLists.txt` 的 `project(sui_end VERSION x.y.z)`；
+- 生成带版本号的发布包（`dist/sui-end-x.y.z-*`）；
+- 变更存档 `SAVE_VERSION` 且随发布包交付。
+
+**要求**：
+
+1. **命名**：`vMAJOR.MINOR.PATCH`（如 `v0.1.8`），且与 `CMakeLists.txt`、`web/package.json` 的版本号一致；不一致则先统一版本号再打 tag。
+2. **必须是 annotated tag**：`git tag -a v0.1.8 -m "sui-end 0.1.8"`。禁止轻量 tag——发布需要作者/日期/说明可追溯。
+3. **顺序固定**：全量测试（`typecheck` / `test` / `lint` / `format:check` / `check:arch` / `check:docs`）+ 发布包冒烟通过 → 提交并推送 → 再打 tag → `git push origin v0.1.8`。tag 只能指向**已推送**的提交。
+4. **已发布的 tag 不可移动**。打错或需要重发，只能删除后重新打新版本号（`git tag -d` + `git push origin :refs/tags/<tag>`），不得把已发布 tag 指向新提交。
+5. **补打历史 tag**：必须指向该版本真正的发布提交（按提交信息与 `PROGRESS.md` 核对），不得指向任意 `HEAD`；无法确认时就留空并在 `PROGRESS.md` 记录原因，禁止猜。
+
+打 tag 后同步更新 `docs/PROGRESS.md` 头部版本与「当前阶段」，让「仓库状态 / tag / 发布包」三者对齐。

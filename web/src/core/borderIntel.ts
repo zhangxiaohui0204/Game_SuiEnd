@@ -6,6 +6,9 @@
  * 兵力口径 = 城 garrison + 驻守军团（stance 'defend' 且 fromCityId 为本城）；
  * createArmy 已把编成兵力从 garrison 扣走，两者相加不会重复计数。
  * 精度沿用 P2-11 情报等级：0 级无线索；1 级只给风险研判；2 级起才给精确兵力。
+ *
+ * 口径局限：只统计**接壤**邻城。两跳外的敌军集结不在本派生结果里，
+ * 由既有 HUD「敌军来袭」条 / 地图告警环（core/threat.ts）兜底。
  */
 import { troopTotal } from './battle';
 import { intelLevel } from './intel';

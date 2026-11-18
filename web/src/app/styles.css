@@ -1140,6 +1140,36 @@ button.chip-action:hover {
   gap: 10px;
 }
 
+/* 派斥候：三个下拉 + 两个按钮，沿用内政页的 .field / .field-label 排版。 */
+.intel-recon {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.intel-recon h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.intel-recon-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.intel-recon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.intel-notice {
+  margin: 8px 0 0;
+  color: var(--gold-bright);
+  font-size: 12px;
+}
+
 .intel-list {
   display: flex;
   flex-direction: column;

@@ -27,6 +27,16 @@ describe('officerBios.json', () => {
     expect(invalid).toEqual([]);
   });
 
+  it('含「本作设定」的条目必须以「史书无传/生平失考/史传阙载/名不见于正史」起首', () => {
+    const prefixes = ['史书无传', '生平失考', '史传阙载', '名不见于正史'];
+    const invalid = Object.entries(BIOS)
+      .filter(([, text]) => text.includes('本作设定'))
+      .filter(([, text]) => !prefixes.some((prefix) => text.startsWith(prefix)))
+      .map(([id]) => id);
+
+    expect(invalid).toEqual([]);
+  });
+
   it('所有 id 都能在 officers.json 中找到', () => {
     const unknown = Object.keys(BIOS).filter((id) => !officers.has(id));
     expect(unknown).toEqual([]);

@@ -136,5 +136,6 @@ npm run sim -- --games=200 --max-years=15   # 平衡复核
 3. **顺序固定**：全量测试（`typecheck` / `test` / `lint` / `format:check` / `check:arch` / `check:docs`）+ 发布包冒烟通过 → 提交并推送 → 再打 tag → `git push origin v0.1.8`。tag 只能指向**已推送**的提交。
 4. **已发布的 tag 不可移动**。打错或需要重发，只能删除后重新打新版本号（`git tag -d` + `git push origin :refs/tags/<tag>`），不得把已发布 tag 指向新提交。
 5. **补打历史 tag**：必须指向该版本真正的发布提交（按提交信息与 `PROGRESS.md` 核对），不得指向任意 `HEAD`；无法确认时就留空并在 `PROGRESS.md` 记录原因，禁止猜。
+6. **同版本重打包不打新 tag**：版本号未递增的重打包（补文案、修数据、重新出包）不重复打 tag，以包内 `BUILD_INFO.txt` 的 `buildDate` 区分；tag 只在该版本号**首次**发布时创建。
 
 打 tag 后同步更新 `docs/PROGRESS.md` 头部版本与「当前阶段」，让「仓库状态 / tag / 发布包」三者对齐。

@@ -18,3 +18,6 @@ migration/
 *.bundle
 *.bundle.sha256
 *.zip.sha256
+
+# 例外：交付产物目录需要连同校验和一起入库
+!releases/*.zip.sha256
